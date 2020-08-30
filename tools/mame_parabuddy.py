@@ -16,7 +16,6 @@ import sys
 PYTHON3 = (sys.version_info.major == 3)
 
 import time
-import sys	# for sys.argv and sys.exit(status)
 import getopt
 import os
 
@@ -71,7 +70,7 @@ if __name__ == '__main__':
 	pb = parabuddy.ParaBuddy()
 	emu = mame.MAME(command=MAME_COMMAND, rompath=MAME_ROMPATH, emusys=MAME_EMUSYS, cart=MAME_CART)
 	
-	def my_data(s):
+	def my_mame_on_data(s):
 		
 		# Parse hex string from MAME's STDOUT
 		data = []
@@ -82,10 +81,11 @@ if __name__ == '__main__':
 			put('Unparsable HEX: ' + str(s))
 			return False
 			
-		# Pass it on to ParallelBuddy
+		# Pass it on to ParallelBuddy host implementation
 		pb.handle_data(data)
 	
-	def my_send(data):
+	def my_send_to_mame(data):
+		# Send a binary array back to the MAME emulation debug port
 		#s = ''.join(['%02X\n'%v for v in data])
 		#emu.write(bytes(s, 'ascii'))
 		for b in data:
@@ -93,8 +93,8 @@ if __name__ == '__main__':
 			emu.write(bytes('%02X\n'%b, 'ascii'))
 	
 	# If MAME needs to output to a port: Redirect to Hardware
-	emu.on_data = my_data
-	pb.on_send = my_send
+	emu.on_data = my_mame_on_data
+	pb.on_send = my_send_to_mame
 	
 	emu.open()
 	#timeout = 5
