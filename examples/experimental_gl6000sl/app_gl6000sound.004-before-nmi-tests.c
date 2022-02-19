@@ -1,8 +1,8 @@
 /*
 	GL6000SL Speech experiments
 	
-	Even though the GL6000SL does not "talk", it surely does not use a standard 1-bit buzzer.
-	Just by the sound of it (it has no IC markings), I am pretty sure that the sound chip is some sort of TI TMS51x0/52x0 compatible speech chip.
+	Even though the GL6000SL does not use speech samples, it surely does not employ a standard 1-bit buzzer.
+	Just by the sound of it (it has no IC markings), I am pretty sure that the sound chip is some sort of TI TSP/TMS51x0/52x0 compatible speech chip.
 	
 	After "listening" through the whole GL6000SL ROM file using an emulated LPC-10 speech decoder (e.g. Arduino/Adafruit Talkie)
 	I have actually found some LPC-10 encoded sound data at ROM address 0x6D000!
