@@ -1,105 +1,124 @@
-# ESP BASIC Store
+# VGL BASIC Store - Wemos D1 mini
 
-An Arduino/ESP sketch that turns a Wemos D1 Mini (or any ESP8266/ESP32, or
-even a plain Arduino) into a small external "program store" for
-[VGL BASIC](../README.md)'s `CSAVE`/`CLOAD` commands - up to 10 saved
-programs, managed from a phone/laptop browser, no PC needed once it's set
-up.
+The Wemos D1 mini (ESP8266) stores up to ten VGL BASIC programs in LittleFS.
+The browser can create, view, edit, download and delete slots; the GL6000SL
+uses the existing `CSAVE`/`CLOAD` serial protocol. **No cartridge change is
+required** for the current [BASIC example](../basic.c).
 
-**Not yet tested on real hardware** (written without an ESP toolchain or
-the physical device on hand) - please treat the timing/wiring notes below
-as a starting point and report back what needs adjusting.
+The firmware compiles for the Wemos D1 mini. Neither this version's serial
+transfer nor its wiring has been verified on real hardware. Test with small,
+disposable programs first.
 
-## Is it "universal" (ESP or plain Arduino)?
+## Flash and connect
 
-The sketch compiles for all three, via `#if defined(ESP8266)` / `#elif
-defined(ESP32)` / `#else`, but honestly: the WiFi/web UI **needs an ESP**
-(ESP8266 like the Wemos D1 Mini, or ESP32) - a plain Arduino Uno/Nano/Mega
-has no WiFi hardware at all, so that part cannot be "universal" without
-adding a WiFi shield or similar. On ESP8266/ESP32 you get the full feature
-set: 10 slots as files in flash (LittleFS), web UI, AP+WLAN WiFi. On a
-plain AVR Arduino you still get the exact same serial protocol (so it can
-still store/recall BASIC programs), just falling back to only 4 small
-slots (~250 bytes each) in the built-in EEPROM and no browser interface -
-that's a hardware limit (1KB EEPROM on an Uno), not a software choice.
+### Spacehuhn ESP Web Tool
 
-For a Wemos D1 Mini specifically (what was asked for): use the ESP8266
-path, full functionality.
+The compiled D1 mini image uses **4 MB flash**, with a 2 MB LittleFS area,
+and is intended for ESP8266 D1 mini boards with 4 MB flash.
 
-## Wiring
+| File | Flash address |
+|---|---|
+| `out/esp_basic_store.ino.bin` | `0x00000` |
 
-Same physical layer as `softuart`/`make upload` (see
-`include/arch/gl6000sl/softserial.h` and `../README.md`):
+This is the complete Arduino ESP8266 image, including eboot and the
+application. Do **not** add ESP32 bootloader, partition-table or boot0 files.
+The ESP8266 Arduino core's upload recipe also writes this single image at
+`0x0`. The LittleFS area is initialized by the firmware on first use; it does
+not require a separate image.
 
-| ESP8266 (Wemos D1 Mini) | VGL parallel port                          |
-|-------------------------|---------------------------------------------|
-| RX (GPIO3)               | any of pins 2-9 (D0..D7) - **through a voltage divider**, see below |
-| TX (GPIO1)               | pin 11 (BUSY), through a ~1k resistor        |
-| GND                      | pin 18-25 (GND)                              |
+1. Disconnect the GL6000SL from TX/RX and connect the Wemos by USB.
+2. Open [Spacehuhn ESP Web Tool](https://esptool.spacehuhn.com/) in a browser
+   with Web Serial support, connect to the ESP8266 and select the serial port.
+3. Add `esp_basic_store.ino.bin`, set its address to `0x00000`, and program it.
+   The image is configured for DIO, 40 MHz and 4 MB flash.
+4. Restart the Wemos and follow the AP setup below.
 
-The VGL's parallel port pins are 5V TTL, but the ESP8266/ESP32 are 3.3V and
-their inputs are **not 5V tolerant**. Add a simple resistor divider on the
-line into the ESP's RX pin (e.g. 10k from the VGL pin to RX, 20k from RX to
-GND) to bring it down to a safe ~3.3V. The ESP's 3.3V TX output into the
-VGL's BUSY pin is commonly read as a valid logic HIGH by 5V TTL and is what
-the existing `softserial.h`/FTDI wiring notes already assume, but this
-hasn't been verified for this exact sketch - use a proper level shifter
-(e.g. a cheap bidirectional logic-level converter board) instead of the
-divider if you want to be safe on both directions.
+**Back up existing flash data first.** Erasing the entire flash destroys saved
+programs and WLAN settings. Even without a full erase, this firmware may
+automatically format the LittleFS area if the existing filesystem is
+incompatible or cannot be mounted. Do not select full erase unless that loss
+is intended.
 
-## Flashing
+### Arduino IDE
 
-1. Arduino IDE: install the "ESP8266 boards" package (Board Manager URL
-   `https://arduino.esp8266.com/stable/package_esp8266com_index.json`) for
-   a Wemos D1 Mini, or the "ESP32 boards" package for an ESP32 dev board.
-2. Select the board (e.g. "LOLIN(WEMOS) D1 R2 & mini"), a LittleFS-capable
-   partition scheme, and the correct COM port.
-3. Open `esp_basic_store.ino` and upload.
-4. On first boot it starts an access point `VGLBASIC-Setup` (password
-   `basic1234`). Connect to it with your phone/laptop and open
-   `http://192.168.4.1/` (the ESP8266/ESP32 default AP address).
-5. Optional: go to `/wifi` and enter your home WLAN's SSID/password so the
-   device *also* joins your existing network (it keeps the `VGLBASIC-Setup`
-   AP running too, so you can always fall back to it). Once joined, the
-   front page shows its address on your WLAN (and `http://vglbasic.local/`
-   should work via mDNS on most OSes/phones).
+1. Install the ESP8266 Arduino core using
+   `https://arduino.esp8266.com/stable/package_esp8266com_index.json`.
+2. Select **LOLIN(WEMOS) D1 R2 & mini**, and a flash layout with a LittleFS
+   partition. Disconnect the GL6000SL from TX/RX when flashing.
+3. Upload `esp_basic_store.ino`. Supply the Wemos separately over USB.
+4. On first startup connect to AP **VGLBASIC-Setup**, password **basic1234**,
+   and open `http://192.168.4.1/`. Under **WLAN** select a scanned network or
+   enter an SSID manually and save its password. The AP stays enabled as a
+   fallback; saved WLAN credentials are reused after reboot.
+5. Once connected, the home page shows the assigned WLAN IP. You can also try
+   `http://vglbasic.local/` if your network supports mDNS.
 
-## Using it from VGL BASIC
+The AP password is a publicly documented default: change `AP_PASS` in the
+sketch before use. The web interface has no login, encryption or CSRF protection
+and exposes programs and WLAN configuration to anyone who can reach it. Use
+only on a trusted network; do not expose it to the internet. Credentials are
+stored unencrypted in flash.
 
-Just wire it up and leave it running - the ESP passively listens on serial
-for the `CSAVE`/`CLOAD` protocol, no button needs to be pressed on the web
-UI at the right moment:
+## Wiring (power off both devices before connecting)
+
+The GL6000SL pin numbers below are the DB25 parallel-port numbering from the
+existing [softserial notes](../../../include/arch/gl6000sl/softserial.h), not
+GPIO numbers. Check the numbering printed on the actual connector: male and
+female views are mirrored.
+
+| D1 mini | GL6000SL parallel port | Direction and protection |
+|---|---|---|
+| RX / GPIO3 | Any of pins 2-9, D0-D7 | GL to Wemos; **5V-to-3.3V level shifter required** |
+| TX / GPIO1 | Pin 11, BUSY | Wemos to GL; existing notes specify a **1k pull-down from BUSY to GND** |
+| GND | Any of pins 18-25, GND | Common ground |
+
+Never connect a potentially 5V GL output directly to an ESP8266 input. A
+proper level shifter may be used, or a divider of 10k between the GL output
+and RX and 20k from RX to GND (only if the measured output is at most 5V).
+The Wemos TX signal is 3.3V; whether the particular GL6000SL reliably accepts
+that as HIGH has not been verified. If necessary use a suitable 3.3V-to-5V
+logic driver. Check voltages and ground before connecting. Do not connect
+parallel-port pins to Wemos power pins.
+
+TX/RX are also the USB programming/serial pins. Do not use serial debugging on
+them while connected; ESP boot-time output can also appear on TX.
+
+## BASIC usage
 
 ```
 10 PRINT "HELLO"
-CSAVE 3      REM store the current program into slot 3
+CSAVE 3
 NEW
-CLOAD 3      REM load it back from slot 3
+CLOAD 3
+LIST
 ```
 
-`CSAVE`/`CLOAD` without a number default to slot 0. The protocol is just
-two bytes (`S`/`L` + the slot digit `0`-`9`) followed by the same plain
-text `CSAVE`/`CLOAD` already used - see `do_csave()`/`do_cload()` in
-`../basic.c`.
+`CSAVE` saves the current program to a slot; `CLOAD` **clears the existing
+BASIC program** before attempting to load it. Default slot is 0; valid slots
+are 0-9. A missing slot is reported on the web page and the GL waits until a
+key aborts CLOAD. The editor accepts ASCII numbered lines in ascending order,
+up to 79 characters per line and the BASIC RAM limit. Saving adds a final
+newline; CLOAD processes only newline-terminated lines.
 
-From the browser you can, per slot: **Edit** (view/edit the raw text and
-save it - handy for writing/tweaking a program from a full keyboard),
-**Download** (as a `.bas` text file) or **Delete**. There's no "upload
-file" button, but pasting a downloaded/edited `.bas` file's contents into
-the Edit textarea does the same thing.
+The page **BASIC und Anschluss** includes the currently supported commands and
+the above wiring. `SAVE`/`LOAD` are separate volatile RAM backups, not Wemos
+storage.
 
-## Limitations / notes
+## Protocol and limitations
 
-* `SLOT_MAX_LEN` (2048 bytes on ESP) matches `PROGRAM_SIZE` in `basic.c` -
-  raise both together if you ever grow the BASIC's program buffer.
-  `SERIAL_BAUD`/`SERIAL_EOF` must likewise stay in sync with
-  `SOFTUART_BAUD`/`SERIAL_EOF` in `basic.c`.
-* There's no checksum/retry in this protocol - it's the same trade-off as
-  softuart.h itself (no interrupts, no flow control, "poll as often as
-  possible"). If the ESP is busy serving a web request for more than
-  `SERIAL_RX_TIMEOUT_MS` (5s) while a `CSAVE` is mid-flight, that transfer
-  will be aborted/truncated; this hasn't come up in practice yet since
-  `server.handleClient()` is called from inside the receive loop too, but
-  it's worth knowing about.
-* The AP password `basic1234` and hostname are hardcoded - change the
-  `#define`s at the top of the `.ino` if you want something else.
+The GL sends `S` or `L` and a slot digit at 9600 baud; CSAVE then sends text
+ending in byte `0x1A`. CLOAD receives the same text and terminator. The Wemos
+waits 300 ms before sending, spaces characters by at least 15 ms and pauses
+100 ms after each newline to give the unbuffered BASIC interpreter time.
+These timings are estimates, not hardware-verified. There is no handshake,
+checksum, retry, or confirmation: the page can only say data was *sent*, not
+that the GL received it correctly. Verify loaded programs with `LIST`.
+
+Interrupted or oversized CSAVE transfers do not replace the old slot. Avoid
+web requests and WLAN scans during transfers: the shared serial/web loop has
+no flow control and requests can delay serial processing. Flash storage and
+network connection errors are reported in the interface.
+
+The pre-existing ESP32 and AVR paths are retained for compatibility but have
+not been compiled or hardware-tested as part of this Wemos-specific change;
+the AVR fallback has no web interface.

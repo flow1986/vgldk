@@ -170,8 +170,8 @@ Two ways to use this:
   script. Good for one-off transfers to/from a PC:
   1. Wire it up (see `include/arch/gl6000sl/softserial.h` for the full
      pinout): adapter RXD <-> any parallel port pin 2-9 (D0..D7), adapter
-     TXD -> pin 11 (BUSY) through a ~1k resistor, adapter GND <-> pin
-     18-25 (GND).
+     TXD -> pin 11 (BUSY), with a 1k pull-down from BUSY to GND;
+     adapter GND <-> pin 18-25 (GND).
   2. `pip install pyserial`, then (adjust `PORT`/`BAUD` in the script if
      needed):
      ```
