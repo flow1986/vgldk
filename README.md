@@ -1,6 +1,34 @@
 edited with GitHub Copilot.
 
-see changes in this readme and my session overviews in info folder.
+## Changes in this fork
+
+Compared with [hotkeymuc/vgldk](https://github.com/hotkeymuc/vgldk):
+
+* **GL6000SL keyboard:** fixed SDCC calling convention, extended German key
+  mappings, added a [keyboard test](examples/keyboard_test_gl6000sl/) and
+  [investigation notes](info/2026-09-15_gl6000sl_keyboard_session.md).
+* **GL6000SL power-off:** shared routine and
+  [test cartridge](examples/poweroff_gl6000sl/README.md); the sequence was
+  confirmed on one real GL6000SL. Applications must handle the OFF key
+  themselves. See the [power-off session](info/2026-11-28_gl6000sl_poweroff_session.md).
+* **[VGL BASIC](examples/basic/README.md):** line-numbered interpreter with
+  graphics, sprites, OFF-key handling and serial program storage; includes a
+  [BASIC shooter example](info/2026-11-29_basic_shooter.md).
+* **[Wemos BASIC Store](examples/basic/esp_basic_store/README.md):** web editor,
+  Wi-Fi setup and persistent program slots for `CSAVE`/`CLOAD`. Serial transfer
+  and wiring are not yet hardware-verified; see the
+  [session and wiring notes](info/2026-11-29_wemos_basic_session.md).
+* **Games and demos:** added [Pac-Man](examples/pacman/),
+  [Roguelike](examples/roguelike/) and a simplified
+  [Dungeon Bash](examples/dungeonbash/), and improved
+  [Raycast](examples/raycast/). See the
+  [game notes](info/2026-09-18_pacman_raycast_dungeonbash_session.md) and
+  [Dungeon Bash notes](info/2026-09-20_dungeonbash_port_session.md).
+* **Development:** added [MAME keyboard tracing](tools/mame_debug/) and
+  VS Code C/C++ configuration; further session records are in [info](info/).
+
+The fork has not merged upstream's GL2000/GL4000 power-off change; its
+GL6000SL implementation uses the same sequence separately.
 
 
 ![VGLDK Logo](/info/VGLDKLogo.svg)
@@ -61,12 +89,9 @@ still needs confirmation on real hardware. `FONT_FULL_ASCII` must be defined bef
 application needs the optional CP437 glyphs used for umlauts and calculator symbols; not all font/display paths
 have been verified to render those glyphs yet.
 
-The physical OFF key is matrix scancode 0x38. A GL6000SL bank-controller write `OUT 0x55,0xfc` was observed in
-an earlier experiment to blank the screen, but testing it from an autostart cartridge only produces a brief
-screen flicker before the system comes back. Adding `DI` and a permanent `HALT` loop after the write did not
-change that result. It is therefore kept only as an isolated experiment in `examples/keyboard_test_gl6000sl/`,
-not in the shared keyboard driver. The actual hardware power-latch protocol used by the stock firmware remains
-to be reverse-engineered.
+The physical OFF key is matrix scancode 0x38. Earlier `OUT 0x55,0xfc` experiments did not shut down the
+GL6000SL permanently. The later upstream `OUT 0x12,0x01` sequence worked on the user's real GL6000SL and
+is now available through `poweroff()`; see the [power-off session](info/2026-11-28_gl6000sl_poweroff_session.md).
 
 A complete record of the keyboard investigation, confirmed mappings, build requirements and remaining open
 hardware questions is in [GL6000SL keyboard session notes](info/2026-09-15_gl6000sl_keyboard_session.md).
@@ -116,8 +141,8 @@ main run loop picks up, and `FOR`/`GOSUB` resume execution at the start of the *
 mid-line, so `FOR ... TO ... STEP` must be the last statement on its line - a deliberate simplification to
 avoid tracking mid-line resume points. `PLOT`/`LINE` reuse the same direct framebuffer bit-set technique as the
 sprite blitting in `examples/pacman/`/`examples/roguelike/` (see above). It also has `IF ... THEN <line> ELSE
-<line>`, `SAVE`/`LOAD` (a backup/undo RAM slot, not real EEPROM/filesystem persistence - there is no verified
-persistent storage driver for this hardware yet), and `EDIT n` to re-open an existing line for editing. The
+<line>`, `SAVE`/`LOAD` (a volatile backup/undo RAM slot), `CSAVE`/`CLOAD` for external serial storage,
+and `EDIT n` to re-open an existing line for editing. The
 REPL's line editor supports LEFT/RIGHT arrow cursor movement and shows a blinking cursor block, both done by
 polling the already non-blocking `keyboard_inkey()` in a busy-wait loop (no hardware timer needed) and toggling
 an XOR'd character cell the same way `lcd_draw_glypth_at()` splits bits across byte boundaries for
