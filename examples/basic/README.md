@@ -28,6 +28,11 @@ RUN
 
 Type `LIST` to see the stored program, `RUN` to execute it, `NEW` to erase it.
 
+Press the physical **OFF** key to switch off without a menu. BASIC checks it
+while editing or running a program and during LIST and CSAVE/CLOAD. Detection
+is cooperative, so it may be delayed until a long operation returns. Program
+and SAVE-slot data in RAM may be lost; use CSAVE for external storage first.
+
 ## Line editor
 
 While typing a line (program line or immediate command) you get a small

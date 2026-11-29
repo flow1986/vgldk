@@ -55,6 +55,11 @@ LCD/font rendering path remains an open issue.
 
 ## OFF Key Status
 
+**Update 2026-11-28:** A later real-hardware test succeeded with the upstream
+`OUT 0x12, 0x01` sequence. See
+[the power-off session](2026-11-28_gl6000sl_poweroff_session.md).
+The following describes the earlier, unsuccessful experiments.
+
 The OFF key is visible as normal matrix scancode `0x38`.
 
 The old note `OUT 0x0B,0x00` was tested and did not power off the German

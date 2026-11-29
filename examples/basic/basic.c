@@ -133,9 +133,20 @@ byte parse_hex_byte(char **pp) {
 	return value;
 }
 
+void check_off() {
+	byte pressed;
+
+	// OFF is matrix 1, row 7, column 0 (scancode 0x38).
+	keyboard_matrix_out(0x7f);
+	pressed = (keyboard_matrix_in1() & 0x01) == 0;
+	keyboard_matrix_out(0xff);
+	if (pressed) poweroff();
+}
+
 byte key_current() {
 	byte key;
 
+	check_off();
 	key = keyboard_inkey();
 	if (key == 204) key = '<';
 	if (key == 206) key = '>';
@@ -148,6 +159,7 @@ byte key_current() {
 }
 
 byte check_break() {
+	check_off();
 	keyboard_update();
 	if (keyboard_buffer_in != keyboard_buffer_out &&
 		keyboard_buffer[keyboard_buffer_out] == KEY_ESCAPE) {
@@ -643,6 +655,7 @@ void do_list() {
 	byte *q = program;
 	word ln;
 	while (q < program + program_len) {
+		check_off();
 		ln = q[0] | (q[1] << 8);
 		print_int_signed((int)ln);
 		putchar(' ');
@@ -698,6 +711,7 @@ void do_csave(char **pp) {
 	softuart_sendByte('S');
 	softuart_sendByte('0' + slot);
 	while (q < program + program_len) {
+		check_off();
 		ln = q[0] | (q[1] << 8);
 		ni = 0;
 		n = ln;
@@ -741,6 +755,7 @@ void do_cload(char **pp) {
 	do_new();
 	li = 0;
 	for (;;) {
+		check_off();
 		c = softuart_receiveByte();
 		if (c < 0) {
 			if (keyboard_inkey() != KEY_CHARCODE_NONE) { printf("CANCELLED\n"); *pp = p; return; }
@@ -1194,6 +1209,7 @@ void input_line(char *buf, byte maxlen) {
 	blink_timer = 0;
 
 	for (;;) {
+		check_off();
 		lcd_text_col = start_col;
 		lcd_text_row = start_row;
 		for (i = 0; i < len; i++) lcd_putchar_at(start_col + i, start_row, buf[i]);

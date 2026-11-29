@@ -16,9 +16,6 @@ Other international names:
 	- Prestige
 	- ...
 
-TODO:
-	Shutdown: out 0x0b:=0 (YENO Compusavant Emulator)
-
 What's known so far (mostly from MAME's "prestige" driver):
 	* Screen is memory-mapped to e000-ebb8, 1 bbp
 	* Mouse is port-mapped to X=0x04, Y=0x05 - that's it!
@@ -205,6 +202,18 @@ Intro sound port accesses at 0x2x?:
 
 //#define VGLDK_STDIN_GETS stdio_gets
 //#define VGLDK_STDIN_INKEY keyboard_inkey
+
+// Verified on a real GL6000SL with a custom cartridge. Does not return.
+void poweroff() __naked {
+	__asm
+		di
+		ld	a, #0x01
+		out	(0x12), a
+	00001$:
+		halt
+		jr	00001$
+	__endasm;
+}
 
 void vgldk_init() __naked {
 	__asm
