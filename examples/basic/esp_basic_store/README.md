@@ -69,7 +69,7 @@ female views are mirrored.
 | D1 mini | GL6000SL parallel port | Direction and protection |
 |---|---|---|
 | RX / GPIO3 | Any of pins 2-9, D0-D7 | GL to Wemos; **5V-to-3.3V level shifter required** |
-| TX / GPIO1 | Pin 11, BUSY | Wemos to GL; existing notes specify a **1k pull-down from BUSY to GND** |
+| TX / GPIO1 | Pin 11, BUSY | Wemos to GL; use a suitable level shifter |
 | GND | Any of pins 18-25, GND | Common ground |
 
 Never connect a potentially 5V GL output directly to an ESP8266 input. A
@@ -79,6 +79,13 @@ The Wemos TX signal is 3.3V; whether the particular GL6000SL reliably accepts
 that as HIGH has not been verified. If necessary use a suitable 3.3V-to-5V
 logic driver. Check voltages and ground before connecting. Do not connect
 parallel-port pins to Wemos power pins.
+
+For the SparkFun BOB-12009 style converter, see the
+[wiring and cautions](../../../info/2026-11-29_wemos_basic_session.md#sparkfun-pegelwandler).
+The 1k BUSY pull-down described in the FTDI notes must not be added to this
+converter without checking the voltage: its pull-up is too weak to overcome it.
+Do not leave the powered Wemos/converter connected to an unpowered GL until
+back-powering has been ruled out.
 
 TX/RX are also the USB programming/serial pins. Do not use serial debugging on
 them while connected; ESP boot-time output can also appear on TX.
