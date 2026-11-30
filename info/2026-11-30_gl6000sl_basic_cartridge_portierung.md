@@ -362,3 +362,85 @@ Welche Spannungen und wie viel Strom liefert der Steckplatz? Wie wird beim
 Reset/Power-off Bus- und Rückspeisekonflikt verhindert? Wie viel Platz bietet
 das Gehäuse? Bis zu belastbaren Messungen sind Bauteilauswahl und konkrete
 Verdrahtung offen.
+
+## Fortsetzung: vorhandene Hardware und Messvorbereitung
+
+Stand der Unterhaltung vom 30. November 2026:
+
+- Vorhanden sind ein GL6000SL, eine **originale RAM-Cartridge**, eine
+  Opfercartridge mit OneROM, auf der bereits eigener Code auf dem 6000SL
+  läuft, ein Multimeter und ein USB-Seriell-Adapter. Ein Logic Analyzer ist
+  noch nicht vorhanden. Typ und Signalpegel des Seriell-Adapters sind noch
+  zu klären.
+- Ziel bleibt eine kombinierte Cartridge mit ROM, vom Z80 beschreibbarem RAM
+  und WLAN, möglichst ohne dauerhaft belegten Parallelport. Ihre Machbarkeit
+  und konkrete Schaltung sind noch nicht nachgewiesen.
+- Die originale RAM-Cartridge ist ein besonders gutes Vergleichsstück:
+  zunächst Modell/Beschriftung und Fotos der Cartridge, Kontakte und, sofern
+  vorsichtig zu öffnen, beider Platinenseiten samt Chip-Beschriftungen
+  dokumentieren. Auch OneROM-Cartridge und Parallelport fotografieren. Die
+  Kontaktseiten und Blickrichtung eindeutig kennzeichnen. Vor Eingriffen
+  vorhandene Daten sichern; eine Stützbatterie könnte sie erhalten.
+- Erst stromlos, ohne Netzteil und Gerätebatterien, Durchgangsprüfungen und
+  Leiterbahnverfolgung planen. Keine Fremdspannung an unbekannte Kontakte
+  legen; Messungen unter Spannung erst nach sicherer Identifikation und
+  geeignetem Messaufbau. Keine Cartridge im eingeschalteten Zustand wechseln.
+  Ein Durchgang allein identifiziert die logische Funktion noch nicht.
+- OneROM-Testprogramm und originale RAM-Cartridge können bei nur einem
+  Steckplatz nicht ohne Weiteres gleichzeitig betrieben werden. Die
+  RAM-Cartridge kann zunächst separat mit der Originalsoftware und durch
+  Messungen untersucht werden. Ein möglicher Zwischenadapter oder gemeinsame
+  ROM-/RAM-Hardware erfordert später einen eigenen Entwurf; nichts unter
+  Spannung umstecken.
+
+### Logic Analyzer und Parallelport
+
+Für den Cartridge-Bus sind **16 Kanäle** komfortabler als acht, weil Daten-,
+Adress- und Steuersignale gleichzeitig beobachtet werden sollen. Auch 16
+Kanäle erfassen nicht zwingend alle Leitungen gleichzeitig; gegebenenfalls
+mehrere reproduzierbar getriggerte Messungen durchführen. Eine konkrete Option
+ist der [DSLogic Plus](https://www.dreamsourcelab.com/product/dslogic-series/):
+Der Hersteller nennt 16 Kanäle, bis zu 400 MS/s und Z80-Dekodierung. Die
+Höchstwerte gelten nicht automatisch gleichzeitig für alle Kanäle und
+Betriebsarten. Vor dem Kauf Datenblatt, Software/PC-Kompatibilität,
+Tastköpfe und insbesondere zulässige Eingangsspannungen und Schaltschwellen
+für die noch zu messenden GL-Pegel prüfen. 50–100 MS/s bei ausreichend
+Kanälen ist ein sinnvolles erstes Ziel, aber keine Garantie für genaue
+Timingmessungen. Ein Analyzer misst digital; ein Oszilloskop ist bei
+unbekannten Flanken und Signalqualität ergänzend hilfreich. Passende
+Messklemmen und ein sicher zugänglicher Messpunkt oder ein späterer
+Breakout sind ebenso wichtig wie das Gerät selbst.
+
+Der Parallelport ist für die Untersuchung **optional**, kann aber
+Diagnosedaten an einen PC übertragen: OneROM-Testprogramm sendet per
+Software-UART, USB-Seriell-Adapter empfängt, PC speichert eine Textdatei,
+die anschließend zur Auswertung geteilt wird. Kleine Ergebnisse können
+alternativ auf dem Display erscheinen und fotografiert werden. Der
+[Softserial-Treiber](../include/arch/gl6000sl/softserial.h) und
+[BASIC-Seriellhinweise](../examples/basic/README.md) sind Ausgangspunkte,
+aber konkrete Pinbelegung, Timing und Pegel müssen am eigenen Gerät geprüft
+werden. Ein gewöhnliches USB-Druckerkabel ersetzt einen TTL-Seriell-Adapter
+nicht automatisch. Für die spätere Verdrahtung können ein passender
+DB25-Breakout und gegebenenfalls eine geeignete Pegelwandlung nötig sein;
+Adaptertyp und elektrische Eigenschaften zuerst klären. Keine unbekannten
+oder unverträglichen Pegel direkt verbinden, Versorgung und mögliche
+Rückspeisung beachten.
+
+### Lokales VS Code statt Codespace
+
+Mit **lokal installiertem VS Code** und lokal geklontem Repository laufen
+Terminalbefehle auf dem eigenen PC. Ein dort angeschlossener und vom
+Betriebssystem erkannter USB-Seriell-Adapter kann dann grundsätzlich über
+den lokalen Port (z. B. `COM3` oder `/dev/ttyUSB0`) angesprochen werden:
+mit passenden Treibern, Berechtigungen und nur einem aktiven Portbenutzer.
+Copilot kann geeignete lokale Befehle vorschlagen bzw. mit den verfügbaren
+Berechtigungen ausführen; automatischer oder unbegrenzter Hardwarezugriff
+ist dadurch nicht garantiert.
+
+Wird dagegen VS Code Desktop **mit einem Codespace verbunden**, laufen die
+Workspace-Terminalbefehle weiterhin im entfernten Codespace; der lokale
+USB-Port ist dort nicht automatisch sichtbar. Alternativ lokal erfassen und
+die Datei in die Sitzung hochladen. Für die nächste Sitzung zuerst Fotos,
+Typ des USB-Seriell-Adapters, sein Betriebssystem und möglichst die
+Beschriftung des RAM-Moduls zusammentragen; danach Messaufbau und
+Testprogramm konkret festlegen.
