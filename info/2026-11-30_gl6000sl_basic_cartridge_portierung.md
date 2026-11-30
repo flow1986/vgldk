@@ -18,6 +18,11 @@ nachgewiesene Hardwarekompatibilität**.
   gleichzeitig über seinen Cartridge-Anschluss zulässt, muss elektrisch und
   softwareseitig erst nachgewiesen werden. Ein gemeinsamer Stecker allein
   bedeutet noch keinen nutzbaren gemeinsamen Adressraum.
+- Diese Kombination heißt in der weiteren Unterhaltung **Multicart**.
+  Sie erscheint anhand des funktionierenden OneROM, des vom Nutzer am
+  6000SL verwendeten Super-Speichers und der untersuchten Vorbilder technisch
+  realistisch, ist aber noch kein nachgewiesenes Gesamtgerät. Das konkrete
+  Prototypkonzept und seine offenen Voraussetzungen stehen am Dokumentende.
 - OneROM als wiederbeschreibbarer ROM-Ersatz, SRAM als Arbeitsspeicher und ein
   ESP als WLAN-/Speicherdienst sollten zunächst als getrennte Funktionen
   betrachtet werden. ESP-Flash und WLAN ersetzen kein unmittelbar am Z80-Bus
@@ -42,7 +47,7 @@ Unterscheidung, die Testcartridges, Fotos und Messmethoden sind für die
 | Thema | Genio 2000 | Bedeutung für den GL6000SL |
 | --- | --- | --- |
 | Cartridge | 36 Kontakte; nach Board-Netzliste/Messungen u. a. A0–A16, D0–D7, `/RD`, `/WR`; Autostart `55 AA 59 45` auf echter Hardware | Gleiche Signatur findet sich im 6000er-CRT0, **aber die Genio-Pinbelegung und elektrische Kompatibilität sind nicht für den 6000er bewiesen**. |
-| RAM-Cartridge | „Super Memoria“: 32 KiB SRAM, batteriegepuffert; Schreibzugriffe und zwei 16-KiB-Seiten auf einem Genio gemessen | Ein konkretes Vorbild für RAM-Tests; Format, Erkennung und Bankselektion sind nicht automatisch übertragbar. |
+| RAM-Cartridge | „Super Memoria“: 32 KiB SRAM, batteriegepuffert; Schreibzugriffe und zwei 16-KiB-Seiten auf einem Genio gemessen | Der Nutzer hat seinen Super-Speicher am 6000SL bereits zum Speichern und Laden mit eingebautem BASIC und Textverarbeitung benutzt. Format, Erkennung und Bankselektion sind trotzdem nicht automatisch übertragbar. |
 | Banken | Genio-Fenster `8000–BFFF`, Auswahl über Port `0x03`; beim getesteten EEPROM-Board und beim Super-Memoria-Modul beeinflussen **unterschiedliche Selektorbits** die zweite Seite | Boardverdrahtung und Maschine gemeinsam betrachten. Bankbits nicht aus der Imagegröße oder einem anderen Cartridge-Typ ableiten. |
 | Anzeige/Tastatur | 20×4-Zeichen-LCD und andere Matrix-/I/O-Ports | GL6000SL-Grafik- und Tastaturtreiber statt Genio-Treiber verwenden. |
 
@@ -369,18 +374,18 @@ Stand der Unterhaltung vom 30. November 2026:
 
 - Vorhanden sind ein GL6000SL, eine **originale RAM-Cartridge**, eine
   Opfercartridge mit OneROM, auf der bereits eigener Code auf dem 6000SL
-  läuft, ein Multimeter und ein USB-Seriell-Adapter. Ein Logic Analyzer ist
-  noch nicht vorhanden. Typ und Signalpegel des Seriell-Adapters sind noch
-  zu klären.
+  läuft, und ein Multimeter. Ein Logic Analyzer ist noch nicht vorhanden.
+  Der zunächst als vorhanden genannte USB-Seriell-Adapter ist laut späterer
+  Korrektur des Nutzers doch nicht vorhanden.
 - Ziel bleibt eine kombinierte Cartridge mit ROM, vom Z80 beschreibbarem RAM
   und WLAN, möglichst ohne dauerhaft belegten Parallelport. Ihre Machbarkeit
   und konkrete Schaltung sind noch nicht nachgewiesen.
 - Die originale RAM-Cartridge ist ein besonders gutes Vergleichsstück:
-  zunächst Modell/Beschriftung und Fotos der Cartridge, Kontakte und, sofern
-  vorsichtig zu öffnen, beider Platinenseiten samt Chip-Beschriftungen
-  dokumentieren. Auch OneROM-Cartridge und Parallelport fotografieren. Die
-  Kontaktseiten und Blickrichtung eindeutig kennzeichnen. Vor Eingriffen
-  vorhandene Daten sichern; eine Stützbatterie könnte sie erhalten.
+  Fotos von Cartridge und Platine liegen inzwischen vor; siehe den folgenden
+  Abschnitt. Fotos der 6000SL-Hauptplatine und des Parallelports fehlen noch.
+  Die Kontaktseiten und Blickrichtung eindeutig kennzeichnen. Vor Eingriffen
+  gegebenenfalls vorhandene Daten sichern; eine Stützbatterie könnte sie
+  erhalten.
 - Erst stromlos, ohne Netzteil und Gerätebatterien, Durchgangsprüfungen und
   Leiterbahnverfolgung planen. Keine Fremdspannung an unbekannte Kontakte
   legen; Messungen unter Spannung erst nach sicherer Identifikation und
@@ -440,7 +445,424 @@ ist dadurch nicht garantiert.
 Wird dagegen VS Code Desktop **mit einem Codespace verbunden**, laufen die
 Workspace-Terminalbefehle weiterhin im entfernten Codespace; der lokale
 USB-Port ist dort nicht automatisch sichtbar. Alternativ lokal erfassen und
-die Datei in die Sitzung hochladen. Für die nächste Sitzung zuerst Fotos,
-Typ des USB-Seriell-Adapters, sein Betriebssystem und möglichst die
-Beschriftung des RAM-Moduls zusammentragen; danach Messaufbau und
-Testprogramm konkret festlegen.
+die Datei in die Sitzung hochladen. Für die nächste Sitzung Betriebssystem,
+gegebenenfalls einen geeigneten USB-Seriell-Adapter und den Messaufbau
+festlegen.
+
+## Fotoauswertung und Arbeitsannahme für die Fortsetzung
+
+Stand: Unterhaltung vom 30. November 2026, nach Upload der Fotos. **Die
+folgende Massezuordnung ist nicht gemessen.** Der Nutzer konnte noch nicht
+messen und möchte zunächst unter der Annahme weiterarbeiten, dass sie
+zutrifft. Diese Annahme ist später ausdrücklich nachzumessen; sie darf nicht
+als Hardwarebestätigung oder als Grundlage für eine Versorgung/Verdrahtung
+gelten.
+
+### Was bereits bekannt ist
+
+- **Erfahrung des Nutzers:** Sein originaler Super-Speicher wurde am 6000SL
+  mit dem eingebauten BASIC und der eingebauten Textverarbeitung zum
+  Speichern und Laden benutzt. Damit sind Lesen und Schreiben mit dieser
+  Kombination praktisch belegt, nicht aber die Pinbelegung, die volle
+  Kapazität, die für eigene Programme nötigen Bankregister oder der
+  gleichzeitige Betrieb mit ROM.
+- **Foto:** Das [Etikett](superspeicher_zu_oben.jpg) nennt Genius LEADER
+  2000/2000 Plus. Der Nutzer berichtet, dass das Modul auch am 6000SL
+  funktioniert; dies ist ein starkes Indiz für kompatible, vom Modul benutzte
+  Anschlüsse, aber kein Beleg für sämtliche Kontakte oder Bankregister.
+- **Foto und Bauteilbezeichnung:** Auf der
+  [Super-Speicher-Platine](superspeicher_offen_unten2.jpg) ist
+  `KM62256BLG-10` zu lesen. Der
+  [Bauteileintrag](https://www.datasheetarchive.com/?q=km62256blg-10)
+  bezeichnet ihn als 32K × 8 SRAM, also physisch 32 KiB. Ob und wie ein
+  eigenes 6000SL-Programm alle Zellen erreicht, bleibt zu testen. Im
+  Genio-Modul ist laut Projekt ein anderer 32K × 8 SRAM verbaut.
+- **Foto:** Die Cartridge-Platine zeigt zwei Reihen mit je 18
+  Stecker-Lötpunkten. Auf der [anderen Seite](super_speicher_offen_oben.jpg)
+  sind weitere Bauteile und die Kabel zum Batteriefach sichtbar. Laut
+  [Rückseitenetikett](superspeicher_zu_unten.jpg) ist eine CR2025 vorgesehen.
+  Der Nutzer bestätigte eine eingelegte Batterie; die Daten sind laut Nutzer
+  unwichtig bzw. bereits gesichert.
+- **Foto und Nutzererfahrung:** Das geopferte
+  [Schreibmaschinenkurs-Modul mit OneROM im ZIF-Sockel](onerom_zu_oben.jpg)
+  führt bereits eigenen Code am 6000SL aus. Die
+  [Verdrahtung und Lötpunkte](onreom_offen_unten2.jpg) dienen als zweite
+  Referenz. Die sichtbaren Drähte allein beweisen weder die vollständige
+  Kontaktbelegung noch eine RAM-Unterstützung des OneROM.
+
+### Einzelne Hypothese: Masse
+
+Bezug ist das Foto [superspeicher_offen_unten2.jpg](superspeicher_offen_unten2.jpg):
+Stecker oben, SRAM-Chip unten. In der dem Chip näheren der beiden
+Stecker-Lötpunktreihen erscheint der **fünfte Lötpunkt von links** optisch
+mit dem linken Anschluss der oberen SRAM-Pinreihe verbunden. Beim
+angenommenen üblichen 28-Pin-SRAM-Pinout wäre dies Pin 14 (GND); die
+Punktmarkierung am Chip dient dabei als Orientierungshilfe, ist aber vor
+einer Messung nochmals gegen das konkrete Datenblatt zu prüfen.
+
+Die `36`-Markierung am linken Ende dieser Reihe legt bei absteigender
+Nummerierung Steckerkontakt **32** für den fünften Lötpunkt nahe. Das
+[Genio-Cartridge-Interface](https://github.com/flow1986/vtech-genio2000/blob/85d45b3c5fa1c5858021c58f48600e9034e781f1/docs/firmware/CARTRIDGE_INTERFACE.md)
+nennt ebenfalls Kontakt 32 als GND. Übereinstimmung von
+Kontaktzählrichtung, sichtbarer Leiterbahn und SRAM-Pin ist **nur eine
+Arbeitshypothese**, kein Durchgangstest. Der Nutzer hat diese Verbindung
+**nicht gemessen**. Die Foto-Zählung ist außerdem nicht automatisch
+gleichzusetzen mit der Blickrichtung auf den Gerätestecker.
+
+Später prüfen: Cartridge vom Gerät trennen; Batterie erst entfernen, wenn
+Datenverlust akzeptiert ist, und verbleibende Spannung prüfen. Dann im
+Durchgangsmodus genau den beschriebenen Lötpunkt gegen den identifizierten
+SRAM-GND-Pin prüfen und das Ergebnis mit Fotoorientierung dokumentieren.
+Keine benachbarten Pins mit der Messspitze überbrücken. Vorher kein
+Widerstands-/Durchgangstest an der noch batterieversorgten Platine.
+
+### Weitere Fotokandidaten ohne Messung
+
+Eine vergrößerte Betrachtung beider Platinenfotos
+([1](superspeicher_offen_unten1.jpg),
+[2](superspeicher_offen_unten2.jpg)) legt außerdem folgende Leiterbahnen
+nahe. Orientierung: Stecker oben, Chip unten; die **chipnähere** der beiden
+Stecker-Lötpunktreihen von links ab 1 zählen. Die Chipnummerierung setzt
+voraus, dass die sichtbare Punktmarkierung oben rechts Pin 1 markiert und
+oben von rechts nach links bis Pin 14 gezählt wird.
+
+| Stecker-Lötpunkt, chipnähere Reihe | Vermuteter SRAM-Pin | Übliche Funktion | Status |
+| --- | --- | --- | --- |
+| 5. von links | 14 | GND | Fotoannahme, nicht gemessen |
+| 6. von links | 13 | Daten I/O2 | Fotoannahme, nicht gemessen |
+| 7. von links | 12 | Daten I/O1 | Fotoannahme, nicht gemessen |
+
+Die Funktionszuordnung ist ein Abgleich mit einem
+[62256-Bibliothekssymbol](https://github.com/krzys9876/ZX_Spectrum_diy/blob/master/Kicad5/Memory_RAM.lib),
+nicht die Prüfung des konkreten Samsung-Datenblatts. I/O1 und I/O2 sind
+**SRAM-Pinbezeichnungen**; damit ist noch nicht nachgewiesen, dass sie den
+gleichnamigen CPU-Datenbits entsprechen. Die mutmaßliche Zuordnung von
+Kontakt 32 zum fünften Lötpunkt setzt darüber hinaus die noch unbestätigte
+Steckernummerierung voraus. Diese Tabelle ist eine Messliste, kein
+Anschlussplan. Später jeden Eintrag einzeln mit Spannungsfreiheit und
+Durchgangsprüfung kontrollieren; insbesondere nicht aus optischer Nähe auf
+eine elektrische Verbindung schließen.
+
+### Vergleich mit Genio und nächster Schritt
+
+Das Genio-Projekt nennt für seinen 36-poligen Anschluss unter anderem
+Kontakt 5 `/WR`, 33 `/RD`, 18 und 32 GND, 34 Versorgung und 35 vermutlich
+Reset. Diese Angaben stammen aus dessen Board-Netzliste und einzelnen
+Messungen; sie sind **keine verifizierte 6000SL-Pinbelegung**. Auf dem
+Genio wurde die Super Memoria als zwei 16-KiB-Seiten getestet, mit
+Bankwahl über Port `0x03`. Auf dem 6000SL nicht ungeprüft diesen Port oder
+diese Bankwerte verwenden.
+
+Als nächstes die übrigen sichtbaren Leiterbahnen des RAM-Chips und des
+OneROM-Sockels mit konkretem Chipdatenblatt und eindeutiger Fotoorientierung
+als **unbestätigte Kandidaten** aufnehmen, anschließend stromlos durchmessen.
+Insbesondere `/WE`, `/OE`, Chip-Select, Adressleitungen, Datenleitungen und
+Versorgung getrennt betrachten; Schaltungen mit Dioden/Widerständen nicht
+allein aus einem Durchgangssignal interpretieren. Die Masseannahme ist nur
+Ausgangspunkt, keine Erlaubnis, sie schon elektrisch zu verwenden.
+
+Der Genio-[Super-Memoria-Test](https://github.com/flow1986/vtech-genio2000/tree/85d45b3c5fa1c5858021c58f48600e9034e781f1/examples/supermem-test)
+ist eine Vorlage für spätere Dumps, Prüfsummen und Banktests über den
+Druckerport; er ist wegen anderer Hardware nicht direkt für den 6000SL
+geeignet. Sein Hot-Swap-Verfahren nicht ungeprüft übernehmen. Für
+Diagnoseausgaben am PC muss erst ein geeigneter USB-TTL-Adapter beschafft
+und nach gemessenen Pegeln angeschlossen werden.
+
+## Hackaday- und Genio-Abgleich: PCB und vollständige Rev-D-Netzliste
+
+### Fotovergleich der beiden Super-Speicher
+
+Das [Foto des deutschen Moduls](superspeicher_offen_unten2.jpg) und das
+[Genio-Super-Memoria-Foto](https://github.com/flow1986/vtech-genio2000/blob/85d45b3c5fa1c5858021c58f48600e9034e781f1/photos/cartridge/03_super_memoria_open.jpg)
+zeigen dieselbe Platinenkennzeichnung **`35 1531 00 701657 A`**, denselben
+grundlegenden Leiterbahnverlauf und je einen 28-poligen SRAM. Das deutsche
+Foto ist gegenüber dem Genio-Foto um 180 Grad gedreht. Bestückt sind
+unterschiedliche SRAM-Typen: Samsung `KM62256BLG-10` beziehungsweise laut
+Genio-Projekt Sharp `LH52256AN-70LL`. Die
+[andere Seite des Genio-Moduls](https://github.com/flow1986/vtech-genio2000/blob/85d45b3c5fa1c5858021c58f48600e9034e781f1/photos/cartridge/04_super_memoria_board.jpg)
+zeigt wie das [deutsche Foto](super_speicher_offen_oben.jpg) den Stecker,
+die Batterieverkabelung und wenige weitere Bauteile.
+
+Das ist ein deutlich stärkerer optischer Zusammenhang als nur ein ähnlich
+aussehender Stecker: Die Fotos sprechen für dieselbe Platinenrevision. Der
+Nutzer hat das deutsche Modul am 6000SL benutzt; das Genio-Projekt hat
+Schreiben und zwei RAM-Seiten an seinem Genio gemessen. **Das ist noch kein
+Durchgangstest an unserem Exemplar** und belegt weder identisches Banking
+noch alle Kontaktfunktionen am 6000SL.
+
+### Vollständige Steckernetz-Namen aus HotKeys Rev D
+
+In den [Hackaday-Projektdateien](https://hackaday.io/project/166921-v-tech-genius-leader-precomputer-hacking)
+liegt das [Rev-D-KiCad/Gerber-Archiv](https://cdn.hackaday.io/files/1669217141548064/VTechCartridge_RevD_20190731_KiCAD-Gerber.zip).
+Die folgende Tabelle wurde aus `VTechCartridge.net`, Stecker `J9`, abgelesen;
+das Footprint `VTech.pretty/EDGEPLUG_2x18.kicad_mod` enthält die
+Kontakt-Nummerierung. Die Namen sind **die des Rev-D-Entwurfs**, kein
+gemessenes Pinout des GL6000SL. `/` kennzeichnet im Entwurf aktiv-low
+benannte Signale; `X` steht für nicht geklärte Funktionen.
+
+| Kontakt | Rev-D-Netz | Kontakt | Rev-D-Netz |
+| --- | --- | --- | --- |
+| 1 | X1 | 19 | A15 |
+| 2 | X2 | 20 | A12 |
+| 3 | /X3 | 21 | A7 |
+| 4 | X4 | 22 | A6 |
+| 5 | /WR | 23 | A5 |
+| 6 | D2 | 24 | A4 |
+| 7 | D1 | 25 | A3 |
+| 8 | D0 | 26 | A2 |
+| 9 | A0 | 27 | D7 |
+| 10 | A1 | 28 | D6 |
+| 11 | A10 | 29 | D5 |
+| 12 | A16 | 30 | D4 |
+| 13 | A11 | 31 | D3 |
+| 14 | A9 | 32 | GND |
+| 15 | A8 | 33 | /RD |
+| 16 | A13 | 34 | +5 V |
+| 17 | A14 | 35 | /RST, Funktion offen |
+| 18 | GND | 36 | X36 |
+
+Kontakt 35 heißt in der Netzliste `/~V_RST`; im
+[CP/M-Hackaday-Log](https://hackaday.io/project/166921/log/170580-cpm-on-vgl-issues-and-solutions-updated)
+nennt der Autor ihn hingegen Cartridge-`~CS`. Die Funktion und Polarität am
+6000SL sind daher **nicht geklärt**. Nicht als Reset oder Chip-Select
+fest verdrahten, bevor Aufbau und Signale untersucht wurden. Dasselbe gilt
+für die unbekannten Kontakte und die tatsächliche Versorgungsspannung.
+Insbesondere stimmen Steckersicht und Lötpunktansicht nicht automatisch
+überein.
+
+Vergleich zur Fototabelle oben: Wenn die angenommene Zählrichtung stimmt,
+entsprechen die chipnahen Lötpunkte 5, 6 und 7 den Kontakten 32, 31 und 30.
+Rev D nennt diese GND, D3 und D4; für unser SRAM wurden optisch GND, I/O2
+und I/O1 vermutet. Unterschiedliche Nummern von Host-Datenleitungen und
+SRAM-I/O-Pins sind bei einem isolierten RAM-Chip grundsätzlich möglich,
+da seine Datenbits nicht zwingend gleich nummeriert angeschlossen sein
+müssen. Das Foto allein beweist weder diese Vertauschung noch die
+Verbindungen; Nummerierung, Chip-Pinout und Durchgang einzeln überprüfen.
+
+### Was die Hackaday-Logs zur Machbarkeit beitragen
+
+- [Road to Genius](https://hackaday.io/project/166921/log/166532-2017-road-to-genius)
+  beschreibt den 2×18-Stecker und einen anhand eines Super-Speichers
+  untersuchten Bus. Die Cartridge trägt die Buchse; die Hauptplatine den
+  Platinenkontakt. Die Aussage, dass viele Modelle dasselbe Steckerkonzept
+  nutzen, ist hilfreich, ersetzt aber keine 6000SL-Messung.
+- Der [BusF###er-Log](https://hackaday.io/project/166921/log/166534-busfer-cartridge-friends-and-dos)
+  berichtet über Rev-C-Cartridges mit Boot-ROM und speicherabgebildeten
+  Ein-/Ausgangsregistern. Das ist ein praktisches Vorbild für ein
+  gepuffertes ESP-Interface, **kein Nachweis für WLAN oder diese Schaltung
+  am 6000SL**. Rev D aus dem Archiv ist ein Entwicklungsentwurf, nicht
+  automatisch ein geprüfter Nachbauplan.
+- Der [CP/M-Log](https://hackaday.io/project/166921/log/170580-cpm-on-vgl-issues-and-solutions-updated)
+  beschreibt ROM und Super-Speicher an einem Bus-Doubler sowie späteres
+  Booten aus SRAM. Dazu wurde ein **GL4000 intern modifiziert**. Das zeigt
+  ein funktionierendes verwandtes Experiment, nicht ein unverändertes
+  6000SL-ROM/RAM-Modul. Im
+  [CP/M-encore-Log](https://hackaday.io/project/166921/log/222510-cpm-encore)
+  wird eine kombinierte ROM/RAM-Cartridge als nächster Schritt vorgeschlagen,
+  nicht als fertiges Produkt vorgestellt.
+- Der [Prestige-Log](https://hackaday.io/project/166921/log/177600-prestige)
+  betrachtet das 6000SL-Banking anhand des MAME-Treibers und erwähnt
+  mögliche Cartridge-Abbildung bei `0x0000`. Das ist ein Ansatz für
+  weitere Prüfung, aber keine verifizierte Anleitung für gleichzeitiges
+  ROM und RAM.
+
+**Arbeitsmodell, kein Schaltplan:** Boot-ROM/OneROM und SRAM müssten über
+getrennte, eindeutig dekodierte Freigaben abwechselnd oder in verschiedenen
+Fenstern ansprechbar sein. Wenn ein Bankwechsel den laufenden ROM-Code
+ausblendet, könnte eine kleine Routine im internen RAM umschalten und
+zurückkehren. Ein ESP würde über separate schnelle Register/Puffer und
+geprüfte 3,3-V-Pegel angebunden, statt zeitkritische Buslesezugriffe direkt
+aus WLAN-Firmware zu beantworten. Ob die nötigen Selektionssignale,
+Bankwechsel, Timings und Versorgungsreserven auf dem echten 6000SL
+ausreichen, ist weiterhin offen.
+
+## Konkretes Multicart-Konzept: erster Prototyp
+
+**Ziel:** Eine Cartridge für den GL6000SL mit startfähigem ROM, 32 KiB
+zusätzlichem SRAM und einem ESP32 für WLAN und Dateispeicherung. Der
+Druckerport bleibt im späteren Betrieb frei. Dieses Konzept ist ein
+**Entwurf mit expliziten Annahmen**, kein geprüfter Schaltplan, keine
+Pin-zu-Pin-Verdrahtung und noch kein Fertigungsauftrag.
+
+### Aufbau und Voraussetzungen
+
+```text
+GL6000SL-Cartridge-Bus
+  Adressen, Daten, Lesen, Schreiben, Cart-Auswahl
+        |
+        +-- Busdekodierung und gegenseitige Verriegelung
+        |       +-- ROM / vorhandenes OneROM: Programm und Start
+        |       +-- 32 KiB SRAM: BASIC-Programm / Arbeitsdaten
+        |       +-- Register und Handshake: je 1 Byte pro Richtung
+        |                                      |
+        |                         Pegelwandlung / Entkopplung
+        |                                      |
+        |                                    ESP32
+        |                              WLAN + Flash-Dateien
+        |
+        +-- definierter Reset / Schreibschutz / Versorgungsüberwachung
+```
+
+Bauteilklassen für den ersten Entwurf:
+
+1. **ROM:** zunächst das bereits verwendete OneROM im passenden Sockel,
+   mit einem für diese Platine passenden Image und Betriebsmodus. Ein
+   herkömmliches Parallel-ROM wäre später eine Alternative. Die
+   Kompatibilität der konkreten OneROM-Version zu allen vorgesehenen
+   Chip-Select-, Adress- und Versorgungssignalen ist gesondert zu prüfen.
+2. **RAM:** ein 32K × 8 SRAM; dieses Konzept ist zunächst flüchtig.
+   Batterieerhalt wie beim Original ist eine spätere Erweiterung und braucht
+   ein separates Schutz- und Stromversorgungskonzept.
+3. **Dekodierung/Interface:** schnelle kombinatorische Logik und
+   Register/Statuslogik, beispielsweise mit geeigneten Logikbausteinen oder
+   programmierbarer Logik. Auswahl, Einschaltzustand und Verzögerung müssen
+   zu den gemessenen GL-Pegeln und Bus-Timings passen.
+4. **Netzwerk:** ESP32 mit ausreichend geeigneten GPIOs, separater
+   3,3-V-Versorgung und stromstoßfestem Regler. Der ESP bearbeitet Befehle
+   asynchron und hält die für den Z80 lesbaren Registerwerte stabil.
+
+Vorausgesetzt wird, dass am 6000SL die für diesen Entwurf nötigen Cart-
+Adress-, Daten-, Lese-, Schreib- und Auswahlsignale identifiziert und
+nutzbar sind. Besonders die Funktion von Kontakt 35 ist offen. Die
+Rev-D-Namen und die unten verwendeten Bankwerte sind **nicht** automatisch
+die Signale oder Registerwerte des realen 6000SL.
+
+### Konkreter logischer Adressplan
+
+Als **erste zu testende Hypothese** werde ein 16-KiB-Cartridge-Fenster
+verwendet. `P2:P1:P0` bezeichnet drei tatsächlich am Cart-Port
+nachzuweisende, unabhängig wählbare physische Seitenbits; die Zuordnung zu
+CPU-Bankregistern und zu den Rev-D-Namen A14–A16 ist noch nicht bekannt.
+`O` ist der 14-Bit-Offset innerhalb der Seite.
+
+| Seitenbits `P2:P1:P0` | Bereich auf der Cartridge | Verhalten |
+| --- | --- | --- |
+| `000` | ROM-Seite 0, 16 KiB | Boot-Header `55 AA 59 45`, Startcode und Programm |
+| `001` | ROM-Seite 1, 16 KiB | weiterer Programmcode/Daten |
+| `010` | SRAM-Seite 0, 16 KiB | SRAM-Offsets `0000–3FFF` |
+| `011` | SRAM-Seite 1, 16 KiB | SRAM-Offsets `4000–7FFF` |
+| `100` | ESP-Registerseite | vier Register bei `O=0000–0003` |
+| `101–111` | reserviert | keine Komponente darf den Datenbus treiben |
+
+SRAM-Adressbit 14 würde bei dieser **Beispielbelegung** aus `P0` kommen;
+`O` versorgt die übrigen SRAM-Adressbits. Die Register werden nur bei den
+exakten Offsets dekodiert, nicht als Antwort auf beliebige Adressen in
+dieser Seite. Ein 32-KiB-Image allein beweist weder, dass beide ROM-Seiten
+so erreichbar sind, noch dass das existierende VGL BASIC ohne Relink und
+Anpassung funktioniert.
+
+Die Dekodierung muss ROM, SRAM und Register **gegenseitig ausschließen**,
+nur bei gültiger Cartridge-Auswahl und passendem Lese- oder Schreibzyklus
+aktivieren und bei Reset/Power-off hochohmig halten. SRAM-Schreiben wird
+zusätzlich bis zum stabilen Einschalten gesperrt. Wie Auswahl, `/RD` und
+`/WR` tatsächlich kombiniert werden, ist erst anhand der gemessenen
+Signale und Datenblätter festzulegen. Datenbus-Treiber dürfen niemals
+gleichzeitig aktiviert sein. Ob die vorhandenen Bankleitungen auch beim
+Schreiben und für die Registerseite nutzbar sind, ist ein zentraler
+Entscheidungspunkt.
+
+Falls nicht alle drei Seitenbits erreichbar sind, ist **nicht automatisch
+das ganze Projekt gescheitert**: Eine kleinere Seitenaufteilung oder ein
+eigenes Bankregister kann möglich sein. Ein solches Register setzt aber
+seinerseits eine zuverlässig dekodierbare Schreibadresse voraus und ist
+ein gesondert zu prüfender Alternativentwurf.
+
+### ESP-Schnittstelle: Register und Ablauf
+
+Der ESP hängt nicht direkt als zeitkritischer Datenlieferant am Z80-Bus.
+Ein schnelles Eingangslatch hält das vom Z80 gesendete Byte; ein
+Ausgangslatch hält ein vom ESP bereitgestelltes Byte. Separat geführte
+Handshake- und Statussignale regeln die Übergabe. Die Latches müssen ihre
+Werte während eines gesamten Host-Lesezyklus stabil halten; konkrete
+Bauteile, Signalflanken und Synchronisation sind erst nach Timingmessungen
+auszuwählen.
+
+| Offset auf Seite `100` | Richtung aus Z80-Sicht | Funktion |
+| --- | --- | --- |
+| `0000` | schreiben | `TX_DATA`: ein Byte an ESP übergeben |
+| `0001` | lesen | `STATUS`: Bit 0 `TX_EMPTY`, Bit 1 `RX_FULL`, Bit 2 `ESP_READY`, Bit 3 `ERROR` |
+| `0002` | lesen | `RX_DATA`: bereitgestelltes Byte lesen; Lesen allein löscht es nicht |
+| `0003` | schreiben | `RX_ACK`: nach verarbeitetem Byte Empfang freigeben; Schreibwert zunächst `01` |
+
+1. Nach definiertem Reset sind `TX_EMPTY=1`, `RX_FULL=0`,
+   `ESP_READY=0`; erst nach ESP-Initialisierung wird `ESP_READY=1`.
+2. Der Z80 schreibt `TX_DATA` nur bei `TX_EMPTY=1`. Die Logik hält das Byte
+   fest und setzt `TX_EMPTY=0`; erst nach bestätigter Übernahme durch den
+   ESP wird es wieder `1`. Ein Schreibzugriff bei `TX_EMPTY=0` ist ein
+   Protokollfehler und darf das ausstehende Byte nicht überschreiben.
+3. Der ESP legt ein Byte stabil ins Ausgangslatch und signalisiert
+   `RX_FULL=1`. Der Z80 liest es und schreibt anschließend `RX_ACK=01`.
+   Erst nach Abschluss dieser Quittierung darf der ESP das nächste Byte
+   bereitstellen. Lesen bei `RX_FULL=0` liefert keinen gültigen Nutzwert.
+4. Statusübergänge und Quittungen müssen in Hardware synchronisiert bzw.
+   als vollständiger Handshake ausgeführt werden, sodass kein Byte verloren
+   geht, wenn beide Seiten gleichzeitig aktiv sind. `ERROR` zeigt
+   Überlauf/Interfacefehler an; Reset bzw. ein später zu definierendes
+   Wiederanlaufverfahren setzt den Zustand zurück. Timeouts gehören in die
+   Software und dürfen nie als erfolgreiche Übertragung ausgegeben werden.
+
+Auf dieser Byte-Schnittstelle liegt ein **neues** Paketprotokoll mit
+Befehlskennung, Länge, Sequenznummer, CRC, Antwort, Timeout und begrenzter
+Wiederholung. Zuerst genügt `PING` und ein Byte-Echo. Für Dateizugriff
+später Slots lesen/schreiben; beim Laden Daten erst vollständig prüfen,
+bevor das bestehende BASIC-Programm ersetzt wird. Das bisherige
+Parallelport-`CSAVE`/`CLOAD` und der Wemos-Store können als Vorlage für
+Oberfläche und Anwendung dienen, sprechen aber nicht automatisch dieses
+Registerinterface.
+
+### Start, Speicherverwaltung und Strom
+
+- **Start:** Nach Power-on bleibt nur der Boot-ROM-Pfad aktiv; RAM-Schreiben
+  ist gesperrt und die ESP-Ausgänge sind entkoppelt. Der GL startet aus
+  ROM-Seite 0. Das Programm initialisiert Anzeige und Bankverwaltung und
+  prüft den Interface-Status; BASIC muss auch ohne WLAN/ESP startbar bleiben.
+- **Bankwechsel:** Falls das laufende ROM-Fenster beim RAM-Zugriff
+  verschwindet, wird eine kurze Umschalt- und Kopierroutine vorher in
+  unabhängigem internem RAM abgelegt. Stack, Interrupts und Rücksprung
+  dürfen nicht in der ausgeblendeten Bank liegen. Alternativ sind getrennte
+  Fenster möglich, falls tatsächlich unterstützt. Dieser Ablauf muss zuerst
+  auf einem gezielten Testprogramm nachgewiesen werden.
+- **BASIC:** Die 32 KiB SRAM werden nicht automatisch zu einem flachen
+  32-KiB-BASIC-Puffer. Zunächst kleine bankweise Kopieroperationen über
+  einen internen Puffer implementieren und testen; Interpreter und
+  Zeilenverwaltung müssen den externen Speicher danach explizit nutzen.
+  Flash im ESP dient dauerhaften Dateien, nicht als synchroner Ersatz für
+  SRAM.
+- **Versorgung:** Zunächst separaten, ausreichend dimensionierten 3,3-V-
+  Regler für den ESP und ggf. eigene externe Versorgung vorsehen. Ob der
+  Cartridge-Port den ESP sicher speisen kann, ist offen. Kein ESP-Pin darf
+  unbekannte oder möglicherweise 5-V-Logik direkt sehen. Pegelwandler,
+  gemeinsame Referenz, Einschaltreihenfolge, Hi-Z und Schutz gegen
+  Rückspeisung bei jeder Kombination der ausgeschalteten/ eingeschalteten
+  Versorgungen sind Teil des späteren Schaltplans. USB und externe
+  Versorgung nicht ungeprüft parallel betreiben.
+
+### Umsetzung in überprüfbaren Stufen
+
+1. **Analyse und Messung:** Steckerausrichtung und Versorgung, reale
+   Cart-Auswahl, `/RD`, `/WR`, Adressen/Seitenbits und Timings dokumentieren.
+   Die vorhandene SRAM-Cartridge und das OneROM liefern Vergleichspunkte;
+   keines der Fotos ersetzt den Durchgangs- und Signaltest.
+2. **ROM + SRAM:** erst den ROM-Start unverändert nachweisen. Dann einen
+   Prototyp mit gesperrtem SRAM-Schreiben starten und anschließend per
+   Testprogramm Muster, Adress-Aliasing, beide SRAM-Seiten, Bankwechsel und
+   unveränderten ROM-Inhalt kontrollieren. Für verschiedene Fenster oder
+   eine RAM-Trampolinroutine getrennte Tests vorsehen. Keine Originaldaten
+   überschreiben und kein Hot-Swapping.
+3. **Register ohne WLAN:** ESP oder Testcontroller mit eigener Versorgung
+   anschließen; `PING`, jedes Byte `00–FF` in beide Richtungen und mindestens
+   100 wiederholte Sequenzen mit Sequenznummer/CRC prüfen. Zusätzlich
+   abwesenden bzw. neu gestarteten ESP, Timeouts und Reset/Power-off
+   testen; keine verlorenen oder als erfolgreich gemeldeten fehlerhaften
+   Pakete akzeptieren.
+4. **WLAN und BASIC:** Web-/Dateidienst ergänzen, dann Speicherverwaltung
+   und sichere Save/Load-Transaktionen in BASIC einbinden. Stromzyklen,
+   WLAN-Ausfall und Unterbrechung beim Speichern testen. Die vorhandene
+   Weboberfläche hat keine Anmeldung und ist zunächst nur für ein
+   vertrauenswürdiges Netz geeignet.
+
+Erst nach diesen Nachweisen folgt ein konkreter Schaltplan mit ausgewählten
+Bauteilen und schließlich eine Platine. Bei fehlender eindeutiger
+Cartridge-Auswahl, unzureichendem Timing oder fehlender Versorgung muss die
+Architektur angepasst werden; das Konzept behauptet diese Voraussetzungen
+nicht als bereits erfüllt.
