@@ -175,14 +175,41 @@ Gerätemodifikation erst die Notwendigkeit belegen und gesondert entscheiden.
 
 ## Nächste Sitzung: Fotos der 6000SL-Platine
 
-Der Nutzer möchte hochauflösende Fotos beider Seiten seiner **GL6000SL-
-Hauptplatine** machen und in einer späteren Sitzung hochladen. Gewünscht
-sind je eine scharfe, möglichst senkrechte Gesamtaufnahme und überlappende
-Detailaufnahmen von Cartridge-Kontakten, IC-Beschriftungen und verdeckten
-Bereichen, ohne starke Spiegelungen. Ein Größenmaßstab und die Kennzeichnung
-der Ansichtsseite helfen; Flachbandkabel und Bauteile nicht gewaltsam
-entfernen. Vor dem Öffnen Gerät ausschalten, Netzteil und Batterien
-entfernen.
+Der Nutzer hat am 1. Dezember Fotos beider Seiten seiner **GL6000SL-
+Hauptplatine** hochgeladen. Die erste Sichtung:
+
+- [Rückseite](IMG_20261201_172713.jpg): Die Platinenbeschriftung
+  `35-12000-36` und die zum Modul gerichteten vergoldeten Kontakte sind
+  sichtbar. Viele Durchkontaktierungen und SMD-Bauteile sind erkennbar;
+  wegen Perspektive, Reflexionen und verdeckter Leiterbahnlagen lassen sich
+  die Signale daraus nicht zuverlässig zuordnen.
+- [Bauteilseite](IMG_20261201_173411.jpg): In der Nähe der Cartridge-Kante
+  sitzt ein großer VTech-Baustein mit der Beschriftung `27-5894-01`. Diese
+  Nummer entspricht dem im [MAME-Treiber](https://github.com/mamedev/mame/blob/master/src/mame/vtech/prestige.cpp)
+  für den 6000SL eingetragenen System-ROM; das ist ein starkes Indiz für
+  seine Funktion, aber noch kein Pinout. Ein kleinerer Baustein in der
+  Platinenmitte scheint `UM62256EM-70LL` zu tragen: ein Kandidat für das
+  interne SRAM; ein [Datenblattverzeichnis](https://www.datasheetarchive.com/?q=um62256)
+  bezeichnet die verwandte UM62256A-Familie als 32K × 8 SRAM. Das passt
+  zu Hotkeys 32-KiB-Arbeitsspeicher-Hinweis; genaue Beschriftung und
+  passendes Datenblatt vor einer Pinzuordnung bestätigen.
+  Der schwarze Verguss verdeckt einen integrierten Schaltkreis; seine
+  Funktion und Anschlussbelegung sind nicht anhand des Fotos geklärt.
+- [Weitere Übersicht](IMG_20261201_173414_1.jpg): Tastaturverbindung und
+  weitere Anschlüsse sind sichtbar. Mehrere andere Aufnahmen sind durch
+  Bewegung unscharf. Die beiden Seiten sind unterschiedlich ausgerichtet;
+  die räumlich gegenüberliegenden Kontaktflächen sind nicht ohne
+  Orientierungskontrolle dieselbe elektrische Verbindung.
+
+Die Fotos liefern erstmals eine Grundlage direkt vom Gerät, aber noch kein
+belastbares Cartridge-Pinout und keinen Nachweis für externe ROM/RAM-
+Auswahl. Sinnvoll wären als Nächstes möglichst senkrechte, scharfe,
+überlappende Detailaufnahmen beider Seiten der Cartridge-Kante und des
+Bereichs bis zum ROM und zum Verguss sowie eine gut lesbare Nahaufnahme
+des mutmaßlichen SRAM. Ein Größenmaßstab und die Kennzeichnung der
+Ansichtsseite helfen; Flachbandkabel und Bauteile nicht gewaltsam
+entfernen. Vor Arbeiten am offenen Gerät ausschalten, Netzteil und alle
+Batterien einschließlich eventueller Pufferbatterien entfernen.
 
 Beim Fortsetzen zuerst die neuen Fotos und ihre Ausrichtung prüfen, dann
 Leiterbahnen vom Cartridge-Anschluss zu Bausteinen mit vorhandener
