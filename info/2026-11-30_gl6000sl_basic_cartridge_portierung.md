@@ -32,6 +32,36 @@ nachgewiesene Hardwarekompatibilität**.
   Parallelport. Verdrahtung und Übertragung sind noch nicht auf dem echten
   Gerät bestätigt. Für die Wunschlösung bleibt der Parallelport frei.
 
+## Nächste Sitzung: Fotos der 6000SL-Platine
+
+Der Nutzer möchte hochauflösende Fotos beider Seiten seiner **GL6000SL-
+Hauptplatine** machen und in einer späteren Sitzung hochladen. Gewünscht
+sind je eine scharfe, möglichst senkrechte Gesamtaufnahme und überlappende
+Detailaufnahmen von Cartridge-Kontakten, IC-Beschriftungen und verdeckten
+Bereichen, ohne starke Spiegelungen. Ein Größenmaßstab und die Kennzeichnung
+der Ansichtsseite helfen; Flachbandkabel und Bauteile nicht gewaltsam
+entfernen. Vor dem Öffnen Gerät ausschalten, Netzteil und Batterien
+entfernen.
+
+Beim Fortsetzen zuerst die neuen Fotos und ihre Ausrichtung prüfen, dann
+Leiterbahnen vom Cartridge-Anschluss zu Bausteinen mit vorhandener
+Super-Speicher-, OneROM-, Genio- und Hackaday-Dokumentation vergleichen.
+Insbesondere Kontakte für Versorgung/Masse, `/RD`, `/WR`, Auswahl und
+vermutete Adress-/Bankleitungen untersuchen. Kandidaten, Blickrichtung und
+Bildbelege dokumentieren; Fotos und Zeichnungen anderer Modelle sind keine
+Messung am 6000SL. Die bisherigen drei optischen SRAM-Kandidaten und die
+auf Wunsch des Nutzers als Arbeitsannahme behandelte Masseverbindung bleiben
+unbestätigt und müssen später nachgemessen werden.
+
+Das Multimeter ist vorhanden, ein Logic Analyzer fehlt; serielle
+Kommunikation über den Druckerport ist für die Fotoauswertung nicht
+erforderlich. Erst nach überprüfter Zuordnung folgen Durchgangs- und
+gegebenenfalls Signal-/Timingmessungen. Die Möglichkeit einer kombinierten
+ROM/RAM/ESP-Cartridge bleibt bis dahin ein begründetes Konzept, kein
+fertiger Schaltplan. Die lokal vom Nutzer bereitgestellten Imgur-Bilder
+des PreComputer 1000 sind wegen ungeklärter Weiterveröffentlichungsrechte
+nicht versioniert; ihre Originale sind im folgenden Abschnitt verlinkt.
+
 ## Weitere Vergleichsplatinen: PreComputer 1000 und Team Europe
 
 ### Team-Europe-ROM-Cartridge
@@ -92,17 +122,29 @@ und unsere Bildauswertung, keine eigenen Messungen.
 
 | Quelle | Angesehenes Originalbild | Inhalt |
 | --- | --- | --- |
-| [Leiterbahnanalyse](https://imgur.com/a/XonrHcm) | [Platinenunterseite](https://i.imgur.com/hkBM8Dl.jpeg) | Farbig nachgezeichnete Leiterbahnen, darunter Daten-, Adress- und Steuerleitungen, Versorgung, Masse und Brücken. |
+| [Leiterbahnanalyse](https://imgur.com/a/XonrHcm) | [Platinenunterseite](https://i.imgur.com/hkBM8Dl.jpeg), [Bauteilseite](https://i.imgur.com/ihyIsLA.jpeg) | Unterseite mit farbig nachgezeichneten Leiterbahnen; spiegelverkehrtes Foto der Bauteilseite. |
 | [Adresslogik](https://imgur.com/a/x4KA2Bj) | [Wahrheitstabelle](https://i.imgur.com/FjZ0Dsr.jpeg) | Handschriftliche Dekodierung von A14/A15 und Bezüge zu Logikbausteinen. |
 | [Cartridge-Port](https://imgur.com/a/4HVS4qq) | [Steckerbelegung](https://i.imgur.com/V3hngpU.jpeg) | Handschriftliche zweireihige Portskizze mit Einbaulage, Signal- und IC-Pin-Namen. |
 | [Teilschaltplan](https://imgur.com/a/ztzb4nX) | [Schaltplanskizze](https://i.imgur.com/UgvAGHQ.jpeg) | Unvollständige handgezeichnete Übersicht mit Z80, RAM, Tastaturpuffer und Adressdekoder. |
 
-Die Fotos und Zeichnungen wurden mangels geklärter Weiterveröffentlichungs-
-rechte nicht ins Repository kopiert. Sie zeigen die **PreComputer-1000-
-Platine**, nicht unsere 6000SL-Platine.
+Der Nutzer hat die beiden Platinenbilder später lokal bereitgestellt;
+sie sind bytegleich mit den verlinkten Imgur-Dateien. Ihre Weiterveröffent-
+lichungsrechte sind nicht geklärt, daher bleiben sie unversioniert.
+Laut zugehörigem Reddit-Text zeigen sie eine **PreComputer-1000-Platine**,
+nicht unsere 6000SL-Platine.
 
 #### Beobachtungen und Vergleich
 
+- Die Bauteilseite ist **horizontal gespiegelt**: Beschriftungen sind
+  rückwärts zu lesen. Die Aufnahmen zeigen nach Platinenform, Bohrungen,
+  Anschlusslage und übereinstimmender Kennzeichnung `701217 D` offenbar
+  Vorder- und Rückseite derselben Platinenrevision. Sichtbar sind ein
+  Z80, ein Speicherbaustein und separate Logik-ICs, darunter `HEF4556BP`,
+  `HEF4011BP`, `HEF4508BP` und `PC74HC157P`. Das passt zu den im
+  Reddit-Text erwähnten Bausteinfamilien; weder Bauteilbeschriftungen noch
+  die farbigen Markierungen beweisen allein deren elektrische Verbindung.
+  Vor jedem Vergleich der Kontaktpositionen die Spiegelung und den
+  Blickwinkel ausdrücklich berücksichtigen.
 - Laut Reddit-Text gehen CPU-A14 und A15 zum `HF4556`-Decoder `U8`.
   Dessen Ausgänge führen laut Autor über weitere Logik unter anderem zum
   Tastatureingang, zu einem Latch und zum Cartridge-Port. Der Text nennt
