@@ -1,6 +1,6 @@
 # GL6000SL: BASIC-Portierung und kombinierte Cartridge
 
-Stand: 30. November 2026. Ziel ist eine eigenständige Cartridge für den
+Stand: 1. Dezember 2026. Ziel ist eine eigenständige Cartridge für den
 Genius LEADER **6000 SL** mit BASIC, mehr nutzbarem RAM und WLAN, möglichst
 ohne Belegung des Parallelports. Dieses Dokument beschreibt eine Untersuchung
 und einen Versuchsplan, **keinen fertigen Schaltplan und keine bereits
@@ -31,6 +31,116 @@ nachgewiesene Hardwarekompatibilität**.
   [Wemos BASIC Store](../examples/basic/esp_basic_store/README.md) am
   Parallelport. Verdrahtung und Übertragung sind noch nicht auf dem echten
   Gerät bestätigt. Für die Wunschlösung bleibt der Parallelport frei.
+
+## Weitere Vergleichsplatinen: PreComputer 1000 und Team Europe
+
+### Team-Europe-ROM-Cartridge
+
+Der [Team-Europe-Artikel von 2019](https://team-europe.blogspot.com/2019/03/vtech-precomputergenius-leader-1000.html)
+zeigt eine selbst entworfene ROM-Cartridge mit Platz für **acht Spiele zu
+je 64 KiB**; ausgewählt wird laut Artikel per DIP-Schalter. Die
+Platinenbeschriftung nennt PreComputer 1000/2000 und Genius Leader
+2000/2000 Plus/4000, **nicht** den 6000SL. Ein Foto zeigt die eingesteckte
+Platine an einem Genius Leader 2000; daraus allein folgt kein dokumentierter
+Funktionstest auf allen beschrifteten Modellen.
+
+Die Fotos zeigen:
+
+- einen gesockelten Flash-Baustein mit der Aufschrift `SST 39SF040
+  70-4C-PH`, einen dreifachen DIP-Schalter, drei Widerstände, einen
+  Kondensator und eine Platinenkanten-Buchse; laut Artikel sind es
+  3 × 4,7 kΩ und 100 nF. Der [SST39SF040](https://www.microchip.com/en-us/product/sst39sf040)
+  ist ein 512-KiB-Flash-ROM, passend zu acht Bereichen à 64 KiB.
+- eine Rückseite mit zwei Reihen à 18 Lötstellen für den Steckverbinder
+  und einen Schalter, der mit `GAME SELECT` bezeichnet ist;
+- eine an die Kontur des Originalgehäuses angepasste Platine und ein
+  Gehäuse mit Ausschnitt für den Schalter. Der Artikel sagt, dass die
+  Platinenform möglichst nah am Original gehalten wurde.
+
+Originalbilder: [Platine Rückseite](https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEh4UfbqKIt-CCQgr33tsFtFCE4iJjAq5EEKhR-O1UOGxQy1ua9jRJLq6qEo-0_J3HqCdLxwBiG0HxjtRA-xT2OO_6y729rIil0pGwu73zOIrkPkZy07hukIBAYPOYwN-RJpgz83DcsBMy8/s1600/20190323_111628.jpg),
+[Platine Vorderseite](https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgP2hlykDw74ewP_JmSiFMQLQrIveTqFPdP6uMH1CsE6ts6fyQIMgHqt0ovf8uJqQW2b3Ujgn2tkuqEmNxSXgACl-17qvnCW6TtZAx__oACisVVEBek9qYiWNufvwrfQP8IDaYB9geIc_M/s1600/20190323_111618.jpg),
+[am Gerät](https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgKWd98viwkg7iGXBETvhMGz3MJRGCHpRxCq6DwxEqpjsJo_NDgUJmryb6bQ4pe-G3fL6TV9r_PsrKPLh4WYACFEeQxoOm0PArInko5A52rtgIF465DbWFLA1n-arfmgfTS0-i6pQeQasQ/s1600/20190323_111652.jpg),
+[im Gehäuse](https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgW7Sl7oavQ-x08klfnKd6Se66gKMk_Pe8V1ERT_b8jfPOS-h3jDl3Eyq2F-gYJIo5IesZBfoChKiPTBOpeFPYwoYqP4l46_l2_vo3q6wN11jHFl8FtrVEtSVJXGl1RePW5-jTNzt5CteI/s1600/20190323_111715.jpg),
+[Gehäuse mit Schalter](https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEirN_MwqUDHBehx-pNbJRabSf-4ItqbCtAJPXSZhv2scc5TZRJqv57H3AUq4SW6PZ6e9pj6YT0sjrjI4jMX90DJ2x4dHfP1K6ZZu9Nk-3hRc5tjA1RDYTEEkfug0m1q3ZKeCyjGXLS4ZAI/s1600/20190323_111744.jpg).
+Die Fotos wurden zur Analyse angesehen, aber mangels geklärter
+Weiterveröffentlichungsrechte nicht ins Repository kopiert.
+
+**Einordnung für unsere Multicart:** Das Beispiel zeigt die mechanische
+Form einer selbst gebauten Flash-Cartridge und eine manuelle Auswahl
+mehrerer ROM-Inhalte. Hier meint „Multicartridge“ mehrere Spiele auf
+Flash-ROM, nicht unsere Kombination aus ROM, SRAM und WLAN. Die drei
+Schalterstellungen sind als Auswahlbits plausibel, aber ihre genaue
+Verdrahtung, die Busfreigabe und das Verhalten beim Umschalten sind aus dem
+Artikel und den Fotos nicht sicher bestimmt. Manuelle Spielauswahl ist
+auch nicht gleichbedeutend mit softwaregesteuerter Bankumschaltung.
+Das Bild liefert weder eine bestätigte GL6000SL-Pinbelegung noch einen
+Nachweis, dass ROM, RAM und ESP gleichzeitig verwendbar sind. Weder
+Steckermaße noch eine bestellbare Steckertypnummer sind angegeben; für
+unsere Buchsenfrage bleibt `CTL1200-36` auf dem vorhandenen Original ein
+Anhaltspunkt, kein verifiziertes Kaufteil.
+
+### Reddit: PreComputer 1000 Reverse Engineering
+
+Der
+[Reddit-Beitrag zum PreComputer 1000](https://www.reddit.com/r/Z80/comments/hnbrux/precomputer_1000_reverse_engineering/)
+war wegen Zugriffssperren nicht direkt auslesbar; der Nutzer hat den Text
+und die vier Album-Links nachgereicht. Die Imgur-Seiten lieferten jeweils
+ein Vorschaubild, dessen Originaldatei geöffnet werden konnte. **Weitere
+Bilder innerhalb der Alben wurden damit nicht vollständig erfasst.**
+Die folgenden Angaben sind die Interpretation des ursprünglichen Autors
+und unsere Bildauswertung, keine eigenen Messungen.
+
+| Quelle | Angesehenes Originalbild | Inhalt |
+| --- | --- | --- |
+| [Leiterbahnanalyse](https://imgur.com/a/XonrHcm) | [Platinenunterseite](https://i.imgur.com/hkBM8Dl.jpeg) | Farbig nachgezeichnete Leiterbahnen, darunter Daten-, Adress- und Steuerleitungen, Versorgung, Masse und Brücken. |
+| [Adresslogik](https://imgur.com/a/x4KA2Bj) | [Wahrheitstabelle](https://i.imgur.com/FjZ0Dsr.jpeg) | Handschriftliche Dekodierung von A14/A15 und Bezüge zu Logikbausteinen. |
+| [Cartridge-Port](https://imgur.com/a/4HVS4qq) | [Steckerbelegung](https://i.imgur.com/V3hngpU.jpeg) | Handschriftliche zweireihige Portskizze mit Einbaulage, Signal- und IC-Pin-Namen. |
+| [Teilschaltplan](https://imgur.com/a/ztzb4nX) | [Schaltplanskizze](https://i.imgur.com/UgvAGHQ.jpeg) | Unvollständige handgezeichnete Übersicht mit Z80, RAM, Tastaturpuffer und Adressdekoder. |
+
+Die Fotos und Zeichnungen wurden mangels geklärter Weiterveröffentlichungs-
+rechte nicht ins Repository kopiert. Sie zeigen die **PreComputer-1000-
+Platine**, nicht unsere 6000SL-Platine.
+
+#### Beobachtungen und Vergleich
+
+- Laut Reddit-Text gehen CPU-A14 und A15 zum `HF4556`-Decoder `U8`.
+  Dessen Ausgänge führen laut Autor über weitere Logik unter anderem zum
+  Tastatureingang, zu einem Latch und zum Cartridge-Port. Der Text nennt
+  insbesondere den Pfad `O3B → 4011 → Cartridge-Pin 2`; die Portskizze
+  beschriftet die zweite Position oben ebenfalls mit einem `4011`-Ausgang.
+  Der Text lässt die Funktion eines anderen Decoder-Ausgangs ausdrücklich
+  offen. Dies ist ein Hinweis auf geräteinterne Adressdekodierung, aber kein
+  belegtes Bankregister oder fertiges 6000SL-Steuersignal.
+- Der Autor nennt als Cartridge-ROM einen Toshiba `TC531000CP` mit
+  **128 KiB** und vermutet denselben Typ für das interne ROM. Er berichtet
+  außerdem von einem Dump und einer automatisch erzeugten Disassemblierung.
+  Die Dateien wurden hier nicht heruntergeladen oder auf Inhalt und Rechte
+  geprüft. ROM-Typ, Größe und Dumps beweisen weder die Verdrahtung noch die
+  Auswahl der höheren ROM-Adressbits am 6000SL.
+- In der Portskizze stehen oben u. a. `WR`, `D2`, `D1`, `D0`, `A0`,
+  `A1`, `A10`, `A11`, `A9`, `A8`, `A13` und `GND`; unten stehen u. a.
+  `VCC`, `RD`, `D3`–`D7` und `A2`–`A7`, `A12`. **Unter der
+  noch zu bestätigenden Annahme**, dass die obere Reihe von links nach
+  rechts den Rev-D-Kontakten 1–18 und die untere den Kontakten 36–19
+  entspricht, stimmen diese Beschriftungen positionsweise weitgehend mit
+  dem unten dokumentierten Hackaday-Entwurf überein. Das ist ein
+  interessantes Vergleichsindiz, aber kein Durchgangstest und kein
+  verifiziertes Pinout des GL6000SL.
+- **Wichtig:** An den Positionen, die so Rev-D 12, 17 und 19 entsprächen,
+  nennt die PreComputer-Skizze Ausgänge `3Y`, `1Y`, `2Y` eines `74157`;
+  Rev D nennt sie `A16`, `A14`, `A15`. Ausgangssignale eines Multiplexers
+  dürfen nicht ohne Nachweis mit direkten CPU-Adressleitungen gleichgesetzt
+  werden. Ebenso steht in der Skizze an der mutmaßlichen Position 35
+  `4011 Y1`, während Rev D dort `/RST` benennt; in der Skizze steht an der
+  mutmaßlichen Position 32 `RAM CE`, während Rev D `GND` nennt. Ob diese
+  jeweils elektrisch identisch sind, anders funktionieren oder die
+  Ansichten doch anders zugeordnet werden müssen, bleibt offen.
+- Der Autor beschreibt den Plan selbst als **unvollständig**. Für unsere
+  nächsten Tests sind gerade die möglichen Unterschiede bei 32 und 35
+  sowie die drei `74157`-Ausgänge interessant: erst Ausrichtung und
+  Durchgang bei ausgeschalteten Geräten prüfen, dann Auswahlsignale,
+  Bankwechsel und Timing unter kontrollierten Bedingungen messen. Nichts
+  davon ungeprüft zur Verdrahtung der Multicart verwenden.
 
 ## Was die beiden Genio-Projekte liefern
 
