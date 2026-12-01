@@ -142,6 +142,168 @@ Platine**, nicht unsere 6000SL-Platine.
   Bankwechsel und Timing unter kontrollierten Bedingungen messen. Nichts
   davon ungeprüft zur Verdrahtung der Multicart verwenden.
 
+### ROM-Ausleseprojekt: festgelegte obere Adressleitung
+
+Der Nutzer hat zusätzlich einen englischen Abschnitt über ein Arduino-Mega-
+Ausleseshield für PreComputer 1000/2000, Mister X und Genius Leader 2000
+samt drei Bildern übermittelt. Die URL der zugehörigen Artikelseite liegt
+uns bislang nicht vor. Der Abschnitt behauptet, die Module enthielten
+jeweils einen 128-KiB-ROM mit zwei 64-KiB-Inhalten; dessen höchstes
+Adressbit sei fest mit GND oder VCC verbunden und wähle damit einen Inhalt
+aus. Der nachfolgende Leaded-Solder-Artikel belegt diese Auswahl für
+einzelne Exemplare, beschreibt aber **auch ein anders konfiguriertes
+128-KiB-Modul**. Die pauschale Behauptung gilt daher nicht für alle
+Cartridges. Bei 128 KiB × 8 wäre das höchste Bit rechnerisch `A16`.
+
+Der Abschnitt beschreibt einen zeitweiligen Umbau, um diese Adressleitung
+für das **externe Ausleseshield** zugänglich zu machen. Seine
+Schalterstellungen sind als `VOLT 5`, `BITS 8`, `ROM-Size 8` und
+`V.Smile-CS1/CS2 L` angegeben; sie betreffen dieses Auslesegerät, nicht
+Einstellungen des 6000SL. Auf dem Shield-Foto ist `8mb` als Beschriftung
+einer ROM-Size-Schalterposition zu erkennen: Das ist keine Angabe, dass
+das abgebildete Cartridge-ROM 8 MiB oder 8 KiB groß sei.
+
+Ansehbare Originalbilder:
+[Shield und Modul](https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEh7hetUFsLtkTby645kkDDQBSfGkpMpRn4zXeFIUmxAeAgdB9YeY80GfHVnoxeAXRvHtFXr26TpRpRM0uqMeBtuc0CcYQWS5G4wCGIhpmfnGbOAbFmJJAnZKYbXcsHppdD5481cZQDmxBQt2dCch3IZaGxlNB2is1Lis7nIj4OmiURMdRSlCtPPGGw-/s878/20230114_113859.jpg),
+[markierte Cartridge-Platine](https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEhSQkLwG3rJsn32W20-dTnzDPFNrDPjWjNlDm8fmWWBFydw6tOrWIoI9pIr3CW78uL47pfI5MX9YSCF2A_8vYNoYA70EMie3WUy9KiKovxf75FrptewVtZxxl01ugPmzLrE_BtUhAGzkayrAHYI7CpD8hOkyr89_aJpyaE3ZuszUmKBvRW7EehFUYHo/s924/20230114_114030.jpg)
+und [Platine am Shield](https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEin2eho3NuxfKu8FDccfq0WzUito84Yjcm398QTlq5piFvHg9gXiUQnC8QG6AtUkp93U3VpsRodMcxIDO_afYgTxViZG1NnwXp1zFXiPOlkmYmmrLDiF0AweuDEJtY1CRqwQnyvmFX0yKCxlZgDIp2OsOo9jLHNuLGIHqHxFms8G_UuRXewByk91ydf/s1200/20230114_114651.jpg).
+Die Fotos sind mangels geklärter Weiterveröffentlichungsrechte nur
+verlinkt.
+
+Auf der abgebildeten Platine ist `701243C` zu erkennen, ebenso auf dem
+[Foto der bereits umgebauten OneROM-Opfercartridge](onerom_offen_unten.jpg).
+Das ist ein interessantes Indiz für eine verwandte Platine; die weitere
+Kennzeichnung und Bestückung sowie die beiden Platinenansichten sind nicht
+vollständig abgeglichen. Der OneROM-Umbau kann die ursprünglichen
+Verbindungen geändert haben.
+
+**Folge für das Multicart-Konzept:** Weder die physische ROM-Größe noch
+die Möglichkeit, ein Adressbit am externen Ausleser anzusteuern, beweisen,
+dass der 6000SL dieses Bit selbst erzeugt oder softwaregesteuert umschalten
+kann. Die im Konzept angenommenen frei wählbaren Seitenbits bleiben offen.
+Am vorhandenen OneROM und am Gerätestecker müssen zunächst Verdrahtung,
+Signalverlauf und Bankwechsel separat geprüft werden.
+
+Den im Text beschriebenen Umbau **nicht** ungeprüft auf die OneROM-
+Cartridge übertragen. Vor jeder Änderung bei ausgeschalteter, von allen
+Spannungsquellen getrennter Hardware beide Seiten und den tatsächlichen
+Schaltplan überprüfen; insbesondere VCC und GND niemals miteinander
+verbinden und keine Adressleitung gleichzeitig gegen einen aktiv treibenden
+Ausgang festlegen. Der Originaltext weist ausdrücklich auf Kurzschluss-
+und Beschädigungsgefahr hin.
+
+### Leaded Solder: ROM-Cartridge und PreComputer-1000-Port
+
+Der Artikel [Presentcomputer 1000](https://www.leadedsolder.com/2021/11/02/vtech-precomputer-1000.html)
+untersucht ein PreComputer-1000-Gerät und mehrere Originalmodule. Auf dem
+[Modulfoto](https://www.leadedsolder.com/assets/vtech-precomputer-inside-cartridge-component-side.jpg)
+stehen `701243C` auf der Platine und `TC531000AP-L301` auf dem VTech-ROM;
+die [Rückseite](https://www.leadedsolder.com/assets/vtech-precomputer-inside-cartridge-solder-side.jpg)
+und eine [ROM-Cartridge-Pinzeichnung](https://www.leadedsolder.com/assets/vtech-precomputer-cartridge-slot-pinout-rom.png)
+sind ebenfalls abgebildet. Die Platinenkennung stimmt mit der auf unserer
+OneROM-Opfercartridge sichtbaren Kennung überein, beweist aber keine nach
+dem Umbau unveränderte Verdrahtung.
+
+- Der Autor beschreibt einen 128-KiB-Masken-ROM und die Bestückungsoptionen
+  `J2` für A16 vom Cartridge-Anschluss, `J6` für A16 hoch und `J7` für A16
+  niedrig. Bei mehreren untersuchten Modulen berichtet er nach Umsetzen
+  des Jumpers tatsächlich einen anderen Spieltitel. Er fand aber auch ein
+  „Precomputer Speller“-Modul mit `J2`, dessen volle 1-Mbit-ROM-Größe laut
+  Artikel genutzt wird. **Nicht alle Module enthalten also zwangsläufig
+  zwei fest ausgewählte 64-KiB-Spiele.**
+- Die ROM-Zeichnung zeigt die vom Autor ermittelten ROM-Verbindungen,
+  darunter eine über `JP2` anschließbare A16-Leitung an Kontakt 12. Viele
+  weitere Kontakte sind in dieser Zeichnung nicht angeschlossen. Das
+  belegt die jeweilige **Modulverdrahtung**, nicht die Signalfunktion oder
+  softwaregesteuerte Nutzbarkeit jedes Kontakts am 6000SL.
+- Der Artikelautor konnte beim PreComputer 1000 keine direkte Z80-`WR`-
+  Verbindung zum Port feststellen und lässt ein indirektes Schreibsignal
+  ausdrücklich offen. Das steht in Spannung zur oben dokumentierten
+  Reddit-Skizze, die an der mutmaßlichen Position 5 `WR` nennt: mögliche
+  Unterschiede in Exemplar, Nummerierung oder Auswertung sind ungeklärt.
+  Der Artikel verweist außerdem auf einen PreComputer-2000-Boardscan mit
+  `WR` an Position 5; der dortige PDF-Link war bei dieser Untersuchung
+  nicht erreichbar. **Keine der Angaben löst die Funktion am 6000SL.**
+- Auf dem Originalstecker steht `FOXCONN`, darunter `EB11861` und `8805`;
+  der Artikel selbst ist sich bei der Lesung der Kennung unsicher. Ein
+  Herstellerdatenblatt oder eine passende Bestellnummer ist damit nicht
+  identifiziert. Ein [TC531000-zu-27C010-Adapterentwurf](https://github.com/barbeque/tc531000-tl866-adapter)
+  ist verlinkt; er ist für das Auslesen des ROM-Chips gedacht und kein
+  fertiges Multicart-Interface.
+
+Für den GL6000SL bleiben Auswahlsignal, `/WR`, Adress-/Bankleitungen und
+deren Timing vor einem ROM/RAM-Aufbau zu messen. Die Nutzererfahrung mit
+dem originalen Super-Speicher belegt dessen Speichern und Laden am 6000SL,
+aber nicht, wie `WR` oder andere Steuersignale dort geführt werden.
+
+### PCBWay: 32-KiB-Super-Speicher-Nachbau
+
+Christopher Belchers
+[32K Super Memory Expander](https://www.pcbway.com/project/shareproject/32K_Super_Memory_Expander_for_the_VTech_Precomputer_2000_Genius_Leader_2000_314819d6.html)
+ist laut Beschreibung ein Nachbau des batteriegepufferten SRAM-Moduls für
+PreComputer 2000 und Genius Leader 2000, zum Speichern und Laden im
+eingebauten BASIC. Der Autor schreibt ausdrücklich, dass sein Nachbau am
+**PreComputer 1000 nicht funktionierte** und die Kompatibilität mit
+anderen Geräten nicht garantiert ist. Das ist ein konkretes Gegenbeispiel
+zur Annahme, dass ein ähnlicher Steckverbinder allein volle Kompatibilität
+bedeutet. Ein Test dieses Nachbaus am GL6000SL wird nicht genannt; die
+positive 6000SL-Erfahrung des Nutzers betrifft sein **Originalmodul**.
+
+Die Projekt-Stückliste nennt einen `KM62256`-SRAM, 10-µF-Elko,
+`1N5819`-Diode, 10-kΩ-Widerstand, 100-nF-Abblockkondensator und
+CR2032-Halter. Auf dem Foto des Nutzer-Originals ist ebenfalls ein
+`KM62256` zu erkennen, dort eine CR2025 eingelegt. Die Einzelwerte und
+Verdrahtung des Nachbaus nicht ungeprüft auf das Original übertragen.
+Ein batteriebetriebener RAM-Nachbau ist weiterhin **kein** Nachweis für
+gleichzeitigen ROM- und ESP-Betrieb.
+
+Für unsere Steckerfrage besonders wichtig: Die Stückliste nennt einen
+**36-poligen rechtwinkligen Platinenkanten-Steckverbinder, 2,54-mm-Raster**
+und verlinkt [ein Händlerangebot](https://www.aliexpress.us/item/3256803460752665.html).
+Das Angebot war bei der Prüfung nicht auslesbar; konkrete Variante,
+Datenblatt, Verfügbarkeit, Nut/Kodierung, Slotdicke und Passform am
+6000SL sind daher **nicht verifiziert**. Die beiden
+[Projektbilder](https://pcbwayfile.s3.us-west-2.amazonaws.com/web/25/01/18/235705431ba032b12f1024f37a08a92d38ffbd13a8672.png)
+und [bestückte Platine](https://pcbwayfile.s3.us-west-2.amazonaws.com/web/25/01/18/2357445830528ad3d8204431b9aa25f9f86afa7468888.jpeg)
+zeigen den Aufbau und zwei Reihen mit je 18 Lötstellen; sie reichen nicht
+für eine sichere elektrische Netzliste.
+
+Die Seite bietet eine **unbestückte Platine** zur Bestellung an. Ein
+öffentlich lesbarer Schaltplan oder herunterladbare Gerberdateien wurden
+nicht gefunden; die Seitenlogik meldet, dass der Autor den Dateidownload
+nicht erlaubt. Die Seite kennzeichnet das Projekt als
+[CC BY-NC](https://creativecommons.org/licenses/by-nc/4.0/); vor
+Weiterverwendung insbesondere die nichtkommerzielle Einschränkung und
+die Namensnennung beachten. Projektbilder und Design wurden nicht ins
+Repository kopiert.
+
+### Thingiverse-Bild: Genius Leader 2000
+
+Der Nutzer hat einen Screenshot einer
+[Thingiverse-Bilddatei](https://resize.thingiverse.com/?url=https://cdn.thingiverse.com/renders/8a/b6/d7/e7/bf/957c0bcc9410c27fcef712b341d71b0b.png&w=1024&h=1024&fit=inside&n=-1)
+bereitgestellt; der direkte Abruf der Bilddatei war hier gesperrt. Die
+Abbildung ist mit **„V-Tech Genius Leader 2000“** überschrieben und zeigt
+eine Platinenansicht mit farbig nachgezeichneten Leiterbahnen sowie
+Markierungen für CPU, Speicher, Cartridge, Tastatur und Display. Sie ist
+in der Bilderliste von
+[hotkeys Thingiverse-Projekt](https://www.thingiverse.com/thing:3108809)
+enthalten, das auch auf das bereits untersuchte Hackaday-Projekt verweist.
+
+Sie ist eine zusätzliche Vergleichsquelle für den 2000er, **kein Foto des
+GL6000SL**. Die kleinen Kontaktbeschriftungen und Leiterbahnzuordnungen sind
+im bereitgestellten Screenshot nicht zuverlässig genug lesbar, um daraus
+eine Pin-Tabelle oder eine elektrische Verbindung abzuleiten. Auch
+Farbgebung und Korrektheit der eingezeichneten Netze sind nicht unabhängig
+geprüft. Ein hochauflösendes Original und ein späterer Abgleich mit dem
+Genio-Projekt und den Messungen am 6000SL wären nützlich.
+Der vom Nutzer bereitgestellte [Screenshot](<Screenshot 2026-12-01 145333.png>)
+zeigt einen Bildschirmzuschnitt der Abbildung. Quelle: „V-Tech Genius
+Leader Debugging Cartridge and PCB“ von
+[hotkey](https://www.thingiverse.com/hotkey/designs), auf der
+[Projektseite](https://www.thingiverse.com/thing:3108809) unter
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) veröffentlicht;
+die Screenshot-Darstellung ist gegenüber dem Original zugeschnitten.
+
 ## Was die beiden Genio-Projekte liefern
 
 ### Hardware- und Firmwareforschung: vtech-genio2000
