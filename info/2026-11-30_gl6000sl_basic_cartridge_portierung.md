@@ -32,6 +32,147 @@ nachgewiesene Hardwarekompatibilität**.
   Parallelport. Verdrahtung und Übertragung sind noch nicht auf dem echten
   Gerät bestätigt. Für die Wunschlösung bleibt der Parallelport frei.
 
+## ROM/RAM-Breadboard: vorläufiger Prototypentwurf
+
+Ziel ist zuerst ein **flüchtiger ROM/RAM-Versuch ohne WLAN und ohne
+Batterie**, nicht die fertige Multicart. Dieser Entwurf beschreibt die
+Funktionsblöcke und Testbedingungen, **noch keine sichere Pin-zu-Pin-
+Verdrahtung**. Kontaktbelegung, reale Selektionsmöglichkeiten, Pegel,
+Stromversorgung und Timing des 6000SL müssen vor dem Aufbau geprüft
+werden. Ein breadboardtauglicher Aufbau ist wegen Buslast und langer
+Leitungen selbst nach erfolgreichem Pinabgleich experimentell.
+
+```text
+GL6000SL --- Originalbuchse/kurzer, geprüfter Adapter --- Busverteilung
+                                                           |
+                    +--------------------------------------+
+                    |                  |                   |
+                 OneROM          32K × 8 SRAM     Auswahl-/Schreiblogik
+               (Boot-ROM)         (flüchtig)       mit Schreibsperre
+```
+
+Benötigt werden voraussichtlich die vorhandene OneROM-Cartridge und ein
+geeigneter, eindeutig kontaktierter Anschluss zum Breadboard, ein
+32K × 8 SRAM, ein Breadboard mit kurzen Verbindungen, Abblockkondensatoren,
+ein definierter Schreibschutz sowie noch auszuwählende Logikbausteine.
+Zusätzliche Buchse/Breakout und ein Multimeter sind für einen kontrollierten
+Aufbau hilfreich. Das Original-Super-Speichermodul bleibt Vergleichsstück,
+nicht Bauteilspender. Ohne bestätigten Steckertyp und OneROM-Pinout keine
+Kauf- oder Verdrahtungsfreigabe; insbesondere die vorhandene Cartridge
+nicht einfach zusätzlich mit SRAM am Datenbus zusammenschalten.
+
+### Logische Verschaltung als zu prüfende Voraussetzung
+
+1. Nach gemessener Zuordnung gelangen Busadressen an die passenden
+   Adresspins beider Speicher und der bidirektionale Datenbus an ihre
+   Datenpins. Das OneROM bleibt elektrisch passend zu seiner **konkreten**
+   Konfiguration; SRAM-Pinbelegung und Versorgung werden anhand des
+   tatsächlich ausgewählten Datenblatts geprüft. Datenbit- und
+   Adresszuordnungen nicht aus der Nummerierung anderer Module ableiten.
+2. Der Versuch benötigt ein als gültig nachgewiesenes Cartridge-
+   Auswahlsignal `C`, einen qualifizierten Lese- und Schreibzugriff
+   `R`/`W` und einen während des Zugriffs stabilen, vom Host kontrollierbaren
+   Speicherbereich `S` (`0` ROM, `1` RAM). Diese Symbole beschreiben
+   **logisch aktive Zustände**, nicht reale Pin-Nummern oder Polaritäten.
+   Ob es `C`, `S`, `R` und `W` in dieser Form gibt, ist offen.
+3. Für einen konzeptionellen Zugriff gilt, falls `R` und `W` gegenseitig
+   ausschließend und zeitlich qualifiziert vorliegen: ROM darf nur bei
+   `C ∧ ¬S ∧ R` den Bus treiben; SRAM nur bei `C ∧ S ∧ R`. SRAM darf
+   nur bei `C ∧ S ∧ W ∧ WRITE_OK` schreiben. Bei ungültiger Auswahl,
+   widersprüchlichem Zugriff oder unsicherer Versorgung dürfen keine
+   Ausgänge treiben und kein Schreibzugriff stattfinden. Die Umsetzung
+   über `/CE`, `/OE` und `/WE` hängt von beiden konkreten Datenblättern
+   und Bus-Timings ab; dies ist keine fertige Gatterschaltung.
+4. `WRITE_OK` beginnt gesperrt, auch beim Einschalten und Reset, und darf
+   erst nach erfolgreichem ROM-Start bewusst freigegeben werden. Ein
+   einfacher Schalter allein ersetzt keine geprüfte Power-on-/Brownout-
+   Schreibsperre. Auswahlwechsel dürfen keine Überschneidung der Treiber
+   erzeugen; Hardware und Zeitverhalten müssen das gewährleisten.
+
+Falls der 6000SL keinen geeigneten Bereich `S` oder kein zuverlässig
+dekodierbares Schreibsignal für einen eigenen Selektor bereitstellt, ist
+der Ansatz **nicht direkt aufbaubar**: dann zunächst Bankmechanismus oder
+eine alternative Schnittstelle untersuchen. Nicht annehmen, dass die
+beispielhaften Seitenbits des nachfolgenden Multicart-Konzepts existieren.
+Zwei getrennte CPU-Fenster wären günstig; muss das ROM-Fenster ausgeblendet
+werden, muss eine zuvor kopierte RAM-Trampolinroutine samt Stack und
+Interruptbehandlung unabhängig vom ausgeblendeten Fenster funktionieren.
+
+### Aufbau und Test in Stufen
+
+1. Nur nach Pin-/Pegelabgleich: stromlos kurz verdrahten, Versorgungsschienen
+   auf Kurzschluss prüfen, Versorgung und Abblockung passend zu den
+   Bauteilen auslegen. Keine externe Spannungsquelle parallel zum Gerät
+   anschließen; Rückspeisung und zulässige Last vorab klären. Keine
+   unversorgten Speicher oder OneROM-Eingänge vom Bus treiben lassen.
+2. OneROM zuerst mit **bekannter funktionierender Konfiguration** starten;
+   SRAM-Ausgänge und Schreiben bleiben zuverlässig gesperrt. Kein Gerät
+   oder USB während des Betriebs umstecken.
+3. Erst nach geprüfter Auswahl und stabiler Spannung RAM-Zugriff
+   freigeben. Ein angepasstes Testprogramm verwendet nur nachgewiesene
+   RAM-Fenster und schreibt/liest `00`, `FF`, `55`, `AA`, wechselnde
+   Einzelbits und adressabhängige Muster; verschiedene Adressen und beide
+   16-KiB-Bereiche getrennt und auf Aliasing prüfen, **sofern** beide
+   tatsächlich erreichbar sind. Zurück in ROM wechseln und dessen
+   Erreichbarkeit/Inhalt sowie wiederholte Bankwechsel prüfen.
+4. Reset, Aus-/Einschalten und wiederholte Tests dokumentieren; alle
+   Messbedingungen und Fehler am Display festhalten. Kein Batteriepuffer
+   bedeutet, dass RAM-Inhalte nach Ausschalten verloren gehen können.
+   Schlägt ein Test fehl, erst Versorgung, Zuordnung und Auswahl prüfen;
+   schnelle Steuerzyklen und Buskonflikte benötigen gegebenenfalls
+   Logic Analyzer bzw. Oszilloskop. Ein erfolgreicher Breadboard-Test
+   allein garantiert keine sichere Fertigung.
+
+### Variante nach Hotkeys Bus-Doubler
+
+Hotkey beschreibt im
+[CP/M-Log](https://hackaday.io/project/166921/log/170580-cpm-on-vgl-issues-and-solutions-updated)
+einen Bus-Doubler für **zwei Cartridges**: ROM und originaler Super-Speicher.
+Er trennte dazu auf seinem GL4000 Quadro interne Brücken auf und führte
+die Chip-Select-Signale von internem ROM, internem RAM und Cartridge
+heraus. Damit konnte er das externe ROM statt des internen ROMs auswählen.
+Der Log berichtet, dass die Vorbereitung des SRAM zunächst funktionierte
+und nach Anpassung der Initialisierung auch das Booten aus SRAM gelang.
+Das ist ein konkretes Vorbild, aber der Artikel liefert hier keinen
+vollständigen, überprüften Doubler-Schaltplan und keinen Nachweis für
+einen **unveränderten GL6000SL**.
+
+Für unseren Breadboard-Versuch ist deshalb folgende **Variante B** sinnvoll:
+vorhandenes OneROM und originalen Super-Speicher vorerst getrennt belassen,
+ihre Anschlüsse über einen noch zu prüfenden, kurz verdrahteten Adapter
+zugänglich machen und ihre Auswahl gezielt beobachten bzw. später
+gegenseitig verriegeln. Das kann den eigenständigen SRAM-Aufbau aus
+Variante A zunächst ersetzen und bekannte funktionierende Baugruppen als
+Vergleich nutzen. Ein Adapter benötigt eine passende Gerätebuchse und zwei
+zum Cartridge-Stecker passende Gegenstücke; Bauformen und Orientierung sind
+zu bestätigen.
+
+**Nicht einfach alle Kontakte beider Module parallel verbinden:** Es muss
+für jeden Betriebszustand nachgewiesen sein, dass höchstens ein Modul den
+Datenbus treibt, SRAM-Schreiben nur bei beabsichtigtem Zugriff stattfindet
+und Versorgung/Last und beide Signalpfade geeignet sind. Insbesondere ist
+offen, ob sich die vorhandenen Module von außen getrennt auswählen lassen
+oder ihre internen Auswahlleitungen zugänglich gemacht werden müssten.
+Der GL4000-Umbau und dessen Pin-35-Bezeichnung dürfen nicht ungeprüft auf
+den 6000SL übertragen werden. Hotkey beschreibt für den 6000SL im
+[Prestige-Log](https://hackaday.io/project/166921/log/177600-prestige),
+dass dessen Banking die Cartridge bei `0x0000` abbilden könne und für ein
+CP/M-artiges System deshalb kein Chip-Select-Hack am Gerät nötig sei.
+Das ist eine gute Grundlage für eine nichtinvasive Lösung und stärker als
+eine bloße allgemeine Vermutung; der Log stützt sich dabei auf MAME und
+berichtet **nicht**, dass ein kombinierter ROM/RAM-Doubler am 6000SL
+bereits funktioniert. Insbesondere getrennte Auswahl und Schreibzugriff
+müssen wir am realen Gerät noch nachweisen.
+
+Zuerst Adapter und jedes Modul **einzeln** auf korrekte Kontakte,
+Versorgung und Betrieb prüfen; dann vor gemeinsamer Verbindung
+Selektions- und Schreibschutzkonzept anhand von Schaltplan, Messungen und
+Zugriffszeiten erstellen. Für gleichzeitigen Betrieb ist ein
+OneROM-Testprogramm erforderlich, das RAM über nachgewiesene Fenster
+testet; Verdrängung des internen ROMs oder CP/M-Start bei `0x0000` ist für
+den ersten ROM/RAM-Test **nicht erforderlich**. Vor jeglicher internen
+Gerätemodifikation erst die Notwendigkeit belegen und gesondert entscheiden.
+
 ## Nächste Sitzung: Fotos der 6000SL-Platine
 
 Der Nutzer möchte hochauflösende Fotos beider Seiten seiner **GL6000SL-
@@ -975,10 +1116,40 @@ Verbindungen; Nummerierung, Chip-Pinout und Durchgang einzeln überprüfen.
   wird eine kombinierte ROM/RAM-Cartridge als nächster Schritt vorgeschlagen,
   nicht als fertiges Produkt vorgestellt.
 - Der [Prestige-Log](https://hackaday.io/project/166921/log/177600-prestige)
-  betrachtet das 6000SL-Banking anhand des MAME-Treibers und erwähnt
-  mögliche Cartridge-Abbildung bei `0x0000`. Das ist ein Ansatz für
+  betrachtet das 6000SL-Banking anhand des MAME-Treibers: Laut Autor lässt
+  sich die Cartridge bei `0x0000` abbilden, sodass für ein CP/M-artiges
+  System kein Chip-Select-Hardwarehack am Gerät nötig sei. Das ist ein Ansatz für
   weitere Prüfung, aber keine verifizierte Anleitung für gleichzeitiges
   ROM und RAM.
+- Der [Sierra-AGI-Log](https://hackaday.io/project/166921-v-tech-genius-leader-precomputer-hacking/log/233674-sierra-agi-games-on-vtech)
+  nennt **GL6006SL/GL7007SL**, während die zugehörigen
+  [AGI-Notizen](../examples/agi/2do_vtech_AGI.txt) und
+  [VAGI-Quelltexte](../examples/agi/vagi.c) ausdrücklich **6000SL/7007SL**
+  nennen; das [Build-Skript](../examples/agi/vagi_make.py) wählt standardmäßig
+  das MAME-Ziel `gl6000sl`. Die vorherige strikte Abgrenzung des AGI-Projekts
+  vom 6000SL war daher nicht gerechtfertigt. Ob `6006SL` im Log eine
+  alternative Bezeichnung oder ein Schreibfehler für `6000SL` ist, ist
+  damit allein aber nicht bewiesen.
+  Die Engine liegt laut Log im unteren System-ROM-Bereich, die Spieldaten
+  in einem großen externen Cartridge-ROM. Die Engine wird in zwei
+  32-KiB-Segmente geteilt und umgeschaltet. Das ist ein relevantes Vorbild
+  für Software-Banking, aber kein Nachweis für externes Cartridge-RAM.
+  Das Build-Skript erzeugt unter anderem ein künstliches System-ROM für
+  MAME; weder daraus noch aus dem Log geht eindeutig hervor, wie diese
+  System-ROM-Konfiguration auf realer Hardware umgesetzt wurde.
+
+Die AGI-Notizen beschreiben 32 KiB internen RAM einschließlich 3000 Bytes
+VRAM und rund 29 KiB verbleibenden RAM. Sie nennen für `0xC000–0xDFFF`
+8-KiB-Banken über Port `0x53`, wobei der Autor dort ausdrücklich
+`GL7007SL (and GL6000SL?)` schreibt. Für das Cartridge-ROM nennen sie unter
+anderem Port `0x55` zur Fensterauswahl und `0x51` zur Bankauswahl bei
+`0x4000–0x7FFF`. Ein Satz nennt inkonsistent `N*0x2000`, während die
+konkreten Folgebeispiele `0x4000`-Schritte zeigen. Das sind wertvolle
+Testansätze, keine unkritisch zu übernehmenden Befehle: Die Notizen warnen
+auch vor Abstürzen und Abschalten bei anderen Registerwerten. Ob und wie
+alle Angaben auf dem konkreten Gerät funktionieren, ist noch zu testen;
+der Nutzer berichtet bereits über erfolgreiche Arbeit mit der originalen
+Speicher-Cartridge, was separat von internem RAM zu betrachten ist.
 
 **Arbeitsmodell, kein Schaltplan:** Boot-ROM/OneROM und SRAM müssten über
 getrennte, eindeutig dekodierte Freigaben abwechselnd oder in verschiedenen
