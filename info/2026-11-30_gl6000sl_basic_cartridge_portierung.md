@@ -544,6 +544,30 @@ Dateisystemwerkzeuge. Das dortige SMFS ist **nicht** das Dateiformat der
 Genio-Originalfirmware; auch eine Dateiformatkompatibilität zum 6000er ist
 nicht belegt.
 
+#### Neuer kombinierter Cartridge-Prototyp
+
+Im [Issue kresp0/vtech-genio2000#1](https://github.com/kresp0/vtech-genio2000/issues/1)
+berichtet der Projektautor am 1. Dezember 2026 über einen laufenden
+Prototyp für ROM, RAM, RTC, seriell und möglicherweise WLAN. Er verwendet
+ein Waveshare RP2350B-Plus-W und wartet noch auf einen Transceiver; ob
+RAM und WLAN funktionieren, ist laut ihm offen. Seine zwei im Issue
+verlinkten Fotos zeigen einen Lochrasteraufbau mit Kartenbuchse,
+Mikrocontrollerboard, weiterem Modul, Knopfzelle und Verdrahtung.
+Aus den Fotos allein ergibt sich kein vollständiger Schaltplan.
+
+Der Nutzer hat im Issue nach Transceiver und Pinbelegung gefragt und
+berichtet, ein RTC-Modul und ein RP2350B-Plus-W bestellt zu haben. Eine
+Antwort darauf lag bei der Sichtung am 2. Dezember noch nicht vor.
+Die Nutzung eines RP2350 auch bei OneROM ist ein guter Ausgangspunkt,
+beweist aber nicht, dass die Reaktion auf Lese- und Schreibzyklen unter
+gleichzeitiger WLAN-Last schnell genug ist. Versorgung, Pegel,
+Busfreigabe und Timing müssen für den tatsächlichen Aufbau geprüft werden.
+Der Prototyp ist für den Genio gedacht: Seine Pinbelegung, Auswahl- und
+Banklogik nicht ungeprüft auf den 6000SL übertragen. Erst nach
+veröffentlichtem Schaltplan/Firmware und Messungen über eine Anpassung
+entscheiden; vorerst keine konkrete Verdrahtung oder Transceiverwahl aus
+den Fotos ableiten.
+
 ### „PV-Link“: wahrscheinlich das vorhandene PC-Link
 
 Im Genio-Projekt findet sich kein Projekt namens PV-Link, wohl aber
