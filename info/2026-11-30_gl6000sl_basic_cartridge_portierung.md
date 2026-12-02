@@ -701,6 +701,35 @@ Zusatzleitungen oder abweichende Versorgung:
 Buslast, Einschaltverhalten und Antwortzeit müssen am 6000er gemessen werden;
 ein OneROM-Header oder Plugin ist noch keine fertige ESP-WLAN-Schnittstelle.
 
+### One ROM Lab als Testwerkzeug
+
+[One ROM Lab](https://github.com/piersfinlayson/one-rom/blob/main/rust/lab/README.md)
+ist eine alternative Firmware für ein One ROM Fire. Sie steuert einen
+extern angeschlossenen ROM-Chip und kann diesen auslesen, wiederholt auf
+stabile Daten prüfen und seine Datenbus-Freigabe bei Abwahl testen. Die
+Ausgabe erfolgt über eine USB-Seriellkonsole; ein zweites One ROM kann
+ebenfalls als Prüfling dienen. Mit einem geeigneten Aufbau könnte das
+beim Prüfen eines ausgebauten Cartridge-ROMs oder des OneROM helfen.
+
+Lab ist **kein passiver Logic Analyzer**, erfasst keine laufenden
+6000SL-Cartridge-Zugriffe und ermittelt nicht automatisch die 36-polige
+Belegung. Auch ist es keine fertige ROM/RAM/WLAN-Firmware. Beim
+Flashen ersetzt Lab die normale OneROM-Firmware; zum Spielen/Booten muss
+die geeignete normale Firmware wiederhergestellt werden. Vorher
+Boardvariante, Firmware, Konfiguration und Images sichern und den
+Rückweg prüfen. Auf dem Foto scheint das vorhandene Board zur Fire-Familie
+zu gehören; die exakte Variante und Lab-Unterstützung sind noch zu
+bestätigen.
+
+Der vorhandene ZIF-Sockel ist als **OneROM-Einsatz in der Cartridge**
+verdrahtet und kein automatisch geeigneter Prüfsockel für Lab. Zum Lesen
+wäre ein separater, nach Datenblatt passender Sockel/Adapter mit geklärter
+Pinbelegung, Versorgung, Pegeln und Chip-Select nötig. Lab treibt
+Leitungen aktiv: keine Testverdrahtung am eingeschalteten oder mit
+Stromquellen verbundenen 6000SL. Signalpegel, Versorgung und Rückspeisung
+vor jeglicher Verbindung prüfen. Nur falls das ursprüngliche Cartridge-ROM
+noch vorhanden ist, kommt dessen Auslesen infrage.
+
 ## Ausgangsbasis im VGLDK
 
 Das [GL6000SL-CRT0](../include/arch/gl6000sl/cart_crt0.s) legt den Einstieg
