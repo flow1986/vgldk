@@ -1,0 +1,62 @@
+# Snapshots for the README sheet (tests/sheet.sh): start, a program, RUN, a drawing, SAVE asking for the
+# Super Memoria, DIR, the guide's index and its page on SAVE. The Super Memoria starts blank (SM_INIT).
+wait 1.5
+snap
+type 10 FOR I=1 TO 6\n
+type 20 PRINT ;I;"*";I;"=";I*I\n
+type 30 NEXT\n
+wait 0.3
+snap
+type RUN\n
+wait 0.8
+snap
+type MODE 1:LINE 0,7,19,7:LINE 1,0,1,15:MOVE 1,7:FOR X=1 TO 19:DRAW X,7+INT(7*SIN((X-1)/3)+.5):NEXT\n
+wait 2
+snap
+press INTRO
+type MODE 0\n
+type *FORMAT\n
+waitfor 1 SUPER MEMORIA: INTRO 5
+cart sm
+press INTRO
+waitfor 0 Done. 5
+cart rom
+press INTRO
+wait 1.2
+type SAVE "SQUARES"\n
+waitfor 1 SUPER MEMORIA: INTRO 5
+snap
+cart sm
+press INTRO
+waitfor 0 Done. 5
+cart rom
+press INTRO
+wait 1.2
+type SAVE "DEMO 2"\n
+waitfor 1 SUPER MEMORIA: INTRO 5
+cart sm
+press INTRO
+waitfor 0 Done. 5
+cart rom
+press INTRO
+wait 1.2
+type *DIR\n
+waitfor 1 SUPER MEMORIA: INTRO 5
+cart sm
+press INTRO
+waitfor 0 SQUARES.BAS       43 5
+snap
+press INTRO
+waitfor 0 30976 bytes free 5
+cart rom
+press INTRO
+wait 1.2
+press AYUDA
+wait 0.5
+snap
+type S
+wait 0.4
+press INTRO
+wait 0.6
+snap
+quit

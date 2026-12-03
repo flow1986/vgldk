@@ -557,7 +557,11 @@ Aus den Fotos allein ergibt sich kein vollständiger Schaltplan.
 
 Der Nutzer hat im Issue nach Transceiver und Pinbelegung gefragt und
 berichtet, ein RTC-Modul und ein RP2350B-Plus-W bestellt zu haben. Eine
-Antwort darauf lag bei der Sichtung am 2. Dezember noch nicht vor.
+Antwort des Projektautors darauf lag bei der Sichtung am 3. Dezember noch
+nicht vor. Bernhard Slawik meldete inzwischen im Issue, dass seine eigenen
+Experimente mit RP2350 und TI TXS0108-Pegelwandlern nicht funktionierten;
+Ursache und Übertragbarkeit seines konkreten Aufbaus sind nicht angegeben.
+Den TXS0108 deshalb nicht als nachgewiesene Buslösung voraussetzen.
 Die Nutzung eines RP2350 auch bei OneROM ist ein guter Ausgangspunkt,
 beweist aber nicht, dass die Reaktion auf Lese- und Schreibzyklen unter
 gleichzeitiger WLAN-Last schnell genug ist. Versorgung, Pegel,
@@ -567,6 +571,101 @@ Banklogik nicht ungeprüft auf den 6000SL übertragen. Erst nach
 veröffentlichtem Schaltplan/Firmware und Messungen über eine Anpassung
 entscheiden; vorerst keine konkrete Verdrahtung oder Transceiverwahl aus
 den Fotos ableiten.
+
+Das am 2. Dezember aktualisierte Hauptrepository dokumentiert insbesondere
+den [Cartridge-Dump und Genio-Banking](https://github.com/kresp0/vtech-genio2000/blob/12516c27af/docs/firmware/HW_RESULTS_20261202.md);
+bei der Prüfung am 3. Dezember war dort kein veröffentlichter
+Multicart-Schaltplan oder entsprechende Firmware auffindbar. Diese
+Dumper-Ergebnisse sind nicht mit einem getesteten WLAN-Prototyp zu
+verwechseln.
+
+**Ansatz mit RP2350B-Plus-W:** Ein Board mit WLAN-Anbindung könnte ROM,
+hostbeschreibbaren flüchtigen RAM, RTC-Anbindung und einen
+WLAN-Kommunikationsdienst koordinieren. Gegenüber OneROM plus externem
+SRAM plus ESP reduziert das möglicherweise separate Baugruppen, verlagert
+aber Busantwort, SRAM-Schreibzyklen und WLAN-Koexistenz in eine
+anspruchsvollere Firmware. PIO/DMA oder andere echtzeitfähige Buslogik,
+definierte Ausgabe-/Schreibfreigaben, ein geeigneter Transceiver,
+geprüfte 3,3-V-Pegel und die Versorgung mit WLAN-Stromspitzen sind
+entscheidend. Das ist eine mögliche Architektur, keine Zusage, dass der
+RP2350 sämtliche Aufgaben in einem getesteten Aufbau gleichzeitig
+erfüllt. On-Chip-RAM ist ohne gesonderte Pufferung flüchtig; eine RTC
+mit eigener Batterie macht diesen RAM nicht automatisch dauerhaft.
+Ein separater SRAM bleibt eine mögliche Alternative, falls das Timing
+oder die Datenerhaltung es erfordert. Die bestehenden OneROM- und
+Super-Speicher-Module bleiben für unabhängige Vergleiche erhalten.
+
+**OneROM-ROM-Teil als Ausgangspunkt für Waveshare:** OneROM Fire verwendet
+laut [Firmwarebeschreibung](https://github.com/piersfinlayson/one-rom/tree/d9f7740a3afa8cb18aa3789f14807f74c9309629#how-the-firmware-works)
+PIO und DMA für die ROM-Ausgabe; Prozessoren können parallel Plugins
+ausführen. Eine Anpassung an das Waveshare-Board ist daher ein plausibler
+Forschungsansatz, aber keine fertige Unterstützung für unseren Aufbau.
+Die [Fire-28-A-Stückliste](https://github.com/piersfinlayson/one-rom/blob/d9f7740a3afa8cb18aa3789f14807f74c9309629/hardware/pcb/verified/fire-28-a/fab/fire-28-usb-a-bom.csv)
+enthält RP2350, Spannungsregler, Flash, USB-Schutz, Quarz und weitere
+Versorgungsbauteile, aber keinen separaten Bus-Transceiver-IC. Die genaue
+Revision des vorhandenen OneROM ist weiterhin nicht bestätigt. Das
+Waveshare-Board hat eigene Stromversorgung und Peripheriebeschaltung und
+ist nicht automatisch elektrisch oder softwareseitig gleich verdrahtet.
+
+OneROM beschreibt viele RP2350-GPIOs als 5-V-tolerant bei versorgtem
+Baustein; die ADC-fähigen Pins sind ausdrücklich ausgenommen. Es warnt
+auch vor Überschreitung der Grenzwerte beim Einschalten. Das ist keine
+Freigabe für direkte Verdrahtung: Für das konkrete RP2350B-Board müssen
+Pinbelegung, belegte WLAN-/Flash-Pins, Spannungstoleranz, Ausgänge,
+Host-Eingangsschwellen, Einschalt-/Ausschaltverhalten und Timing
+gesondert geprüft werden. Softwareseitig müssen GPIO-Zuordnung und
+Anforderungen der PIO/DMA-Routinen zu den wirklich freien Pins passen;
+ein 28-Pin-Fire-Image ist kein garantiert lauffertiges Waveshare-Image.
+RAM-Schreiblogik und WLAN-Zugriffe sind damit noch nicht implementiert.
+Die [OneROM-Lizenzen](https://github.com/piersfinlayson/one-rom/blob/d9f7740a3afa8cb18aa3789f14807f74c9309629/LICENSE.md)
+nennen MIT für Software und CERN-OHL-W-2.0 für Hardware; bei Übernahme
+und Veröffentlichung jeweilige Bedingungen beachten.
+
+#### ROM-Dumper und bedingtes Bankkonzept
+
+Der [Genio-2000-ROM-Dumper](https://github.com/kresp0/vtech-genio2000-rom-dumper/tree/99db5f49ed798b205073a70fba7ac2e80bc40e89)
+liefert eine dokumentierte Cartridge-Untersuchung und Programme, die auf
+einem echten spanischen Genio 2000 internes ROM, externe ROM-Cartridges
+und den Super-Memoria-SRAM **lesend** sichern. Ein 64-KiB-Cartridge-Dump
+wurde mit dem separat ausgelesenen physischen EPROM bytegleich verglichen;
+32 KiB Super Memoria wurden ebenfalls geprüft. Der Dumper ist aber noch
+keine ROM/RAM-Cartridge und schreibt oder restauriert den SRAM nicht.
+
+Seine [36-Kontakt-Tabelle](https://github.com/kresp0/vtech-genio2000-rom-dumper/blob/99db5f49ed798b205073a70fba7ac2e80bc40e89/hardware/PINOUT_36.md)
+übernimmt überwiegend Hotkeys Rev-D-Netzliste; der Autor hat **sieben**
+Verbindungen an seiner Originalcartridge gemessen, nicht sämtliche
+Signale am Genio oder 6000SL. Beispielsweise sind Kontaktnummern `12`,
+`16`, `17`, `18`, `19`, `20` und `34` mit ROM-Sockelpins abgeglichen.
+`/WR` an Kontakt `5`, `/RD` an `33` und die hohen Adressleitungen als
+Bankleitungen bleiben in diesem Zusammenhang von der Netzliste bzw.
+Modellannahmen abhängig. Kontakt `35` ist dort zwar `/RST` benannt, seine
+tatsächliche Funktion aber ausdrücklich unbekannt.
+
+**Gedankenexperiment bei gleicher Pinbelegung und geeigneten Bankbits:**
+Wenn der 6000SL die Leitungen A14, A15 und A16 tatsächlich unabhängig
+geeignet zur Cartridge ausgibt, könnte etwa A16 einen Bereich für ROM
+und einen für SRAM unterscheiden: bei A16=0 bis zu 64 KiB ROM; bei
+A16=1 und A15=0 bis zu 32 KiB SRAM, dessen A14 dann die 16-KiB-Hälfte
+auswählt. A16=1 und A15=1 bliebe zunächst ungenutzt. Das wäre eine
+physische Cartridge-Adressaufteilung, keine nachgewiesene Zuordnung zu
+CPU-Fenstern oder Registerwerten. Gegenseitige Chip-Freigaben,
+Schreibschutz und Stromversorgung wären gesondert auszuarbeiten; dieses
+Beispiel ist kein Schaltplan und keine Zusage, dass der 6000SL die
+erforderlichen Zustände erzeugt.
+
+Der Genio-Dumper läuft nach Umkopieren im internen RAM und liest über
+Genio-Port `0x03`; Anzeige, Tastatur, Druckerport und Banking sind
+gerätespezifisch. Der 6000SL benötigt eine eigene Portierung und vorher
+separat bestätigte Speicherfenster, Register und Schnittstellenpegel;
+die Genio-Binaries nicht einfach auf dem 6000SL ausführen. Die vom
+Dumper verwendete Cartridge-Wechselprozedur bei eingeschaltetem Gerät ist
+auch laut Autor elektrisch nicht abgesichert und kann Geräte oder
+batteriegepufferte Daten gefährden: für unsere Versuche nicht übernehmen.
+Für die ersten Messungen Gerät, Netzteil und alle Batterien einschließlich
+Pufferbatterien trennen; Sockel-/Kontaktorientierung kontrollieren und
+zunächst die sieben belegten Vergleichsverbindungen stromlos prüfen.
+Beim Entfernen einer SRAM-Pufferbatterie können gespeicherte Daten verloren
+gehen; wichtige Daten vorher sichern.
 
 ### „PV-Link“: wahrscheinlich das vorhandene PC-Link
 

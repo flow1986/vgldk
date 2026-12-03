@@ -86,7 +86,9 @@ __endasm;
 
 #define KEY_UP 24
 #define KEY_DOWN 25
+#ifndef KEY_LEFT
 #define KEY_LEFT 27
+#endif
 #define KEY_RIGHT 26
 
 #define KEY_SPACE 0x20
