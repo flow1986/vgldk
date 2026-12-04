@@ -6,8 +6,8 @@ Hier entsteht eine Portierung von eBASIC auf den Genius LEADER 6000 SL.
 Das Image [ebasic6000-onerom-32k.bin](out/ebasic6000-onerom-32k.bin) ist
 ein **experimenteller Teststand**. Der Nutzer bestätigte auf seinem 6000SL
 mit OneROM die vier unten beschriebenen Hardwaretests und die OFF-Taste.
-Auch die erste Shooter-Version lief auf dem Gerät, war aber langsam und
-flackerte. Die optimierte Version ist dort noch nicht getestet.
+Auch die optimierte Shooter-Version läuft laut Nutzer gut auf dem Gerät;
+bei gedrückter Taste wird sie etwas langsamer.
 Insbesondere fehlen die vorerst zurückgestellte ESP-Speicherung und
 mehrere BASIC-Systemdienste. Das Genio-Originalimage nicht als 6000SL-Image
 verwenden.
@@ -150,8 +150,8 @@ die von rechts kommen. Ein Treffer gibt einen Punkt und lässt den Gegner
 rechts erneut erscheinen. Erreicht ein Gegner den linken Rand, erscheint er
 ebenfalls erneut. Bei einer Kollision mit dem Spieler endet das Spiel mit
 der Punktzahl; `RUN` startet es neu. ESC bricht das Spiel ab.
-Tempo, Flackern und Spielbarkeit der optimierten Version sind noch auf echter
-Hardware zu prüfen.
+Laut Nutzer läuft die optimierte Version auf dem 6000SL gut; bei gedrückter
+Taste wird sie etwas langsamer, bleibt aber spielbar.
 
 ```basic
 10 FOR I=0 TO 7:READ A,B,C
@@ -327,8 +327,8 @@ auf dem konkreten Aufbau funktionieren, beweist aber nicht alle möglichen
 Banking- und Timingfälle. Der Nutzer berichtete, dass wiederholte Wechsel
 zwischen `LIST`, `RUN` und `PRINT "HELLO WORLD"` auf seinem Aufbau klappten.
 Auch die folgenden vier Tests und OFF wurden mit dem vorherigen Beispiel
-bestanden; die optimierte Shooter-Version bleibt auf Hardware zu prüfen.
-Dies ist ein praktischer Teiltest, kein vollständiger Nachweis.
+bestanden. Die optimierte Shooter-Version läuft laut Nutzer ebenfalls gut;
+dies sind praktische Teiltests, kein vollständiger Nachweis.
 
 Weitere kurze Tests ohne Löschen des geladenen Beispiels:
 

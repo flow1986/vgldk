@@ -1794,3 +1794,32 @@ Bewegung und Timing müssen dort erneut geprüft werden. Der Modelltest
 begrenzt die durchschnittlichen Takte auch mit gedrückten Tasten und prüft
 das Spiel einschließlich Treffern, Neustart und ESC. Zusätzlich testen Host-
 und Z80-Tests Clipping, Spriteüberlappung und ungültige `SPRFRAME`-Parameter.
+
+Der Nutzer bestätigte anschließend, dass die optimierte Version auf seinem
+6000SL sehr gut läuft. Bei gedrückter Taste wird sie etwas langsamer, was
+für ihn aber vertretbar ist.
+
+### Vormerken: Cartridge-ROM über 32 KiB
+
+Für eine spätere Sitzung sollen größere Cartridge-Images untersucht werden,
+beispielsweise 64 KiB mit vier 16-KiB-Banken oder 128 KiB mit acht.
+Die bisherige eBASIC-Cartridge verwendet und testet nur zwei 16-KiB-Banken.
+Weitere Banken, die höheren Adressleitungen und deren Verbindung zum konkreten
+OneROM sind noch nicht nachgewiesen; die Kapazität des OneROM allein belegt
+die Nutzbarkeit am Cartridge-Port nicht.
+
+Vor einem größeren eBASIC-Build OneROM-Ausführung und -Konfiguration sowie
+die tatsächliche Verdrahtung prüfen. Anschließend eine separate Test-BIN
+mit unterscheidbaren Bankdaten und sicherer Rückkehr nach einem Bankwechsel
+entwerfen und auf dem Gerät prüfen, einschließlich möglicher Spiegelungen.
+Erst nach erfolgreichem Test das eBASIC-Banking und den Linker für weitere
+Seiten erweitern. Keine unbekannten Bankregisterwerte blind ausprobieren;
+funktionierenden ROM-Inhalt und OneROM-Einstellungen vorher sichern und die
+Cartridge nur bei ausgeschaltetem Gerät wechseln.
+
+Beim Stand von Commit `5fd3d1e` waren im 32-KiB-Image laut Linker insgesamt
+4.280 Bytes frei: 1.049 in Bank 1 und 3.231 in Bank 2, auf mehrere Bereiche
+verteilt. Davon lagen zunächst 446 Bytes im bestehenden `_P2`-C-Codebereich;
+für andere Lücken kann eine Anpassung des Speicherlayouts nötig sein. ROM
+für Interpreter und Funktionen ist vom RAM für BASIC-Programme, Variablen
+und Stack zu unterscheiden.
