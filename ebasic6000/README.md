@@ -4,11 +4,10 @@
 
 Hier entsteht eine Portierung von eBASIC auf den Genius LEADER 6000 SL.
 Das Image [ebasic6000-onerom-32k.bin](out/ebasic6000-onerom-32k.bin) ist
-ein **experimenteller Teststand**. Die vorherige Version wurde vom Nutzer auf
-seinem 6000SL mit OneROM gestartet; die Änderungen an Editor, Entprellung und
-Grafik, Tastenwiederholung, Umlaute, seitenweises `LIST`, kleinere Schrift
-und die ergänzten Tastenkombinationen sind bislang nur im vereinfachten
-Z80-Modell getestet.
+ein **experimenteller Teststand**. Der Nutzer bestätigte auf seinem 6000SL
+mit OneROM die vier unten beschriebenen Hardwaretests und die OFF-Taste.
+Auch die erste Shooter-Version lief auf dem Gerät, war aber langsam und
+flackerte. Die optimierte Version ist dort noch nicht getestet.
 Insbesondere fehlen die vorerst zurückgestellte ESP-Speicherung und
 mehrere BASIC-Systemdienste. Das Genio-Originalimage nicht als 6000SL-Image
 verwenden.
@@ -124,34 +123,68 @@ Statements:
 - `*DEFSP n,zeile,bits`: Zeile 0–7 von Sprite 0–7 definieren; `bits` 0–255.
 - `*DRASP n,x,y[,farbe]`: Sprite zeichnen, Farbe 1 (Standard) oder 0.
 - `*MOVSP n,x,y`: Sprite an der alten Position löschen und neu zeichnen.
+- `*SPRFRAME offset,anzahl`: Sprites 0 bis `anzahl-1` gemeinsam aktualisieren.
+  `offset` ist die Adresse eines zuvor mit `DIM` reservierten Datenbereichs
+  minus `&C300`; für jedes Sprite stehen darin zwei Bytes: x und y. x=255
+  blendet das Sprite aus. `anzahl` muss zwischen 1 und 8 liegen.
+  Beispiel: `DIM P% 7:C$="SPRFRAME "+STR$(P%-&C300)+",4"` reserviert
+  acht Bytes für vier Sprites. `FOR I%=0 TO 7:P%?I%=0:NEXT` initialisiert
+  sie; mit `P%?0=20:P%?1=40:P%?2=255:P%?4=255:P%?6=255:OSCLI C$`
+  wird nur Sprite 0 gezeigt. Alle Paare müssen vor dem ersten Aufruf
+  initialisiert werden; sichtbare
+  Koordinaten müssen x=0–239, y=0–99 sein. Die Routine löscht alte
+  Spritepixel und stellt überlappende Sprites wieder her, aber nicht den
+  Hintergrund. Für einen leeren Hintergrund verwenden und nicht mit
+  `DRASP`/`MOVSP` für dieselbe Szene mischen. `CLS` setzt den Bildzustand
+  zurück; Sprite-Muster vor dem ersten Bild definieren.
 
 Sternkommandos akzeptieren Zahlen, auch negative Koordinaten und Hexzahlen
 mit `&`. Für BASIC-Ausdrücke und Variablen kann `OSCLI` einen String bilden:
 
-### Einfaches Sprite-Beispiel
+### Shooter-Beispiel
 
-Dieses bereits geladene Programm zeichnet ein 8×8-Quadrat. Pfeiltasten
-gedrückt halten bewegt es kontinuierlich, auch diagonal; Loslassen hält es
-an, ESC beendet. Es bleibt innerhalb des Bildschirms. Geschwindigkeit und
-gleichzeitige Tastendrücke sind noch auf echter Hardware zu prüfen.
+Das bereits geladene Programm startet mit `RUN`: Die Pfeiltasten bewegen
+das Raumschiff, die Leertaste schießt nach rechts (gedrückt halten für
+wiederholte Schüsse). Es gibt einen Schuss gleichzeitig und zwei Gegner,
+die von rechts kommen. Ein Treffer gibt einen Punkt und lässt den Gegner
+rechts erneut erscheinen. Erreicht ein Gegner den linken Rand, erscheint er
+ebenfalls erneut. Bei einer Kollision mit dem Spieler endet das Spiel mit
+der Punktzahl; `RUN` startet es neu. ESC bricht das Spiel ab.
+Tempo, Flackern und Spielbarkeit der optimierten Version sind noch auf echter
+Hardware zu prüfen.
 
 ```basic
-10 FOR I=0 TO 7:OSCLI "DEFSP 0,"+STR$(I)+",255":NEXT
-20 X=40:Y=40:CLS
-30 OSCLI "DRASP 0,"+STR$(X)+","+STR$(Y)
-40 A=X:B=Y
-50 IF INKEY(-136) AND X>0 THEN X=X-1
-60 IF INKEY(-137) AND X<232 THEN X=X+1
-70 IF INKEY(-138) AND Y<92 THEN Y=Y+1
-80 IF INKEY(-139) AND Y>0 THEN Y=Y-1
-90 IF X<>A OR Y<>B THEN OSCLI "MOVSP 0,"+STR$(X)+","+STR$(Y)
-100 GOTO 40
+10 FOR I=0 TO 7:READ A,B,C
+20 OSCLI "DEFSP 0,"+STR$(I)+","+STR$(A)
+30 OSCLI "DEFSP 1,"+STR$(I)+","+STR$(B)
+40 FOR J=2 TO 3:OSCLI "DEFSP "+STR$(J)+","+STR$(I)+","+STR$(C):NEXT J,I
+50 DATA 16,0,60,24,0,126,252,0,219,255,126,255
+60 DATA 255,126,126,252,0,36,24,0,66,16,0,0
+70 DIM E%(1),F%(1),P% 7:E%(0)=190:E%(1)=230:F%(0)=40:F%(1)=68
+80 X%=20:Y%=40:Q%=-1:T%=0:S%=0:D%=0:CLS
+90 C$="SPRFRAME "+STR$(P%-&C300)+",4":GOSUB 500
+100 IF INKEY(-136) AND X%>0 THEN X%=X%-2
+110 IF INKEY(-137) AND X%<230 THEN X%=X%+2
+120 IF INKEY(-138) AND Y%<90 THEN Y%=Y%+2
+130 IF INKEY(-139) AND Y%>0 THEN Y%=Y%-2
+140 IF INKEY(-32) AND Q%<0 THEN Q%=X%+8:T%=Y%
+150 IF Q%>=0 THEN Q%=Q%+8:IF Q%>239 THEN Q%=-1
+160 FOR I%=0 TO 1:E%(I%)=E%(I%)-2
+170 IF Q%>=0 AND Q%+7>=E%(I%) AND Q%-8<=E%(I%)+7 AND T%+7>=F%(I%) AND T%<=F%(I%)+7 THEN Q%=-1:E%(I%)=232:S%=S%+1
+180 IF X%+7>=E%(I%) AND X%<=E%(I%)+7 AND Y%+7>=F%(I%) AND Y%<=F%(I%)+7 THEN D%=1
+190 IF E%(I%)<0 THEN E%(I%)=232
+200 NEXT I%
+210 IF D% THEN CLS:PRINT "GAME OVER - PUNKTE: ";S%:END
+220 GOSUB 500:GOTO 100
+500 P%?0=X%:P%?1=Y%
+510 IF Q%<0 THEN P%?2=255 ELSE P%?2=Q%
+520 P%?3=T%:P%?4=E%(0):P%?5=F%(0):P%?6=E%(1):P%?7=F%(1)
+530 OSCLI C$:RETURN
 ```
 
-Beim Verschieben
-werden gesetzte Spritepixel an der alten Position gelöscht; überdeckte
-Hintergrundpixel werden nicht wiederhergestellt. Die Routine schneidet
-Sprites an den Bildschirmrändern ab.
+Beim Verschieben werden gesetzte Spritepixel an der alten Position gelöscht;
+überdeckte Hintergrundpixel werden nicht wiederhergestellt. Die einzelnen
+Spritebefehle schneiden Sprites an den Bildschirmrändern ab.
 
 ### Tastatur und Editor
 
@@ -163,9 +196,11 @@ keinen kontinuierlichen Zustand.
 
 Für Spiele liefert `INKEY(-136)`, `INKEY(-137)`, `INKEY(-138)` bzw.
 `INKEY(-139)` den aktuellen Zustand von Links, Rechts, Unten bzw. Oben:
-1 solange gedrückt, sonst 0. Die Zustandsabfragen funktionieren unabhängig
-voneinander und verbrauchen keine normalen Zeicheneingaben; andere negative
-Werte sind nicht implementiert. Die Bewegungsgeschwindigkeit hängt momentan
+1 solange gedrückt, sonst 0. `INKEY(-32)` fragt ebenso die Leertaste ab.
+Die Zustandsabfragen funktionieren unabhängig voneinander und verbrauchen
+einen eventuell gepufferten Tastendruck derselben Taste; andere negative Werte
+sind nicht implementiert.
+Die Bewegungsgeschwindigkeit hängt momentan
 von der Laufzeit des BASIC-Programms ab.
 
 Andere `INKEY`-Wartezeiten sind noch nicht implementiert und melden einen
@@ -281,16 +316,19 @@ die Einblendung der beiden ROM-Seiten oder das Timing.
 ### Bankwechsel am Gerät prüfen
 
 Nach dem Laden der BIN den angezeigten Buildzeitstempel prüfen. `LIST` muss
-das Beispiel vollständig anzeigen; `RUN` muss das Quadrat zeichnen und die
-Pfeiltasten müssen es bewegen. ESC soll zurück zum Prompt führen. Mehrfach
+das Beispiel vollständig anzeigen; `RUN` muss das Spiel starten.
+Die Pfeiltasten bewegen das Schiff, die Leertaste schießt. ESC soll zurück
+zum Prompt führen. Mehrfach
 `LIST` und `RUN` ausführen und zwischendurch z. B. `PRINT 2+3` eingeben:
 Diese Abläufe wechseln wiederholt zwischen Interpreter und Plattformseite.
 Ein Hänger, falsche Anzeige oder andere Fehler bitte mit Zeitstempel und
 genauem Schritt melden. Ein bestandener Test zeigt, dass diese Bankwechsel
 auf dem konkreten Aufbau funktionieren, beweist aber nicht alle möglichen
 Banking- und Timingfälle. Der Nutzer berichtete, dass wiederholte Wechsel
-zwischen `LIST`, `RUN` und `PRINT "HELLO WORLD"` auf seinem Aufbau klappten;
-das ist ein praktischer Teiltest, kein vollständiger Nachweis.
+zwischen `LIST`, `RUN` und `PRINT "HELLO WORLD"` auf seinem Aufbau klappten.
+Auch die folgenden vier Tests und OFF wurden mit dem vorherigen Beispiel
+bestanden; die optimierte Shooter-Version bleibt auf Hardware zu prüfen.
+Dies ist ein praktischer Teiltest, kein vollständiger Nachweis.
 
 Weitere kurze Tests ohne Löschen des geladenen Beispiels:
 
@@ -317,12 +355,8 @@ Bei Fehlern bitte Buildzeit, Eingaben und beobachtetes Verhalten notieren.
 
 ## Noch umzusetzen und zu prüfen
 
-- 6000SL-Start der vorherigen Version bestätigt; die neue Version und weitere
-  Bankwechsel auf Hardware prüfen.
-- Display, Editor, Tastatur und OFF-Taste auf dem 6000SL prüfen; Sound und
-  weitere Systemdienste implementieren, falls gewünscht.
-- Software-Sprites und nichtblockierende Spieleingabe auf echter Hardware
-  prüfen und gegebenenfalls erweitern.
+- Shooter-Beispiel, Leertaste und weitere Bankwechsel auf Hardware prüfen.
+- Sound und weitere Systemdienste implementieren, falls gewünscht.
 - Speicherung über den Parallelport und
   [ESP BASIC Store](../examples/basic/esp_basic_store/README.md) anbinden;
   das VGL-BASIC-Textprotokoll kann nicht ohne Konvertierung mit dem internen

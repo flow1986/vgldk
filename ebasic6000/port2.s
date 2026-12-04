@@ -113,10 +113,13 @@ oskey:
 	cp	#0xff
 	jr	nz, 1$
 	ld	a, l
+	cp	#0xe0
+	jr	z, 2$
 	cp	#0x75
 	jr	c, 1$
 	cp	#0x79
 	jr	nc, 1$
+2$:
 	neg
 	ld	(_platform_char), a
 	SAVE

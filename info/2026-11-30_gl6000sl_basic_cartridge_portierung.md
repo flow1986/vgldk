@@ -1731,3 +1731,66 @@ nicht angesteuert, da deren Steuerung nicht bestätigt ist. Das Verhalten
 wurde im Modell einschließlich gehaltener Taste und Shift-Kombinationen
 geprüft, noch nicht auf dem Gerät. Eine praktische Testliste steht in der
 [README](../ebasic6000/README.md#bankwechsel-am-gerät-prüfen).
+
+### Hardwaretests bestanden und Shooter-Beispiel
+
+Am 4. Dezember bestätigte der Nutzer, dass alle vier README-Tests auf dem
+6000SL wie erwartet funktionieren und auch die OFF-Taste funktioniert.
+
+Das vorinstallierte BASIC-Beispiel wurde durch einen kleinen horizontalen
+Shooter ersetzt: Spieler, ein Schuss und zwei Gegner sind 8×8-Sprites.
+Pfeiltasten bewegen das Schiff, die Leertaste schießt; gehaltene Leertaste
+wiederholt den Schuss, sobald der vorherige weg ist. Treffer zählen Punkte
+und setzen den jeweiligen Gegner rechts zurück; eine Berührung beendet das
+Spiel. Das Programm löscht zunächst alle alten Spritepositionen und zeichnet
+danach alle neu, weil die Sprite-Routine keinen Hintergrund restauriert.
+Kollisionen verwenden Rechtecke; der Schuss prüft auch den zurückgelegten
+Weg, damit er Gegner nicht zwischen zwei Schritten überspringt.
+
+Für Bewegung und Schießen gleichzeitig wurde `INKEY(-32)` als direkte
+Leertasten-Zustandsabfrage ergänzt, entsprechend den Pfeilabfragen. Das
+Z80-Modell prüft das geladene Programm, gehaltene und kombinierte Tasten,
+Treffer, Punktzahl, Kollision, erneutes `RUN` und ESC. Geschwindigkeit,
+Darstellung und gleichzeitige Eingaben des neuen Spiels sind noch auf echter
+Hardware zu prüfen; der Interpreter und die Zeichnung bestimmen das Tempo.
+
+### Shooter-Optimierung nach Hardwaretest
+
+Der Nutzer bestätigte, dass der Shooter auf dem 6000SL läuft, meldete aber
+sehr langsame Bewegung und stark flackernde Sprites. Die erste BASIC-Version
+löschte jedes Sprite vor der gesamten Spiellogik und zeichnete es danach
+mit mehrfachen `STR$`-/`OSCLI`-Aufrufen erneut. Die angezeigte Bildlücke
+und der Aufwand waren daher vermeidbar; ein falsch eingestellter CPU-Takt
+wurde nicht festgestellt.
+
+Die Sprite-Routine schreibt jetzt zeilenweise bis zu zwei Framebuffer-Bytes
+statt einzelner Pixel und schneidet weiterhin korrekt an den Bildschirmrändern
+ab. Das neue `SPRFRAME`-Kommando liest Spritepositionen aus einem zuvor von
+BASIC reservierten RAM-Bereich, validiert die Eingabe und aktualisiert die
+Szene in einem nativen Aufruf. Es löscht nur alte Positionen veränderter
+Sprites und zeichnet anschließend alle sichtbaren Sprites wieder, damit
+Überlappungen erhalten bleiben. Das ist kein allgemeiner Hintergrundpuffer:
+Überdeckte Hintergrundpixel werden nicht restauriert. `CLS` vergisst den
+vorherigen Szenenzustand. Die Nutzung und Einschränkungen stehen in der
+[README](../ebasic6000/README.md#sprites).
+
+Das Shooter-Beispiel nutzt Integer-Variablen, einen einmalig aufgebauten
+Kommandostring und einen einzigen `SPRFRAME`-Aufruf pro Spielschritt.
+Beim Tastatur-Matrixscan werden leere Zeilen nun ohne unnötige Schleife über
+acht einzelne Bits übersprungen; Reihenfolge und Behandlung gedrückter Tasten
+bleiben gleich. Das ist besonders wichtig, weil der Interpreter während
+des Spiels häufig auf ESC und andere Eingaben prüft.
+
+Im Z80-Modell benötigten 20 Schritte durchschnittlich:
+
+| Eingabe | Vorher | Optimiert |
+|---|---:|---:|
+| keine | 2.174.293 Takte | 546.859 Takte |
+| Rechts halten | 3.495.734 Takte | 832.708 Takte |
+| Leertaste halten | 4.024.235 Takte | 842.895 Takte |
+
+Dies sind keine gemessenen FPS-Werte auf dem Gerät; Flackern, Spielbarkeit,
+Bewegung und Timing müssen dort erneut geprüft werden. Der Modelltest
+begrenzt die durchschnittlichen Takte auch mit gedrückten Tasten und prüft
+das Spiel einschließlich Treffern, Neustart und ESC. Zusätzlich testen Host-
+und Z80-Tests Clipping, Spriteüberlappung und ungültige `SPRFRAME`-Parameter.

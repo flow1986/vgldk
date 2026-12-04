@@ -117,19 +117,15 @@ class PortTest(unittest.TestCase):
         self.assertIn("DONE", output)
         self.assertRegex(output, r"49\s*50")
 
-    def test_preloaded_sprite_example_and_held_keys(self):
-        readme = Path("README.md").read_text()
-        section = readme.split("### Einfaches Sprite-Beispiel", 1)[1]
-        program = section.split("```basic\n", 1)[1].split("\n```", 1)[0].splitlines()
-        self.assertEqual(program, Path("demo.bas").read_text().splitlines())
+    def run_preloaded_shooter(self, keys_for_frame, runs=1):
         page1, page2 = image_pages()
         p2 = symbols(sys.argv[4])
         cpu = Z80Machine()
         cpu.set_memory_block(0x8000, page1)
         cpu.pc = 0x8004
         state = {"bank": 0, "row": 0xff, "pressed": set(), "calls": 0}
-        commands = iter(["LIST", "RUN"])
-        output, snapshots = [], {}
+        commands = iter(["LIST"] + ["RUN"] * runs)
+        output, draws = [], []
 
         def write_port(port, value):
             if port & 0xff == 0x52:
@@ -150,13 +146,14 @@ class PortTest(unittest.TestCase):
 
         cpu.set_output_callback(write_port)
         cpu.set_input_callback(read_port)
-        for name in ("_platform_readline", "_lcd_putchar", "_platform_keystate"):
+        breakpoints = ("_platform_readline", "_lcd_putchar", "_platform_keystate", "_platform_cli")
+        for name in breakpoints:
             cpu.set_breakpoint(p2[name])
-        for _ in range(30000):
+        for _ in range(60000):
             cpu.ticks_to_stop = 1000000
             cpu.run()
             if state["bank"] != 1:
-                if cpu.pc in (p2["_platform_readline"], p2["_lcd_putchar"], p2["_platform_keystate"]):
+                if cpu.pc in tuple(p2[name] for name in breakpoints):
                     cpu.step_over_breakpoint()
                 continue
             if cpu.pc == p2["_platform_readline"]:
@@ -177,36 +174,131 @@ class PortTest(unittest.TestCase):
                 output.append(chr(cpu.a))
                 cpu.step_over_breakpoint()
             elif cpu.pc == p2["_platform_keystate"]:
-                count = state["calls"]
-                if count in (12, 20, 28):
-                    snapshots[count] = bytes(cpu.memory[0xE000:0xEBB8])
-                if count < 12:
-                    state["pressed"] = {0x58}
-                elif count < 20:
-                    state["pressed"] = set()
-                elif count < 28:
-                    state["pressed"] = {0x68, 0x60}
-                else:
-                    state["pressed"] = {0x2a}
+                state["pressed"] = keys_for_frame(state["calls"] // 5)
                 state["calls"] += 1
                 cpu.step_over_breakpoint()
+            elif cpu.pc == p2["_platform_cli"]:
+                pointer = p2["_platform_buffer"]
+                address = cpu.memory[pointer] | cpu.memory[pointer + 1] << 8
+                command = bytearray()
+                while cpu.memory[address] != 13:
+                    command.append(cpu.memory[address])
+                    address += 1
+                match = re.fullmatch(r"DRASP\s+(\d+),(-?\d+),(-?\d+),(\d+)", command.decode("ascii"))
+                if match:
+                    draws.append(tuple(map(int, match.groups())))
+                match = re.fullmatch(r"SPRFRAME\s+(\d+),(\d+)", command.decode("ascii"))
+                if match:
+                    offset, count = map(int, match.groups())
+                    for n in range(count):
+                        x, y = cpu.memory[0xC300 + offset + 2 * n:0xC302 + offset + 2 * n]
+                        if x != 255:
+                            draws.append((n, x, y, 1))
+                cpu.step_over_breakpoint()
         self.assertEqual(cpu.pc, p2["_platform_readline"], "".join(output))
-        text = "".join(output)
+        return "".join(output), draws
+
+    def test_preloaded_shooter_movement_firing_and_escape(self):
+        readme = Path("README.md").read_text()
+        section = readme.split("### Shooter-Beispiel", 1)[1]
+        program = section.split("```basic\n", 1)[1].split("\n```", 1)[0].splitlines()
+        self.assertEqual(program, Path("demo.bas").read_text().splitlines())
+
+        def keys(frame):
+            if frame < 4:
+                return {0x58}
+            if frame < 8:
+                return set()
+            if frame < 12:
+                return {0x68, 0x60}
+            if frame < 16:
+                return {0x1f}
+            if frame < 20:
+                return {0x40, 0x68}
+            if frame < 65:
+                return {0x40}
+            return {0x2a}
+
+        text, draws = self.run_preloaded_shooter(keys)
         self.assertRegex(text, r"BUILD \d{4}-\d\d-\d\d \d\d:\d\d:\d\d UTC")
         build = re.search(r'BUILD [^"]+', Path("out/build_info.h").read_text()).group()
         self.assertIn(build, text)
-        self.assertIn(build.encode("ascii"), page2)
         self.assertIn("INKEY(-136)", text)
-        self.assertIn("GOTO", text)
-        self.assertEqual(snapshots[12], snapshots[20])
+        player = [(x, y) for n, x, y, color in draws if n == 0 and color == 1]
+        enemies = [x for n, x, y, color in draws if n == 2 and color == 1]
+        shots = [(x, y) for n, x, y, color in draws if n == 1 and color == 1]
+        self.assertEqual(player[:9], [(20, 40), (18, 40), (16, 40), (14, 40), (12, 40)] + [(12, 40)] * 4)
+        self.assertIn((20, 48), player)
+        self.assertIn((20, 40), player[9:])
+        self.assertTrue(shots, "held space did not fire")
+        self.assertTrue(any(x == 232 for x in enemies), "shot did not hit and reset enemy")
+        self.assertNotRegex(text, r"GAME OVER - PUNKTE:\s*\d")
+        self.assertIn("Escape at line", text)
 
-        def pixel(snapshot, x, y):
-            return bool(snapshot[y * 30 + x // 8] & (0x80 >> (x & 7)))
+    def test_preloaded_shooter_player_collision(self):
+        text, _ = self.run_preloaded_shooter(lambda frame: set(), runs=2)
+        self.assertEqual(len(re.findall(r"GAME OVER - PUNKTE:\s*0", text)), 2, text)
 
-        for snapshot, x, y in ((snapshots[12], 37, 40), (snapshots[28], 39, 42)):
-            self.assertTrue(all(pixel(snapshot, px, py)
-                                for px in range(x, x + 8) for py in range(y, y + 8)))
-            self.assertFalse(pixel(snapshot, x - 1, y))
+    def test_preloaded_shooter_hit_score(self):
+        text, _ = self.run_preloaded_shooter(lambda frame: {0x40} if frame < 25 else set())
+        self.assertRegex(text, r"GAME OVER - PUNKTE:\s*2")
+
+    def test_preloaded_shooter_frame_cost(self):
+        page1, page2 = image_pages()
+        p1 = symbols(sys.argv[2])
+
+        def benchmark(scan):
+            cpu = Z80Machine()
+            cpu.set_memory_block(0x8000, page1)
+            cpu.pc = 0x8004
+            state = {"bank": 0, "row": 0xff, "calls": 0, "cycles": 0, "start": None, "sent": False}
+
+            def output(port, value):
+                if port & 0xff == 0x52:
+                    state["bank"] = value - 0x20
+                    cpu.set_memory_block(0x8000, (page1, page2)[state["bank"]])
+                elif port & 0xff == 0x40:
+                    state["row"] = value
+
+            def input_port(port):
+                if scan is None:
+                    return 0xff
+                matrix, key = divmod(scan, 64)
+                row, col = divmod(key, 8)
+                if port & 0xff == 0x41 + matrix and not state["row"] & (1 << row):
+                    return 0xff & ~(1 << col)
+                return 0xff
+
+            cpu.set_output_callback(output)
+            cpu.set_input_callback(input_port)
+            cpu.set_breakpoint(p1["OSLINE"])
+            cpu.set_breakpoint(p1["OSKEY"])
+            for _ in range(50000):
+                cpu.ticks_to_stop = 1000000
+                cpu.run()
+                state["cycles"] += 1000000 - cpu.ticks_to_stop
+                if state["bank"] == 0 and cpu.pc == p1["OSLINE"] and not cpu.memory[0xD801]:
+                    self.assertFalse(state["sent"], "game ended before the frame benchmark")
+                    state["sent"] = True
+                    cpu.set_memory_block(cpu.hl, b"RUN\r")
+                    cpu.a, cpu.f = 0, 0x44
+                    cpu.pc = cpu.memory[cpu.sp] | cpu.memory[cpu.sp + 1] << 8
+                    cpu.sp += 2
+                elif state["bank"] == 0 and cpu.pc == p1["OSKEY"]:
+                    state["calls"] += 1
+                    if state["calls"] == 1:
+                        state["start"] = state["cycles"]
+                    if state["calls"] == 101:
+                        break
+                    cpu.step_over_breakpoint()
+                elif cpu.pc in (p1["OSLINE"], p1["OSKEY"]):
+                    cpu.step_over_breakpoint()
+            self.assertEqual(state["calls"], 101)
+            return (state["cycles"] - state["start"]) // 20
+
+        for scan, limit in ((None, 750000), (0x68, 1100000), (0x40, 1100000)):
+            with self.subTest(scan=scan):
+                self.assertLess(benchmark(scan), limit)
 
     def test_editor_cursor_insertion_and_deletion(self):
         _, page2 = image_pages()
@@ -834,11 +926,12 @@ class PortTest(unittest.TestCase):
             p1["bank_far"],
             page1[p1["bank_start"] - 0x8000:p1["bank_end"] - 0x8000],
         )
-        state = {"row": 0xff, "pressed": set()}
+        state = {"row": 0xff, "pressed": set(), "bank": 0}
 
         def output(port, value):
             if port & 0xff == 0x52:
                 self.assertIn(value, (0x20, 0x21))
+                state["bank"] = value - 0x20
                 cpu.set_memory_block(0x8000, (page1, page2)[value - 0x20])
             elif port & 0xff == 0x40:
                 state["row"] = value
@@ -865,12 +958,14 @@ class PortTest(unittest.TestCase):
             for _ in range(100):
                 cpu.ticks_to_stop = 1000000
                 cpu.run()
-                if cpu.pc in (0x0200, p1["not_implemented"]):
+                if cpu.pc == 0x0200 or (cpu.pc == p1["not_implemented"] and state["bank"] == 0):
                     break
+                if cpu.pc == p1["not_implemented"]:
+                    cpu.step_over_breakpoint()
             return cpu.pc, cpu.a, bool(cpu.f & 1)
 
-        arrows = {-136: 0x58, -137: 0x68, -138: 0x60, -139: 0x1f}
-        for number, scan in arrows.items():
+        keys = {-136: 0x58, -137: 0x68, -138: 0x60, -139: 0x1f, -32: 0x40}
+        for number, scan in keys.items():
             state["pressed"] = {scan}
             self.assertEqual(query(number), (0x0200, 1, True))
             self.assertEqual(query(number), (0x0200, 1, True))
@@ -1005,6 +1100,24 @@ class PortTest(unittest.TestCase):
         run_command("MOVSP 0,16,2")
         self.assertEqual(cpu.memory[0xE000 + 2 * 30 + 1], 0)
         self.assertEqual(cpu.memory[0xE000 + 2 * 30 + 2], 0x81)
+        run_command("DEFSP 1,0,&81")
+        cpu.set_memory_block(0xE000, bytes(3000))
+        cpu.set_memory_block(0xC800, bytes([8, 2, 8, 2]))
+        run_command("SPRFRAME 1280,2")
+        self.assertEqual(cpu.memory[0xE000 + 2 * 30 + 1], 0x81)
+        cpu.memory[0xC800] = 16
+        run_command("SPRFRAME 1280,2")
+        self.assertEqual(cpu.memory[0xE000 + 2 * 30 + 1], 0x81)
+        self.assertEqual(cpu.memory[0xE000 + 2 * 30 + 2], 0x81)
+        cpu.memory[0xC802] = 255
+        run_command("SPRFRAME 1280,2")
+        self.assertEqual(cpu.memory[0xE000 + 2 * 30 + 1], 0)
+        self.assertEqual(cpu.memory[0xE000 + 2 * 30 + 2], 0x81)
+        cpu.memory[0xC800] = 240
+        run_command("SPRFRAME 1280,2", p1["bad_parameter"])
+        self.assertEqual(cpu.memory[0xE000 + 2 * 30 + 2], 0x81)
+        run_command("SPRFRAME 3327,1", p1["bad_parameter"])
+        run_command("SPRFRAME 0,9", p1["bad_parameter"])
         run_command("DEFSP 8,0,1", p1["bad_parameter"])
         run_command("DRASP 0,8,2,2", p1["bad_parameter"])
         run_command("MOVSP 0,32768,2", p1["bad_parameter"])

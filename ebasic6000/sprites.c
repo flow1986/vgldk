@@ -25,8 +25,8 @@ int ebasic_sprite_define(ebasic_sprites *sprites, int number, int row, int bits)
 
 static void draw(const ebasic_sprites *sprites, unsigned char *framebuffer,
 	unsigned char number, int x, int y, unsigned char color) {
-	unsigned char row, col, bits, mask;
-	int px, py;
+	unsigned char row, bits, left, right, shift;
+	int py;
 	unsigned int offset;
 
 	if (x <= -EBASIC_SPRITE_ROWS || x >= EBASIC_SCREEN_WIDTH ||
@@ -36,15 +36,22 @@ static void draw(const ebasic_sprites *sprites, unsigned char *framebuffer,
 		py = y + row;
 		if (py < 0 || py >= EBASIC_SCREEN_HEIGHT) continue;
 		bits = sprites->rows[number][row];
-		for (col = 0; col < EBASIC_SPRITE_ROWS; col++) {
-			px = x + col;
-			if (px < 0 || px >= EBASIC_SCREEN_WIDTH ||
-				!(bits & (0x80u >> col))) continue;
-			offset = (unsigned int)py * EBASIC_SCREEN_STRIDE +
-				(unsigned int)px / 8;
-			mask = (unsigned char)(0x80u >> (px & 7));
-			if (color) framebuffer[offset] |= mask;
-			else framebuffer[offset] &= (unsigned char)~mask;
+		if (!bits) continue;
+		offset = (unsigned int)py * EBASIC_SCREEN_STRIDE;
+		if (x < 0) {
+			left = bits << -x;
+			right = 0;
+		} else {
+			shift = (unsigned char)x & 7;
+			offset += (unsigned int)x >> 3;
+			left = bits >> shift;
+			right = shift ? bits << (8 - shift) : 0;
+		}
+		if (color) framebuffer[offset] |= left;
+		else framebuffer[offset] &= (unsigned char)~left;
+		if (right && x < EBASIC_SCREEN_WIDTH - 8) {
+			if (color) framebuffer[offset + 1] |= right;
+			else framebuffer[offset + 1] &= (unsigned char)~right;
 		}
 	}
 }
@@ -78,5 +85,44 @@ int ebasic_sprite_position(const ebasic_sprites *sprites, int number, int *x, in
 		return 0;
 	*x = sprites->x[number];
 	*y = sprites->y[number];
+	return 1;
+}
+
+void ebasic_sprite_frame_init(ebasic_sprite_frame *frame) {
+	frame->count = 0;
+}
+
+int ebasic_sprite_frame_update(const ebasic_sprites *sprites, ebasic_sprite_frame *frame,
+	unsigned char *framebuffer, const unsigned char *positions, unsigned char count) {
+	unsigned char i, x, y, changed = 0;
+	if (!count || count > EBASIC_SPRITE_COUNT) return 0;
+	for (i = 0; i < count; i++) {
+		x = positions[2 * i];
+		y = positions[2 * i + 1];
+		if (x != 255 && (x >= EBASIC_SCREEN_WIDTH || y >= EBASIC_SCREEN_HEIGHT))
+			return 0;
+	}
+	for (i = 0; i < frame->count; i++) {
+		if (frame->x[i] != 255 &&
+		    (i >= count || frame->x[i] != positions[2 * i] ||
+		     frame->y[i] != positions[2 * i + 1])) {
+			draw(sprites, framebuffer, i, frame->x[i], frame->y[i], 0);
+			changed = 1;
+		}
+	}
+	for (i = 0; i < count; i++) {
+		x = positions[2 * i];
+		y = positions[2 * i + 1];
+		if (i >= frame->count || frame->x[i] != x || frame->y[i] != y)
+			changed = 1;
+		frame->x[i] = x;
+		frame->y[i] = y;
+	}
+	frame->count = count;
+	if (changed) {
+		for (i = 0; i < count; i++)
+			if (frame->x[i] != 255)
+				draw(sprites, framebuffer, i, frame->x[i], frame->y[i], 1);
+	}
 	return 1;
 }

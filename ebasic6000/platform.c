@@ -24,6 +24,7 @@ static byte repeat_key;
 static word repeat_delay;
 static const char *demo_next;
 static ebasic_sprites sprites;
+static ebasic_sprite_frame sprite_frame;
 static int graphics_last_x, graphics_last_y;
 
 static void debounce_delay(void) __naked {
@@ -85,6 +86,7 @@ void platform_init(void) {
 	*((byte *)0xD801) = 1;
 	graphics_last_x = graphics_last_y = 0;
 	ebasic_sprites_init(&sprites);
+	ebasic_sprite_frame_init(&sprite_frame);
 	lcd_init();
 	lcd_clear();
 	keyboard_init();
@@ -197,7 +199,18 @@ void platform_cli(void) {
 	if (command(&p, "DEFSP")) operation = 1;
 	else if (command(&p, "DRASP")) operation = 2;
 	else if (command(&p, "MOVSP")) operation = 3;
+	else if (command(&p, "SPRFRAME")) operation = 4;
 	else { platform_char = 1; return; }
+	if (operation == 4) {
+		if (!number(&p, &a) || !comma_number(&p, &b) || *p != '\r' ||
+		    b < 1 || b > EBASIC_SPRITE_COUNT || a < 0 || a > 0x0d00 - 2 * b) {
+			platform_char = 2;
+			return;
+		}
+		platform_char = !ebasic_sprite_frame_update(&sprites, &sprite_frame,
+			(byte *)LCD_ADDR, (const byte *)(0xc300u + a), (byte)b) * 2;
+		return;
+	}
 	if (!number(&p, &n) || !comma_number(&p, &a) || !comma_number(&p, &b)) {
 		platform_char = 2;
 		return;
@@ -241,6 +254,7 @@ void platform_putchar(void) {
 
 void platform_clear(void) {
 	lcd_clear();
+	ebasic_sprite_frame_init(&sprite_frame);
 }
 
 void platform_trap(void) {
@@ -305,7 +319,8 @@ void platform_editor_getkey(void) {
 
 void platform_keystate(void) {
 	byte row, mask, value;
-	if (platform_char == 136) { row = 3; mask = 1; }
+	if (platform_char == 32) { row = 0; mask = 1; }
+	else if (platform_char == 136) { row = 3; mask = 1; }
 	else if (platform_char == 137) { row = 5; mask = 1; }
 	else if (platform_char == 138) { row = 4; mask = 1; }
 	else { row = 3; mask = 0x80; }

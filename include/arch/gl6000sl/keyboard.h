@@ -354,25 +354,29 @@ void keyboard_update() {
 			// Check matrix input 1
 			b1 = keyboard_matrix_in1();
 			// if (b2 != 0xff) ...
-			for (mx = 0; mx < 8; mx++) {
-				if ((b1 & 1) == 0) {
-					// Store scan code
-					if (keyboard_num_pressed_new < KEYBOARD_PRESSED_MAX)
-						keyboard_pressed_new[keyboard_num_pressed_new++] = my*8 + mx;
+			if (b1 != 0xff) {
+				for (mx = 0; mx < 8; mx++) {
+					if ((b1 & 1) == 0) {
+						// Store scan code
+						if (keyboard_num_pressed_new < KEYBOARD_PRESSED_MAX)
+							keyboard_pressed_new[keyboard_num_pressed_new++] = my*8 + mx;
+					}
+					b1 >>= 1;
 				}
-				b1 >>= 1;
 			}
 			
 			// Check matrix input 2
 			b2 = keyboard_matrix_in2();
 			// if (b2 != 0xff) ...
-			for (mx = 0; mx < 8; mx++) {
-				if ((b2 & 1) == 0) {
-					// Store scan code
-					if (keyboard_num_pressed_new < KEYBOARD_PRESSED_MAX)
-						keyboard_pressed_new[keyboard_num_pressed_new++] = (8*8) + my*8 + mx;
+			if (b2 != 0xff) {
+				for (mx = 0; mx < 8; mx++) {
+					if ((b2 & 1) == 0) {
+						// Store scan code
+						if (keyboard_num_pressed_new < KEYBOARD_PRESSED_MAX)
+							keyboard_pressed_new[keyboard_num_pressed_new++] = (8*8) + my*8 + mx;
+					}
+					b2 >>= 1;
 				}
-				b2 >>= 1;
 			}
 		}
 	}
