@@ -2,10 +2,12 @@
 ; Experimental; not a finished cartridge.
 	.module ebasic6000_port2
 	.globl _platform_init, _platform_putchar, _platform_clear
-	.globl _platform_trap, _platform_getkey, _platform_readline, _platform_cli
+	.globl _platform_trap, _platform_getkey, _platform_keystate, _platform_readline, _platform_cli
+	.globl _platform_prompt
 	.globl _platform_char, _platform_timeout, _platform_buffer
 	.globl _lcd_text_col, _lcd_text_row
 	.globl _platform_poweroff, ASSEM, bank_jump1
+	.globl _platform_graphics, _graphics_x, _graphics_y, _graphics_op
 
 	.area P2
 	jp p2init
@@ -19,6 +21,12 @@
 	jp getcsr
 	jp ASSEM
 	jp oscli
+	jp gmove
+	jp gdraw
+	jp gplot
+	jp gline
+	jp gclear
+	jp prompt
 
 ; Preserve both Z80 register sets across SDCC code.
 .macro SAVE
@@ -70,6 +78,12 @@ oswrch:
 	RESTORE
 	ret
 
+prompt:
+	SAVE
+	call	_platform_prompt
+	RESTORE
+	ret
+
 osline:
 	ld	(_platform_buffer), hl
 	SAVE
@@ -95,6 +109,23 @@ oskey:
 	ld	a, h
 	or	l
 	jr	z, getkey
+	ld	a, h
+	cp	#0xff
+	jr	nz, 1$
+	ld	a, l
+	cp	#0x75
+	jr	c, 1$
+	cp	#0x79
+	jr	nc, 1$
+	neg
+	ld	(_platform_char), a
+	SAVE
+	call	_platform_keystate
+	RESTORE
+	ld	a, (_platform_char)
+	scf
+	ret
+1$:
 	ld	hl, #not_implemented
 	jp	bank_jump1
 getkey:
@@ -134,22 +165,121 @@ oscli:
 	ld	hl, #bad_parameter
 1$:	jp	bank_jump1
 
+; Statement adapters follow the eBASIC EXPRI/EXX and XEQ convention.
+gmove:	ld	a, #0
+	jr	gxy
+gdraw:	ld	a, #1
+	jr	gxy
+gline:	ld	a, #0
+	call	gxy_call
+	ld	a, #1
+	jr	gcomma_xy
+gplot:	call	EXPRI
+	exx
+	call	gint16
+	push	hl
+	call	COMMA
+	call	EXPRI
+	exx
+	call	gint16
+	ld	a, (iy)
+	cp	#','
+	jr	z, 1$
+	ld	(_graphics_y), hl
+	pop	hl
+	ld	(_graphics_x), hl
+	ld	a, #2
+	jr	gapply
+1$:	ld	(_graphics_x), hl
+	pop	hl
+	ld	a, h
+	or	a
+	jp	nz, gbad
+	ld	a, l
+	cp	#69
+	jr	z, 2$
+	cp	#70
+	jr	z, 3$
+	cp	#71
+	jr	z, 4$
+	jp	gbad
+2$:	ld	a, #2
+	jr	5$
+3$:	ld	a, #3
+	jr	5$
+4$:	ld	a, #4
+5$:	push	af
+	call	COMMA
+	call	EXPRI
+	exx
+	call	gint16
+	ld	(_graphics_y), hl
+	pop	af
+	jr	gapply
+gcomma_xy:
+	push	af
+	call	COMMA
+	pop	af
+gxy:	call	gxy_call
+	jr	gdone
+gxy_call:
+	push	af
+	call	EXPRI
+	exx
+	call	gint16
+	ld	(_graphics_x), hl
+	call	COMMA
+	call	EXPRI
+	exx
+	call	gint16
+	ld	(_graphics_y), hl
+	pop	af
+	call	gexecute
+	ret
+gclear:	ld	a, #5
+gapply:	call	gexecute
+gdone:	pop	hl
+	ld	hl, #XEQ
+	jp	bank_jump1
+gexecute:
+	ld	(_graphics_op), a
+	SAVE
+	call	_platform_graphics
+	RESTORE
+	ld	a, (_platform_char)
+	or	a
+	ret	z
+	ld	hl, #bad_graphics
+	jp	bank_jump1
+gint16:
+	ld	a, h
+	add	a, a
+	sbc	a, a
+	exx
+	cp	h
+	jr	nz, 1$
+	cp	l
+1$:	exx
+	ret	z
+gbad:	ld	hl, #bad_graphics
+	jp	bank_jump1
+
 putcsr:
 	ld	a, d
 	or	a
 	jr	nz, 1$
 	ld	a, e
-	cp	#30
+	cp	#60
 	jr	c, 2$
-1$:	ld	a, #29
+1$:	ld	a, #59
 2$:	ld	(_lcd_text_col), a
 	ld	a, h
 	or	a
 	jr	nz, 3$
 	ld	a, l
-	cp	#12
+	cp	#16
 	jr	c, 4$
-3$:	ld	a, #11
+3$:	ld	a, #15
 4$:	ld	(_lcd_text_row), a
 	ret
 
@@ -169,4 +299,5 @@ _platform_poweroff:
 1$:	halt
 	jr	1$
 
-	.globl not_implemented, bad_command, bad_parameter, ESCAPE
+	.globl not_implemented, bad_command, bad_parameter, bad_graphics, ESCAPE
+	.globl EXPRI, COMMA, XEQ

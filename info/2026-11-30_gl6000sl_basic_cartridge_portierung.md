@@ -1530,3 +1530,204 @@ Bauteilen und schließlich eine Platine. Bei fehlender eindeutiger
 Cartridge-Auswahl, unzureichendem Timing oder fehlender Versorgung muss die
 Architektur angepasst werden; das Konzept behauptet diese Voraussetzungen
 nicht als bereits erfüllt.
+
+## eBASIC6000: Fortsetzung und Stand vom 3. Dezember 2026
+
+### Ziel und bestätigter Stand
+
+Die Portierung liegt in [ebasic6000/](../ebasic6000/) und verwendet das
+Genio-eBASIC von Santiago Crespo mit dem BBCZ80-Interpreter von Richard T.
+Russell. Herkunft, Lizenzhinweise und die tatsächlich unterstützten Befehle
+stehen in der [eBASIC6000-README](../ebasic6000/README.md).
+
+Der Nutzer bestätigte: **Eine frühere Version lief auf seinem echten
+6000SL mit seiner umgebauten OneROM-Cartridge.** Dabei wurden manchmal
+Zeichen doppelt eingegeben. Die späteren Änderungen an Entprellung,
+Editor, Grafik, Spielsteuerung und eingebautem Beispiel sind bislang nur
+im Modell geprüft, nicht auf dem Gerät. ESP-Speicherung ist auf Wunsch
+vorerst zurückgestellt. Es handelt sich weiterhin um eine experimentelle
+Cartridge, nicht um eine vollständig implementierte BASIC-Umgebung.
+
+Der frühere Zwischenstand wurde als `477626a` gepusht. Die hier beschriebenen
+neueren Änderungen sind zum Zeitpunkt dieser Notiz noch nicht committed
+oder gepusht; für eine spätere Sitzung auf einem anderen Rechner müssen sie
+zuvor ausdrücklich versioniert und übertragen werden. Die beiden
+unversionierten Bilder `hkBM8Dl.jpeg` und `ihyIsLA.jpeg` sind keine
+eBASIC-Arbeitsdateien und bleiben unangetastet.
+
+### Entwurf und Begründung
+
+- **Interpreter statt Neuschreibung:** Der bestehende BBCZ80-Kern wurde mit
+  seinen Genio-Quellen beibehalten; eine eigene 6000SL-Plattformschicht
+  ersetzt Geräte- und Betriebssystemaufrufe. So bleiben die Interpreter-
+  Funktionen und deren Syntax möglichst nah am Original. Die Genio-Folien-
+  Hotkeys werden nicht übernommen: BASIC-Befehle werden eingetippt.
+- **Zwei ROM-Seiten:** Das Image enthält zwei 16-KiB-Seiten im Fenster
+  `8000–BFFF`. [port1.s](../ebasic6000/port1.s) enthält Startcode,
+  Interpreter und OS-Einstiegspunkte; [port2.s](../ebasic6000/port2.s)
+  verbindet die zweite Seite mit dem SDCC-C-Code und sichert Register.
+  Das Bankregister `0x52` schaltet mit `0x20` bzw. `0x21`. Die aus
+  [bank.s](../ebasic6000/bank.s) nach `0xDA80` kopierten RAM-Trampoline
+  wechseln die Seite, ohne selbst aus dem ausgeblendeten ROM zu laufen.
+  Die Implementierung setzt das passende Cartridge-Fenster und deaktivierte
+  Interrupts voraus und verändert Port `0x55` nicht. `0xDA80` bleibt eine
+  vorläufige Annahme. Der Boot-Header ist `55 AA 59 45`.
+- **Speicher:** Der Interpreter-RAM beginnt bei `0xC000`, der BASIC-
+  Programmplatz bei `0xC300`; `HIMEM`/Stackgrenze ist `0xD000`. Die
+  Plattformvariablen beginnen bei `0xD000`, Break-Flag und Vorladeflag
+  liegen bei `0xD800` und `0xD801`. Die Layouttests kontrollieren die
+  erlaubten Linkerbereiche. Das Cartridge-Image ist 32.768 Bytes groß:
+  erste Seite ab Dateioffset `0`, zweite ab `0x4000`, Lücken mit `FF`.
+- **Anzeige und Editor:** [platform.c](../ebasic6000/platform.c) nutzt die
+  vorhandenen GL6000SL-Treiber mit 8×8-Schrift und verwaltet einen
+  invertierten Eingabecursor. Links/Rechts, Einfügen, Rücktaste,
+  Shift+Einfg und seitliches Scrollen sind implementiert; ein Rückruf
+  bestehender Programmzeilen fehlt. Außerhalb von Strings wandelt der
+  Editor Buchstaben für den Interpreter in Großbuchstaben um.
+- **Entprellung:** Der optionale Hook im gemeinsamen
+  [keyboard.h](../include/arch/gl6000sl/keyboard.h) bestätigt einen
+  erkannten Release mit drei verzögerten Matrixmessungen. Die Verzögerung
+  ist eine CPU-Schleife, nicht auf der realen Hardware kalibriert. Sie muss
+  gegen Doppelzeichen und bei schnellem Tippen getestet werden. OFF wird
+  ausdrücklich abgefragt und schaltet über die Plattformroutine ab.
+- **Grafik und Sprites:** `PLOT`, `MOVE`, `DRAW`, `LINE` und `CLG` zeichnen
+  in den 240×100-Framebuffer; Ursprung oben links. Adapter binden den
+  Interpreter-Parser an Plattformfunktionen an und melden ungültige
+  Parameter. Acht 8×8-Software-Sprites werden über `*DEFSP`, `*DRASP`
+  und `*MOVSP` gesteuert; für BASIC-Variablen bildet `OSCLI` einen String.
+  Beim Verschieben wird der alte Bereich gelöscht, überdeckter Hintergrund
+  aber nicht restauriert. Weitere Grafikmodi, Sound und etliche Dienste
+  fehlen noch und geben, wo angebunden, einen Fehler aus.
+
+### Spielsteuerung und geladenes Beispiel
+
+`GET` und `INKEY(0)` liefern Tastendruckereignisse: Ein gehaltenes
+Pfeil-Ereignis wiederholt sich dort nicht automatisch. Für Spielschleifen
+wurde deshalb eine zusätzliche direkte Matrix-Zustandsabfrage eingebaut:
+`INKEY(-136)` für Links, `-137` für Rechts, `-138` für Unten und `-139`
+für Oben. Ergebnis ist jeweils `1` solange gedrückt, sonst `0`. Andere
+negative Werte sind nicht implementiert. Die vier Zustände können getrennt
+abgefragt werden; die echte Tastaturmatrix und gleichzeitige Eingaben sind
+noch zu testen. Die Geschwindigkeit hängt momentan von der BASIC-Schleife
+ab und hat keine kalibrierte Zeitbasis.
+
+Das [Beispiel](../ebasic6000/demo.bas) definiert ein 8×8-Quadrat und bewegt
+es bei gehaltenen Pfeiltasten pixelweise; auch diagonale Bewegung ist
+vorgesehen. Beim Boot speist die Plattform die Quellzeilen einmal in den
+normalen BASIC-Zeileneingang ein. Damit liegen sie im flüchtigen
+Programm-RAM und lassen sich unmittelbar mit `LIST` anzeigen und mit `RUN`
+starten. `NEW` löscht das RAM-Programm; beim nächsten Kaltstart wird das
+Beispiel erneut geladen. Es gibt noch kein dauerhaftes Speichern.
+
+### Build, Zeitstempel und Tests
+
+`make -C ebasic6000 image` erzeugt neben dem bestehenden Standardnamen
+`out/ebasic6000-onerom-32k.bin` eine identische Datei mit UTC-Buildzeit im
+Namen, nach dem Muster `ebasic6000-onerom-32k-JJJJMMTT-HHMMSS-ffffffZ.bin`.
+Der Name wird am Buildende ausgegeben. Die Mikrosekunden unterscheiden
+auch schnell aufeinanderfolgende Builds; existierende Ausgaben werden nicht
+absichtlich überschrieben. Das Datum und die Uhrzeit bis zur Sekunde stehen
+zusätzlich als `BUILD ... UTC` im Image und auf der Startanzeige. Der Nutzer
+hat ausdrücklich klargestellt, dass der Zeitstempel **im BIN-Dateinamen**
+stehen soll, nicht nur in der BIN. Seit dem 4. Dezember bleiben beim Build
+nur die drei neuesten zeitgestempelten BINs erhalten; sie können neben der
+Standard-BIN mit Git versioniert werden.
+
+Der Build nutzt SDCC/Z80-Assembler/Linker, GCC, Make und Python. Die
+Modelltests benötigen zusätzlich `z80==1.2.0`; zum Stand dieser Sitzung
+liefen:
+
+```sh
+make -B -C ebasic6000 check check-bank check-port
+```
+
+Bestanden haben der Sprite-Hosttest, drei Banktests, zwei Layouttests und
+15 Porttests. Die Tests booten das erzeugte Image im Z80-Modell und prüfen
+unter anderem `LIST`/`RUN` des automatisch geladenen Beispiels, gehaltene
+und losgelassene Tasten, diagonale Bewegung, Escape, Framebuffer und
+Bankwechsel. Sie prüfen außerdem, dass die zeitgestempelte BIN mit der
+Standard-BIN übereinstimmt. SDCC meldet die bereits vorhandene Warnung in
+`lcd.h:332`. Das CPU-Modell beweist weder elektrische Verträglichkeit noch
+die korrekte physische OneROM-Verdrahtung oder das Timing.
+
+### Nächster Gerätetest
+
+1. Vor dem Umprogrammieren bisher funktionierenden OneROM-Inhalt und
+   Einstellungen sichern. Cartridge nur bei ausgeschaltetem 6000SL
+   einsetzen oder entfernen. Die zeitgestempelte 32-KiB-BIN als ROM-Inhalt
+   laden, nicht als OneROM-Firmware oder UF2.
+2. Nach dem Start angezeigte UTC-Zeit und Dateinamen abgleichen. `LIST`
+   muss das Beispiel zeigen, `RUN` das Quadrat zeichnen; Pfeiltasten
+   halten, loslassen und Kombinationen testen, mit ESC beenden.
+3. Mehrfach `LIST` und `RUN` ausführen und `PRINT 2+3` testen. Das übt
+   wiederholte Wechsel zwischen Interpreter- und Plattformseite auf dem
+   tatsächlichen Aufbau; ein Erfolg belegt nicht sämtliche Bank- und
+   Timingfälle.
+4. Doppelzeichen, schnelles Tippen, Cursor, Grafik und OFF prüfen. Bei
+   Problemen Buildzeit, Eingaben und beobachtetes Verhalten festhalten;
+   ggf. Entprellzeit und Bewegungsgeschwindigkeit nach Hardwareergebnis
+   nachjustieren.
+5. ESP-Speicherung später separat angehen: Der bisherige Wemos-Store
+   erwartet textuelles VGL BASIC, während BBCZ80 tokenisierte Programme
+   verwendet. Ein kompatibles Dateiformat oder ein neuer, sicherer
+   Übertragungsweg mit Fehlermeldungen und Schutz vorhandener Programme
+   muss zuerst entworfen und getestet werden.
+
+### Weitere Editor- und LIST-Verbesserungen
+
+Auf Nutzerwunsch wiederholen Rücktaste und Shift+Einfg beim Halten im
+Editor nach einer Verzögerung. Die bisherigen Tastendruckereignisse und
+`GET`/`INKEY(0)` wurden nicht allgemein auf Wiederholung umgestellt.
+Wiederhol- und Entprellgeschwindigkeit sind noch auf echter Hardware zu
+prüfen.
+
+Die vorhandene deutsche Tastaturtabelle liefert nun auch ä, ö, ü und die
+Shift-Varianten Ä, Ö, Ü an den Editor; die 8×8-CP437-Schrift ist vollständig
+eingebunden. Modifikatortasten werden bei einer gemeinsamen Matrixmessung
+vor den anderen Tasten berücksichtigt. BASIC-Strings und `REM`/`DATA` mit
+Umlauten sowie `LIST` wurden im Modell geprüft. Dazu passt
+[prepare_main.py](../ebasic6000/prepare_main.py) beim Build eine Kopie des
+BBCZ80-Hauptmoduls an, damit `LIST` die erweiterten Zeichen in Kommentar-
+und Datenzeilen nicht als Interpreter-Tokens ausgibt. Die Dateien unter
+`upstream/` bleiben unverändert. Alt-/Symbol-Spezialbelegungen sind nur
+teilweise bekannt und nicht insgesamt als funktionierend bestätigt.
+
+`LIST /P` zeigt das gesamte Programm seitenweise mit elf Ausgabezeilen und
+einer Hinweiszeile; eine Taste setzt fort, ESC bricht ab. Lange umbrochene
+Zeilen sind eingeschlossen. `LIST` und Bereichsangaben ohne `/P` bleiben
+unverändert. Die neue Schrift erforderte die Verlegung des Page-2-
+Laufzeitbereichs `_CODE` nach `0xBC00`; der Layouttest prüft die Grenze
+des `_P2`-Bereichs nun bei `0xBC00`.
+
+### Kleinere Schrift und Taste rechts neben 0
+
+Nach Rückmeldung des Nutzers wurde die eBASIC6000-Konsole auf dieselbe
+4×6-Schrift wie VGLDK BASIC umgestellt: 60 Spalten und 16 Zeilen. Cursor,
+`TAB` und seitenweises `LIST /P` wurden angepasst; eine Seite zeigt bis zu
+15 Textzeilen plus Hinweiszeile. Die generische LCD-Glyphenroutine
+berechnet den Überlauf nun vorzeichenbehaftet, damit schmale Zeichen keine
+benachbarten Bytes unnötig beschreiben.
+
+Der Nutzer berichtete, dass Shift+3 nichts ausgab und die Taste rechts
+neben 0 immer `'` lieferte. Die Tastaturtabelle weist ihr nun `ß` zu,
+Shift+ß ergibt `?`, Symbol+ß ergibt `\`, und Shift+3 ergibt `#`. `ß` wird
+wie die anderen deutschen Zeichen als CP437 verarbeitet. Die Funktionen
+sind im Z80-Modell getestet; Schrift, Tasten und Geschwindigkeit müssen
+noch am 6000SL geprüft werden.
+
+### Hardware-Rückmeldung und Feststelltaste
+
+Am 4. Dezember berichtete der Nutzer, dass wiederholtes `LIST` und `RUN`
+mit dazwischen eingegebenem `PRINT "HELLO WORLD"` auf dem 6000SL funktionierte.
+Dies ist ein positives Indiz für die dabei benutzten Bankwechsel auf seinem
+OneROM-Aufbau, aber kein vollständiger Timing- oder Bankingnachweis.
+
+Der Nutzer beobachtete außerdem, dass die Feststelltaste `C` eingab. Die
+GL6000SL-Tastaturbehandlung schaltet nun stattdessen einen Caps-Lock-Zustand
+bei einem neuen Tastendruck um: Buchstaben und Umlaute werden groß, mit
+zusätzlichem Shift klein; Ziffern und Sonderzeichen bleiben unverändert.
+Nochmaliges Drücken oder Initialisieren schaltet ihn aus. Die Leuchte wird
+nicht angesteuert, da deren Steuerung nicht bestätigt ist. Das Verhalten
+wurde im Modell einschließlich gehaltener Taste und Shift-Kombinationen
+geprüft, noch nicht auf dem Gerät. Eine praktische Testliste steht in der
+[README](../ebasic6000/README.md#bankwechsel-am-gerät-prüfen).

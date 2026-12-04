@@ -15,7 +15,7 @@ class LayoutTest(unittest.TestCase):
             lines = [f"{name} {start:08X} 00000001 =" for name, (start, _) in PAGE2.items()]
             path.write_text("\n".join(lines))
             check_map(path, PAGE2)
-            path.write_text("\n".join(lines).replace("_P2 00009000 00000001", "_P2 00009000 00002001"))
+            path.write_text("\n".join(lines).replace("_P2 00009000 00000001", "_P2 00009000 00002C01"))
             with self.assertRaises(ValueError):
                 check_map(path, PAGE2)
             path.write_text("\n".join(lines + ["_INITIALIZED 0000D100 00000001 ="]))

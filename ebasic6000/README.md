@@ -4,9 +4,11 @@
 
 Hier entsteht eine Portierung von eBASIC auf den Genius LEADER 6000 SL.
 Das Image [ebasic6000-onerom-32k.bin](out/ebasic6000-onerom-32k.bin) ist
-ein **experimenteller Teststand**, kein auf dem 6000SL bestätigtes Release.
-Bildschirm, Tastatur, Interpreter und Sprites sind im vereinfachten
-Z80-Modell getestet, aber weder in MAME noch auf dem 6000SL oder OneROM.
+ein **experimenteller Teststand**. Die vorherige Version wurde vom Nutzer auf
+seinem 6000SL mit OneROM gestartet; die Änderungen an Editor, Entprellung und
+Grafik, Tastenwiederholung, Umlaute, seitenweises `LIST`, kleinere Schrift
+und die ergänzten Tastenkombinationen sind bislang nur im vereinfachten
+Z80-Modell getestet.
 Insbesondere fehlen die vorerst zurückgestellte ESP-Speicherung und
 mehrere BASIC-Systemdienste. Das Genio-Originalimage nicht als 6000SL-Image
 verwenden.
@@ -28,6 +30,9 @@ Die Quellen unter [upstream/](upstream/) sind das Genio-Original, keine
 6000SL-Portierung. Seine [Originaldokumentation](upstream/README.md) beschreibt
 die dortigen BASIC-Befehle und die Genio-spezifische Bedienung; sie ist
 **noch keine Befehlsreferenz für eBASIC6000**.
+Beim Bauen passt [prepare_main.py](prepare_main.py) eine generierte Kopie
+des BBCZ80-Hauptmoduls an, unter anderem für die Ausgabe von Umlauten in
+`REM`- und `DATA`-Zeilen.
 
 ## Original-Build zum Vergleich
 
@@ -44,10 +49,16 @@ Der Build belegt nicht, dass die Portierung auf dem 6000SL funktioniert.
 
 ## Erste Schritte und BASIC-Befehle
 
+Beim Start wird das Sprite-Beispiel automatisch in den flüchtigen RAM
+geladen: `LIST` zeigt es an, `RUN` startet es. Mit `NEW` kann man ein eigenes
+Programm eingeben; beim erneuten Einschalten erscheint wieder das Beispiel.
+Änderungen an Programmen gehen ohne Speichermöglichkeit verloren.
+
 Nummerierte Zeilen werden im flüchtigen RAM abgelegt, unnummerierte direkt
 ausgeführt:
 
 ```basic
+NEW
 10 FOR I=1 TO 5
 20 PRINT "HALLO ";I
 30 NEXT I
@@ -64,12 +75,17 @@ noch fehlende Befehle stehen im Abschnitt „Nicht verfügbar“.
 |---|---|
 | `RUN` | Programm von Anfang an starten |
 | `LIST` / `LIST a,b` | Programm oder Zeilenbereich anzeigen |
+| `LIST /P` | Ganzes Programm seitenweise anzeigen |
 | `NEW`, `OLD` | Programm löschen bzw. nach `NEW` wiederherstellen, sofern sein Inhalt noch erhalten ist |
 | `DELETE a,b`, `RENUMBER [start[,schritt]]` | Zeilenbereich löschen bzw. Programm umnummerieren |
 | `LET A=5` oder `A=5` | Variable zuweisen; `%` für Integer, `$` für Strings |
 | `DIM A%(2)` | Array anlegen, hier `A%(0)` bis `A%(2)` |
 | `PRINT A;" Text"`, `INPUT "Name",N$` | Ausgabe bzw. Eingabe; `;` verbindet Ausgaben |
 | `CLS`, `PRINT TAB(x,y);"Text"` | Bildschirm löschen bzw. Text positionieren |
+| `PLOT x,y`, `PLOT 69,x,y` | Pixel setzen |
+| `PLOT 70,x,y`, `PLOT 71,x,y` | Pixel invertieren bzw. löschen |
+| `MOVE x,y`, `DRAW x,y`, `LINE x1,y1,x2,y2` | Startpunkt setzen, Linie zeichnen bzw. zwei Punkte verbinden |
+| `CLG` | Bildschirm löschen und Grafikposition zurücksetzen |
 | `POS`, `VPOS`, `SPC(n)` | Textspalte, Textzeile bzw. Leerzeichen bei `PRINT` |
 | `IF bedingung THEN ... ELSE ...` | bedingte Ausführung |
 | `GOTO zeile`, `GOSUB zeile`, `RETURN` | Sprung bzw. Unterprogramm |
@@ -91,8 +107,13 @@ Wahr ist `-1`, falsch ist `0`. Zu den eingebauten Funktionen gehören
 `ACS`, `ATN`, `RAD`, `DEG`, `EXP`, `LN`, `LOG`, `LEN`, `ASC`, `CHR$`,
 `LEFT$`, `RIGHT$`, `MID$`, `INSTR`, `STR$`, `STRING$`, `VAL` und `EVAL`.
 
-Die 8×8-Zeichenschrift bietet 30 Spalten (0–29) und 12 Zeilen (0–11).
+Die 4×6-Zeichenschrift wie in VGLDK BASIC bietet 60 Spalten (0–59)
+und 16 Zeilen (0–15).
 `TAB(x,y)` setzt, `POS` und `VPOS` lesen die Textposition.
+Die einfachen Grafikbefehle verwenden Pixelkoordinaten mit Ursprung oben
+links: x=0–239, y=0–99. Koordinaten außerhalb des Bildschirms und andere
+`PLOT`-Codes melden einen Fehler; `BY`, Clipping und die komplexen
+BBC-Grafikmodi sind noch nicht implementiert.
 
 ### Sprites
 
@@ -107,17 +128,27 @@ Statements:
 Sternkommandos akzeptieren Zahlen, auch negative Koordinaten und Hexzahlen
 mit `&`. Für BASIC-Ausdrücke und Variablen kann `OSCLI` einen String bilden:
 
+### Einfaches Sprite-Beispiel
+
+Dieses bereits geladene Programm zeichnet ein 8×8-Quadrat. Pfeiltasten
+gedrückt halten bewegt es kontinuierlich, auch diagonal; Loslassen hält es
+an, ESC beendet. Es bleibt innerhalb des Bildschirms. Geschwindigkeit und
+gleichzeitige Tastendrücke sind noch auf echter Hardware zu prüfen.
+
 ```basic
-10 OSCLI "DEFSP 0,0,&81"
-20 X=8
-30 OSCLI "DRASP 0,"+STR$(X)+",80"
-40 K=INKEY(0)
-50 IF K=136 THEN X=X-1
-60 OSCLI "MOVSP 0,"+STR$(X)+",80"
-70 GOTO 40
+10 FOR I=0 TO 7:OSCLI "DEFSP 0,"+STR$(I)+",255":NEXT
+20 X=40:Y=40:CLS
+30 OSCLI "DRASP 0,"+STR$(X)+","+STR$(Y)
+40 A=X:B=Y
+50 IF INKEY(-136) AND X>0 THEN X=X-1
+60 IF INKEY(-137) AND X<232 THEN X=X+1
+70 IF INKEY(-138) AND Y<92 THEN Y=Y+1
+80 IF INKEY(-139) AND Y>0 THEN Y=Y-1
+90 IF X<>A OR Y<>B THEN OSCLI "MOVSP 0,"+STR$(X)+","+STR$(Y)
+100 GOTO 40
 ```
 
-Diese Darstellung enthält nur die erste Zeile des Sprites. Beim Verschieben
+Beim Verschieben
 werden gesetzte Spritepixel an der alten Position gelöscht; überdeckte
 Hintergrundpixel werden nicht wiederhergestellt. Die Routine schneidet
 Sprites an den Bildschirmrändern ab.
@@ -127,18 +158,50 @@ Sprites an den Bildschirmrändern ab.
 `INKEY(0)` fragt die nächste Taste ohne Warten ab und liefert `-1`, wenn
 keine ansteht; `INKEY$(0)` liefert dann einen leeren String. Pfeil links,
 rechts, unten und oben liefern 136, 137, 138 beziehungsweise 139. `GET`
-und `GET$` warten auf eine Taste. Die Abfrage liefert Tastendrücke, keinen
-kontinuierlichen Zustand einer gehaltenen Taste.
+und `GET$` warten auf eine Taste. Diese Abfragen liefern Tastendrücke,
+keinen kontinuierlichen Zustand.
+
+Für Spiele liefert `INKEY(-136)`, `INKEY(-137)`, `INKEY(-138)` bzw.
+`INKEY(-139)` den aktuellen Zustand von Links, Rechts, Unten bzw. Oben:
+1 solange gedrückt, sonst 0. Die Zustandsabfragen funktionieren unabhängig
+voneinander und verbrauchen keine normalen Zeicheneingaben; andere negative
+Werte sind nicht implementiert. Die Bewegungsgeschwindigkeit hängt momentan
+von der Laufzeit des BASIC-Programms ab.
 
 Andere `INKEY`-Wartezeiten sind noch nicht implementiert und melden einen
 Fehler, statt falsche Zeitwerte vorzutäuschen. ESC bricht ein laufendes
-Programm oder die Zeileneingabe ab. Der Editor unterstützt Eingabe,
-Rücktaste und Enter, aber noch keine Cursorbewegung oder Zeilenrückruf;
-lange umbrochene Zeilen lassen sich nur eingeschränkt mit Rücktaste
-bearbeiten. Schlüsselwörter werden außerhalb von Anführungszeichen in
+Programm oder die Zeileneingabe ab. Im Editor markieren ein invertiertes
+Zeichenfeld den Cursor; Links/Rechts bewegen ihn, Eingabe fügt ein,
+Rücktaste löscht links und Shift+Einfg löscht am Cursor. Beim Halten der
+jeweiligen Löschtaste wird nach einer kurzen Verzögerung weiter gelöscht;
+Tempo und Entprellung sind noch nicht am echten Gerät kalibriert. Lange Zeilen
+werden seitlich verschoben; ein Zeilenrückruf ist noch nicht vorhanden.
+Die experimentelle Entprellung prüft beim Loslassen einer Taste mehrfach
+nach; ihre Zeit muss gegebenenfalls am Gerät abgestimmt werden.
+Schlüsselwörter werden außerhalb von Anführungszeichen in
 Großbuchstaben umgewandelt; Zeichen innerhalb von Strings bleiben erhalten.
 Sonderzeichen richten sich nach dem GL6000SL-Tastaturtreiber, beispielsweise
 Shift+2 für `"`, Shift+0 für `=`, Shift+6 für `&` und Alt+F für `*`.
+Shift+3 erzeugt `#`; die Taste rechts neben `0` erzeugt `ß`, mit Shift `?`
+und mit Symbol `\`.
+Die Feststelltaste schaltet die Großschreibung von Buchstaben und Umlauten
+ein und aus; zusammen mit Shift werden sie wieder klein geschrieben.
+Ziffern und Sonderzeichen bleiben unverändert. Beim Einschalten ist die
+Feststellung aus; die Anzeigeleuchte wird nicht angesteuert. Außerhalb
+von Strings wandelt der Editor Buchstaben weiterhin unabhängig davon für
+den Interpreter in Großbuchstaben um.
+Die als ä, ö und ü beschrifteten Tasten liefern die Umlaute; mit Shift
+Ä, Ö und Ü. Diese Zeichen können unter anderem in Strings, `REM`- und
+`DATA`-Zeilen verwendet und mit `LIST` angezeigt werden. Die Schrift und
+Zeichenkodierung sind CP437. Der Alt-/Symbol-Tastenplan enthält auch
+unbestätigte bzw. nicht unterstützte Spezialfunktionen; nicht alle
+Beschriftungen sind schon implementiert oder auf Hardware verifiziert.
+
+Für lange Programme `LIST /P` eingeben: Es werden bis zu 15 Bildschirmzeilen
+angezeigt, anschließend setzt eine Taste fort; ESC bricht die Auflistung ab.
+Auch lange, umbrochene Programmzeilen werden berücksichtigt. Normales
+`LIST` bleibt unverändert; Bereiche wie `LIST 10,100` gibt es bisher nur ohne
+`/P`.
 
 ### Nicht verfügbar
 
@@ -147,8 +210,8 @@ Shift+2 für `"`, Shift+0 für `=`, Shift+6 für `&` und Alt+F für `*`.
 Programme beim Ausschalten oder Absturz verloren. Die ESP-Speicherung ist
 bewusst auf später verschoben.
 
-`MODE`, `PLOT`, `MOVE`, `DRAW`, `LINE`, `CIRCLE`, `ELLIPSE`, `RECTANGLE`,
-`FILL`, `GCOL`, `CLG`, `ORIGIN`, `POINT`, `SOUND`, `ENVELOPE`, `WAIT`,
+`MODE`, `CIRCLE`, `ELLIPSE`, `RECTANGLE`,
+`FILL`, `GCOL`, `ORIGIN`, `POINT`, `SOUND`, `ENVELOPE`, `WAIT`,
 `TIME`, `COLOUR`, `TINT`, `MOUSE`, `SYS` und `QUIT` sind nicht implementiert.
 `VDU`-Steuersequenzen des Originals werden nicht vollständig interpretiert.
 Die Genio-Aktivitätstasten und dessen HELP-Anleitung sind nicht eingebunden.
@@ -162,7 +225,8 @@ Trampoline an das 6000SL-Bankregister `0x52`. Sie schalten mit den Werten
 Sie sind in den Interpreter eingebunden; die RAM-Adresse `0xDA80` ist vorläufig.
 Die Trampoline setzen voraus, dass das Cartridge-Fenster bereits richtig
 eingeblendet ist und Interrupts deaktiviert bleiben; sie ändern `0x55` nicht.
-Die reale Cartridge-Verdrahtung und das Banking müssen noch geprüft werden.
+Der Nutzer bestätigte den Start der vorherigen Version mit seiner konkreten
+OneROM-Cartridge; das ersetzt keinen vollständigen Banking- oder Hardwaretest.
 
 ## Bauen und testen
 
@@ -181,6 +245,17 @@ Für die CPU-Modelltests wird zusätzlich `z80==1.2.0` benötigt:
 make -C ebasic6000 check-bank check-port
 ```
 
+Jeder Aufruf von `make -C ebasic6000 image` erzeugt eine zusätzliche
+BIN mit UTC-Zeitstempel im Namen, z. B.
+`out/ebasic6000-onerom-32k-20261203-234052-123456Z.bin` (Datum, Uhrzeit,
+Mikrosekunden). Der vollständige Pfad wird am Buildende ausgegeben. Der Build
+behält nur die drei neuesten zeitgestempelten BINs und löscht ältere. Diese
+BINs können mit Git versioniert werden; beim Commit auch gelöschte ältere
+Versionen erfassen. Eine Kopie ohne Zeitstempel bleibt für bestehende Tests
+erhalten.
+Der Zeitstempel bis auf die Sekunde ist außerdem in der BIN enthalten und
+wird beim Start als `BUILD JJJJ-MM-TT HH:MM:SS UTC` angezeigt.
+
 Der Build erzeugt das **32.768 Bytes** große Rohimage
 `out/ebasic6000-onerom-32k.bin`: Seite 1 bei Offset `0000`, Seite 2 bei
 `4000`, unbelegte Bytes `FF`. Es ist ein ROM-Inhalt, keine OneROM-Firmware
@@ -188,7 +263,7 @@ und keine UF2-Datei. Das Image mit dem vorhandenen OneROM-Werkzeug als
 32-KiB-ROM-Inhalt laden; vorher den bisher funktionierenden ROM-Inhalt und
 die OneROM-Einstellungen sichern. Das Image setzt voraus, dass die
 vorhandene Cartridge die benötigte höhere Adressleitung tatsächlich bis zum
-OneROM führt. Das ist für den konkreten Umbau noch nicht bestätigt.
+OneROM führt. Die vorherige Version startete auf dem Aufbau des Nutzers.
 
 Für einen ersten Versuch 6000SL ausschalten, bevor die Cartridge eingesetzt
 oder entfernt wird; keinen Cartridge-Wechsel im eingeschalteten Zustand.
@@ -203,10 +278,47 @@ Das Modell simuliert Bankumschaltung und Tastaturmatrix; es validiert weder
 die tatsächliche Cartridge-Verdrahtung noch elektrische Eigenschaften,
 die Einblendung der beiden ROM-Seiten oder das Timing.
 
+### Bankwechsel am Gerät prüfen
+
+Nach dem Laden der BIN den angezeigten Buildzeitstempel prüfen. `LIST` muss
+das Beispiel vollständig anzeigen; `RUN` muss das Quadrat zeichnen und die
+Pfeiltasten müssen es bewegen. ESC soll zurück zum Prompt führen. Mehrfach
+`LIST` und `RUN` ausführen und zwischendurch z. B. `PRINT 2+3` eingeben:
+Diese Abläufe wechseln wiederholt zwischen Interpreter und Plattformseite.
+Ein Hänger, falsche Anzeige oder andere Fehler bitte mit Zeitstempel und
+genauem Schritt melden. Ein bestandener Test zeigt, dass diese Bankwechsel
+auf dem konkreten Aufbau funktionieren, beweist aber nicht alle möglichen
+Banking- und Timingfälle. Der Nutzer berichtete, dass wiederholte Wechsel
+zwischen `LIST`, `RUN` und `PRINT "HELLO WORLD"` auf seinem Aufbau klappten;
+das ist ein praktischer Teiltest, kein vollständiger Nachweis.
+
+Weitere kurze Tests ohne Löschen des geladenen Beispiels:
+
+1. In einem `PRINT`-String die Feststelltaste zweimal betätigen; jeweils
+   Buchstaben und Umlaute eintippen. Beim Halten der Feststelltaste darf
+   kein `C` erscheinen oder wiederholt umgeschaltet werden. Shift bei
+   aktivierter Feststellung muss Buchstaben klein schreiben.
+2. `#`, `ß`, `?` und `\` über Shift+3, ß, Shift+ß und Symbol+ß testen.
+   Mehrere Buchstaben tippen, mit den Pfeiltasten im Editor bewegen und
+   Rücktaste beziehungsweise Shift+Einfg gedrückt halten. Auf Doppelzeichen
+   und unangenehme Wiederholgeschwindigkeit achten.
+3. Das eingebaute Beispiel mit `RUN` starten; alle Richtungen halten und
+   loslassen, bei Bedarf diagonal bewegen und mit ESC beenden. Mit einem
+   Programm von mehr als 15 Bildschirmzeilen `LIST /P` testen: Eine Taste
+   zeigt die nächste Seite, ESC bricht ab.
+4. `FOR I=1 TO 50:PRINT I;:NEXT` direkt eingeben. Die Ausgabe muss bis `50`
+   laufen; anschließend `LIST` prüfen. Danach `CLG` und
+   `LINE 0,0,239,99` eingeben: Eine Diagonale soll sichtbar sein.
+   `PLOT 240,0` muss `Bad graphics parameter` melden.
+
+Vor einem OFF-Test beachten: Nicht gespeicherte eigene Programme gehen
+verloren; das eingebaute Beispiel wird beim nächsten Start neu geladen.
+Bei Fehlern bitte Buildzeit, Eingaben und beobachtetes Verhalten notieren.
+
 ## Noch umzusetzen und zu prüfen
 
-- 6000SL-Start, Speicherlayout und tatsächliche Cartridge-Bankumschaltung
-  auf geeigneter Hardware oder in MAME prüfen.
+- 6000SL-Start der vorherigen Version bestätigt; die neue Version und weitere
+  Bankwechsel auf Hardware prüfen.
 - Display, Editor, Tastatur und OFF-Taste auf dem 6000SL prüfen; Sound und
   weitere Systemdienste implementieren, falls gewünscht.
 - Software-Sprites und nichtblockierende Spieleingabe auf echter Hardware

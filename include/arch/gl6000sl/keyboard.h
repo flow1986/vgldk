@@ -125,6 +125,7 @@ __endasm;
 #define KEY_UE (char)0x81	// small u-umlaut
 #define KEY_AE (char)0x84	// small a-umlaut
 #define KEY_OE (char)0x94	// small o-umlaut
+#define KEY_SS (char)0xe1	// sharp s
 #define KEY_UE_UPPER (char)0x9a
 #define KEY_AE_UPPER (char)0x8e
 #define KEY_OE_UPPER (char)0x99
@@ -139,7 +140,7 @@ typedef byte scancode_t;
 const keycode_t KEY_CODES[8*8*2] = {
 	KEY_MOUSE_LMB,  '1', '9', 'e', KEY_UE, 'g', KEY_LEFT_SHIFT, ',',
 	KEY_MOUSE_RMB,  '2', '0', 'r', '+', 'h', 'z', '.',
-	KEY_TOUCH_UP ,  '3', '\'', 't', KEY_INSERT, 'j', 'x', '-',
+	KEY_TOUCH_UP ,  '3', KEY_SS, 't', KEY_INSERT, 'j', 'x', '-',
 	KEY_TOUCH_LMB,  '4', ')', 'y', KEY_CAPS, 'k', 'c', KEY_UP,
 	KEY_TOUCH_RMB,  '5', KEY_BACKSPACE, 'u', 'a', 'l', 'v', KEY_RIGHT_SHIFT,
 	KEY_TOUCH_DOWN, '6', KEY_ESCAPE, 'i', 's', KEY_OE, 'b', KEY_HELP,
@@ -164,11 +165,11 @@ typedef struct {
 } keycode_shift_t;
 
 // German
-#define KEY_MAP_SHIFT_SIZE 20
+#define KEY_MAP_SHIFT_SIZE 21
 const keycode_shift_t KEY_MAP_SHIFT[KEY_MAP_SHIFT_SIZE] = {
 	{'1',	'!'},
 	{'2',	'"'},
-	{'3',	'�'},
+	{'3',	'#'},
 	{'4',	'$'},
 	{'5',	'%'},
 	{'6',	'&'},
@@ -182,6 +183,7 @@ const keycode_shift_t KEY_MAP_SHIFT[KEY_MAP_SHIFT_SIZE] = {
 	{KEY_UE,	KEY_UE_UPPER},
 	{KEY_AE,	KEY_AE_UPPER},
 	{KEY_OE,	KEY_OE_UPPER},
+	{KEY_SS,	'?'},
 	//{KEY_CURSOR_LEFT,	'<'},
 	//{KEY_CURSOR_RIGHT,	'>'},
 	{KEY_ENTER,	'\n'},
@@ -270,6 +272,7 @@ extern char keyboard_buffer[KEYBOARD_BUFFER_MAX];
 */
 
 byte keyboard_modifiers;
+byte keyboard_caps;
 byte keyboard_num_pressed;
 scancode_t keyboard_pressed[KEYBOARD_PRESSED_MAX];
 byte keyboard_buffer_in;
@@ -294,6 +297,7 @@ void keyboard_init() {
 	keyboard_num_pressed = 0;
 	for (i = 0; i < KEYBOARD_PRESSED_MAX; i++) keyboard_pressed[i] = 0xff;
 	keyboard_modifiers = 0x00;
+	keyboard_caps = 0;
 }
 
 
@@ -328,6 +332,7 @@ void keyboard_update() {
 	int i;
 	//signed char i;
 	byte j;
+	byte shift;
 	
 	scancode_t scancode;
 	keycode_t keycode;
@@ -382,6 +387,9 @@ void keyboard_update() {
 		// See if key is still included in new scan array (i.e. still pressed)
 		if (keyboard_find(&keyboard_pressed_new[0], scancode, keyboard_num_pressed_new) != 0)
 			continue;
+		#ifdef KEYBOARD_CONFIRM_RELEASE
+		if (!KEYBOARD_CONFIRM_RELEASE(scancode)) continue;
+		#endif
 		
 		// Key was released
 		keycode = KEY_CODES[scancode];
@@ -407,10 +415,22 @@ void keyboard_update() {
 	if (keyboard_num_pressed_new == 0) {
 		// No key is currently held down - reset!
 		
-		keyboard_modifiers = 0;	// Make sure no modifier gets stuck
+		if (!keyboard_num_pressed) keyboard_modifiers = 0;	// Make sure no modifier gets stuck
 		return;	// Nothing more to do
 	}
 	
+	// Apply modifiers before translating keys from the same matrix scan.
+	for (i = 0; i < keyboard_num_pressed_new; i++) {
+		keycode = KEY_CODES[keyboard_pressed_new[i]];
+		if (keycode == KEY_LEFT_SHIFT || keycode == KEY_RIGHT_SHIFT)
+			keyboard_modifiers |= KEYBOARD_MODIFIER_SHIFT;
+		else if (keycode == KEY_ALT) keyboard_modifiers |= KEYBOARD_MODIFIER_ALT;
+		else if (keycode == KEY_SYMBOL) keyboard_modifiers |= KEYBOARD_MODIFIER_SYMBOL;
+		else if (keycode == KEY_CAPS &&
+		         !keyboard_find(keyboard_pressed, keyboard_pressed_new[i], keyboard_num_pressed))
+			keyboard_caps ^= 1;
+	}
+
 	// Check for key presses (i.e. scancodes in keyboard_pressed_new[] that are not in keyboard_pressed[])
 	for (i = 0; i < keyboard_num_pressed_new; i++) {
 		scancode = keyboard_pressed_new[i];
@@ -438,6 +458,7 @@ void keyboard_update() {
 		else if (keycode == KEY_RIGHT_SHIFT) keyboard_modifiers |= KEYBOARD_MODIFIER_SHIFT;
 		else if (keycode == KEY_ALT        ) keyboard_modifiers |= KEYBOARD_MODIFIER_ALT;
 		else if (keycode == KEY_SYMBOL     ) keyboard_modifiers |= KEYBOARD_MODIFIER_SYMBOL;
+		else if (keycode == KEY_CAPS       ) { }
 		else {
 			
 			// Normal (non-modifier) key
@@ -445,13 +466,18 @@ void keyboard_update() {
 			// Convert keycode to charcode
 			//charcode = keycode;
 			
+			shift = (keyboard_modifiers & KEYBOARD_MODIFIER_SHIFT) != 0;
+			if (keyboard_caps && ((keycode >= 'a' && keycode <= 'z') ||
+			    keycode == (byte)KEY_UE || keycode == (byte)KEY_AE || keycode == (byte)KEY_OE))
+				shift = !shift;
+
 			// Apply modifiers
 			if ((keyboard_modifiers & KEYBOARD_MODIFIER_SYMBOL) > 0) {
 				// Symbol
 				#ifdef KEYBOARD_DEBUG
 				putchar('$');
 				#endif
-				charcode = keycode - 'a' + 0x01;
+				charcode = keycode == (byte)KEY_SS ? '\\' : keycode - 'a' + 0x01;
 			} else
 			if ((keyboard_modifiers & KEYBOARD_MODIFIER_ALT) > 0) {
 				// Alt: red-printed calculator/math symbols (see KEY_MAP_ALT - unverified guess)
@@ -467,7 +493,7 @@ void keyboard_update() {
 					}
 				}
 			} else
-			if ((keyboard_modifiers & KEYBOARD_MODIFIER_SHIFT) > 0) {
+			if (shift) {
 				// Shift
 				#ifdef KEYBOARD_DEBUG
 				putchar('S');

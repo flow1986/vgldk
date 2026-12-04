@@ -322,7 +322,7 @@ void lcd_draw_glypth_at(byte x, byte y, byte code) {
 	byte iy;
 	
 	byte d;
-	unsigned char over;
+	int over;
 	byte shift_next;
 	
 	if (x >= LCD_W) return;
@@ -341,7 +341,7 @@ void lcd_draw_glypth_at(byte x, byte y, byte code) {
 	p = (byte *)lcd_addr + (y * LCD_SCANLINE_SIZE) + (x >> 3);	// Framebuffer pointer
 	f = (byte *)&font_bitmap[code][0];	// Font pointer
 	
-	over = screen_bx + font_char_width - 8;
+	over = (int)screen_bx + font_char_width - 8;
 	shift_next = font_char_width - over;
 	byte clear_mask_next = ~(0xff << shift_next);	// Inverse bit x offset on screen
 	for(iy = 0; iy < font_char_height; iy++) {

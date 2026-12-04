@@ -14,7 +14,7 @@
 	.globl SOUND, ENVEL, WAIT, MODE, CLG, GCOL, MOVE, DRAW, PLOT, FILL, LINE, CIRCLE, ELLIPS
 	.globl RECTAN, ORIGIN, POINT, CSRON, CSROFF, MODEFN, WIDFN, ADVAL
 	.globl COLOUR, TINT, TINTFN, MOUSE, SYS, PUTIMS, GETIMS
-	.globl not_implemented, bad_command, bad_parameter
+	.globl not_implemented, bad_command, bad_parameter, bad_graphics
 
 BANK_RAM = 0xDA80
 BASIC_HIMEM = 0xD000
@@ -51,6 +51,12 @@ name:	push	hl
 	FAR GETCSR, 8
 	FAR ASSEM, 9
 	FAR OSCLI, 10
+	FAR MOVE, 11
+	FAR DRAW, 12
+	FAR PLOT, 13
+	FAR LINE, 14
+	FAR CLG, 15
+	FAR p2prompt, 16
 
 OSINIT:
 	ld	de, #BASIC_HIMEM
@@ -60,8 +66,13 @@ OSINIT:
 
 PROMPT:
 	push	af
+	call	p2prompt
+	ld	a, (0xD801)
+	or	a
+	jr	nz, 1$
 	ld	a, #'>'
 	call	OSWRCH
+1$:
 	pop	af
 	ret
 
@@ -111,18 +122,18 @@ bad_parameter:
 	call	EXTERR
 	.ascii	"Bad sprite parameter"
 	.db	0
+bad_graphics:
+	ld	a, #16
+	call	EXTERR
+	.ascii	"Bad graphics parameter"
+	.db	0
 
 SOUND:
 ENVEL:
 WAIT:
 MODE:
-CLG:
 GCOL:
-MOVE:
-DRAW:
-PLOT:
 FILL:
-LINE:
 CIRCLE:
 ELLIPS:
 RECTAN:
