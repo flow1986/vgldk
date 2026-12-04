@@ -1850,3 +1850,42 @@ verteilt. Davon lagen zunächst 446 Bytes im bestehenden `_P2`-C-Codebereich;
 für andere Lücken kann eine Anpassung des Speicherlayouts nötig sein. ROM
 für Interpreter und Funktionen ist vom RAM für BASIC-Programme, Variablen
 und Stack zu unterscheiden.
+
+## 2026-12-04: Genio-ROM-Dumper und 6000SL-Kompatibilität
+
+Der Nutzer bestätigte: Sein OneROM sitzt in einem 1:1 anstelle des
+ursprünglichen Cartridge-Chips angeschlossenen ZIF-Sockel. Der erfolgreiche
+27C512-Test zeigt, dass dieser konkrete OneROM-Aufbau vier markierte
+16-KiB-Seiten lesen kann. Daraus folgt weder die genaue Bezeichnung des
+ursprünglichen Chips noch vollständige elektrische Kompatibilität mit
+einem echten 27C256: Pin 1 hat bei diesem VPP, beim 27C512 A15.
+
+Der Nutzer wünscht einen 6000SL-ROM-Dumper mit einer wiederverwendbaren
+Genio-Kompatibilitätsschicht. Der
+[Genio-Dumper](https://github.com/kresp0/vtech-genio2000-rom-dumper)
+verwendet andere LCD-, Tastatur-, UART- und Banking-Ports und kann nicht
+einfach als BIN übernommen werden. Seine externe Cartridge-Prozedur
+wechselt Module bei laufendem Gerät; der Autor warnt selbst vor nicht
+ausgeschlossener Beschädigung und SRAM-Datenverlust. Dieses Vorgehen
+übernehmen wir nicht als sichere Standardprozedur.
+
+Als **unvollständigen ersten Schritt**, nicht als vollständige Portierung,
+enthält [rom_dumper_gl6000](../rom_dumper_gl6000/README.md) eine eigene
+Basistest-Cartridge und einen PC-Empfänger: nur das beim Start sichtbare
+CPU-Fenster `0000–3FFF`, ohne Bankregister-Schreibzugriff oder
+Cartridge-Wechsel. 128-Byte-Blöcke werden zweimal gelesen und per CRC-16
+geprüft; der PC speichert erst bei vollständigem, geprüftem Empfang.
+Zwei unabhängige Durchläufe vergleichen. Der 4×20-Textadapter und die
+OFF-Abfrage sind bewusst nur ein Anfang, kein HD44780- oder vollständiger
+Genio-Keyboard-Emulator. Die bestehende serielle 6000SL-Ausgabe wird
+verwendet; UART-Timing, elektrische Pegel und die Zuordnung des
+Startfensters sind **auf der Hardware noch nicht bestätigt**. Z80-Modell-
+und Empfängertests ersetzen diese Prüfungen nicht.
+
+Fortsetzung: Pegel und Pinbelegung des vorhandenen USB-UART-Adapters
+prüfen, den Basistest auf dem Gerät ausführen und zwei lokale Dumps
+vergleichen. Erst nach dokumentierter Prüfung weiterer Bankregister und
+ihres Rücksetzens einen vollständigen internen Dump entwickeln; die
+externe ROM-/SRAM-Sicherung benötigt zusätzlich ein geprüftes Konzept
+ohne ungesicherten Hot-Swap. Dumps bleiben lokal und werden nicht
+veröffentlicht.
