@@ -1,5 +1,38 @@
 edited with GitHub Copilot.
 
+## Latest GL6000SL work
+
+* **[eBASIC6000](ebasic6000/README.md):** a separate BBC BASIC-based
+  cartridge port with a German keyboard editor, `LIST /P`, graphics and
+  sprites. The user confirmed the README hardware tests, OFF and the
+  optimized built-in shooter on a real GL6000SL. The shooter is somewhat
+  slower while a key is held.
+* **OneROM and banking:** the user's OneROM sits in a ZIF socket wired
+  1:1 in place of the original cartridge chip. The
+  [27C512 test](examples/27c512_test_cart/README.md) detected four distinct
+  16-KiB banks on this setup by their markers; it does not test every byte
+  or timing. eBASIC currently uses only two banks. Eight banks / 128 KiB
+  remain unverified and require checking the OneROM type, pinout and wiring.
+* **[ROM dumper baseline](rom_dumper_gl6000/README.md):** experimental
+  cartridge and PC receiver for the initial 16-KiB CPU window only, without
+  bank switching or cartridge hot-swapping. Seven model and receiver tests
+  pass, but UART timing, electrical levels and the dump have **not** been
+  tested on the real device. Full internal ROM, external cartridges and
+  SRAM are not yet supported. The small 4×20 text adapter is not a complete
+  Genio compatibility layer.
+* **Next steps:** check USB-serial pinout and voltage compatibility, then
+  test the baseline and compare two local captures. Investigate internal
+  banking before expanding the dumper; do not hot-swap cartridges or
+  blindly change unknown bank registers. Save current OneROM settings and
+  content before testing. Keep captured ROMs private and out of Git.
+* **Future expansion:** sound, persistent ESP/Wi-Fi storage and a combined
+  ROM/RAM/Wi-Fi cartridge remain ideas, not hardware-verified features.
+  Build outputs for the newer cartridges include timestamps; the latest
+  image is committed and up to three timestamped builds are retained.
+
+Detailed decisions, tests and open questions are in the
+[GL6000SL session notes](info/2026-11-30_gl6000sl_basic_cartridge_portierung.md).
+
 ## Changes in this fork
 
 Compared with [hotkeymuc/vgldk](https://github.com/hotkeymuc/vgldk):
