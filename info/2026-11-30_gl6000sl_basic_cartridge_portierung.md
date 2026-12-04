@@ -780,15 +780,54 @@ separaten SRAM-Baustein mit sauberer Selektion planen. Host-Beschreibbarkeit
 einer konkreten späteren OneROM-Version separat nachweisen; ohne
 Schreibsignal am Steckplatz hilft auch diese nicht.
 
-Ein möglicher weiterer Forschungsweg ist das
-[ROM Bus Control Protocol, RBCP](https://github.com/piersfinlayson/rom-bus-control-protocol):
-Das OneROM-Projekt beschreibt bidirektionale Kommunikation über ROM-Buszugriffe
-und einen Host-Control-Plugin. Referenz-Hostcode gibt es für 6502 und 68000,
-nicht als fertige GL6000SL-/Z80-Lösung. Ob das mit der tatsächlichen
-6000er-Kartendekodierung und dem Timing funktioniert und ob sich darüber
-ein ESP anbinden lässt, ist offen. RBCP ist **nicht** gleichbedeutend mit
-direkt beschreibbarem SRAM; als Alternative zu zusätzlichen Registern ist
-es interessant, aber nicht als bewiesen vorauszusetzen.
+**62256 und mögliche Multicart-Architektur:** Der Super-Speicher enthält
+einen `KM62256BLG-10`, also 32 KiB SRAM. OneROM führt den passenden
+62256-Typ mit 28 Pins und `/WE` an Pin 27 in seiner
+[Chipdefinition](https://github.com/piersfinlayson/one-rom/blob/main/rust/config/json/chip-types.json);
+laut [Changelog](https://github.com/piersfinlayson/one-rom/blob/main/CHANGELOG.md)
+wird er im aktuellen Stand aber noch nicht als RAM bedient. Eine Definition
+ist kein funktionierender Ersatz; auch Timing, Versorgung und
+Batteriepufferung des konkreten Aufbaus wären zu prüfen.
+
+Als Alternative könnte ein RP2350 ROM und WLAN-Dienste bereitstellen und
+ein echter SRAM den beschreibbaren Speicher übernehmen. Der 6000SL bleibt
+dabei Bus-Master; eine geeignete Auswahllogik müsste ROM, SRAM und
+gegebenenfalls WLAN-Register eindeutig auswählen und Buskonflikte
+verhindern. Der SRAM könnte seine Zugriffe direkt erhalten, ohne dass
+der RP2350 jedes Byte weiterleitet. Adressbereiche, Banksteuerung, Pegel,
+Timing und Stromversorgung sind für den 6000SL noch nicht nachgewiesen.
+Ein batteriegepufferter SRAM könnte Daten erhalten; RP2350-Arbeits-RAM
+ist dagegen flüchtig. Eine Hintergrundsicherung in Flash wäre eine
+denkbare Alternative, muss aber Timing und begrenzte Schreibzyklen
+berücksichtigen und kann beim Ausschalten ungesicherte Änderungen verlieren.
+
+### RBCP: Kommunikation über ROM-Lesezugriffe
+
+Das [ROM Bus Control Protocol, RBCP](https://github.com/piersfinlayson/rom-bus-control-protocol/blob/main/spec/rbcp.md)
+überträgt Befehle vom Host als bestimmte Folgen von ROM-**Leseadressen**.
+Das Gerät erkennt diese Adressen und stellt Antworten im ROM-Datenbereich
+für weitere Lesezugriffe bereit. Dazu ist keine separate Schreibleitung
+nötig. OneROM implementiert es mit dem
+[Host-Control-Plugin](https://github.com/piersfinlayson/one-rom/blob/main/plugins/user/host-control/README.md).
+Referenz-Hostcode existiert unter anderem für 6502 und 68000, aber eine
+fertige GL6000SL-/Z80-Lösung ist hier nicht bekannt.
+
+Ein möglicher erster Test wäre ein eigenes 6000SL-Cartridgeprogramm, das
+eine RBCP-Sitzung startet, die Gerätekennung abfragt und anzeigt. Zuvor
+müssen konkrete OneROM-Hardware, Firmware- und Plugin-Kompatibilität,
+Adressabbildung, Bankauswahl und Timing geprüft werden; der Test am realen
+6000SL steht aus. Die derzeit funktionierende ROM-Konfiguration sollte
+vor einer Firmwareänderung gesichert werden.
+
+Das Plugin dokumentiert außerdem Datenübertragung über Pipes und OneROM-USB:
+Host-Ausgaben laufen über den Logkanal und können sich mit OneROM-Logs
+vermischen; die USB- und Plugin-Konfiguration muss passen. Das könnte
+später ein alternativer PC-Übertragungsweg für den Dumper sein, ist aber
+noch nicht portiert oder getestet. Ein WLAN-Dienst wäre eine mögliche eigene
+Erweiterung, weder RBCP noch das Plugin liefern automatisch WLAN.
+RBCP ersetzt auch keinen transparent beschreibbaren Super-Speicher: Es
+erfordert speziell dafür geschriebene Hostsoftware und ist kein Nachweis,
+dass vorhandene RAM-Software unverändert funktioniert.
 
 Für einen Prototyp ist ein zum tatsächlich verwendeten ROM-Chip passender
 OneROM-Typ und eine passende Konfiguration für Adressleitungen, Chip-Select,
