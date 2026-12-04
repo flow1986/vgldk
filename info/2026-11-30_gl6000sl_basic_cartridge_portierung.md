@@ -1817,6 +1817,33 @@ Seiten erweitern. Keine unbekannten Bankregisterwerte blind ausprobieren;
 funktionierenden ROM-Inhalt und OneROM-Einstellungen vorher sichern und die
 Cartridge nur bei ausgeschaltetem Gerät wechseln.
 
+Für den vom Nutzer verfügbaren OneROM-Typ 27C512 wurde inzwischen die
+eigenständige [64-KiB-Testcartridge](../examples/27c512_test_cart/README.md)
+gebaut. Sie prüft nach dem Start zuerst die bereits verwendeten Bankwerte
+`20` und `21`; erst bei bestandener Basisprüfung und nach ENTER liest sie
+auch `22` und `23`. Ein kurzes RAM-Trampolin stellt nach jeder Stichprobe
+Bank `20` wieder her, ohne Port `55` zu verändern. Zwei verschiedene
+Markierungen je Bank erkennen auch die Spiegelung der oberen 32 KiB;
+die Rohdaten werden angezeigt. Der Z80-Modelltest deckt vier Seiten,
+Spiegelung, ungültige Markierungen, nicht vorhandene obere Seiten und OFF
+ab. Der Nutzer meldete am 4. Dezember auf seinem 6000SL mit OneROM und
+27C512-Einstellung **„4 BANKEN ERKANNT“**. Die vier Seiten sind damit
+anhand der Markierungen unterscheidbar; der Test beweist weder den
+vollständigen Inhalt noch das Timing aller 64 KiB. eBASIC selbst verwendet
+weiterhin nur zwei Banken und muss für die zusätzlichen Seiten angepasst
+werden.
+
+Für acht 16-KiB-Banken wären 128 KiB erforderlich. Die
+[OneROM-Kompatibilitätsliste](https://github.com/piersfinlayson/one-rom/blob/main/docs/COMPATIBILITY.md)
+führt für Fire-28-Varianten auch den 28-poligen Typ `231024` mit 128 KiB
+auf; ob die konkrete Revision und Software des Nutzers ihn anbieten, ist
+offen. Der Typ hat eine andere Pinbelegung als `27C512`: unter anderem ist
+Pin 22 bei `231024` eine Adressleitung, nicht die gleiche Funktion wie
+beim `27C512`. Daher nicht ungeprüft umstellen oder umverdrahten.
+Zusätzliche Adressleitung, Stromversorgung, Chip-Select und die vorhandene
+Cartridge-Verdrahtung müssten vor einem gesonderten 128-KiB-Test geprüft
+werden. Acht Banken sind auf diesem 6000SL-Aufbau noch nicht nachgewiesen.
+
 Beim Stand von Commit `5fd3d1e` waren im 32-KiB-Image laut Linker insgesamt
 4.280 Bytes frei: 1.049 in Bank 1 und 3.231 in Bank 2, auf mehrere Bereiche
 verteilt. Davon lagen zunächst 446 Bytes im bestehenden `_P2`-C-Codebereich;
