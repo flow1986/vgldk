@@ -199,6 +199,87 @@ Hardwarefehler. Ein Volltest überschreibt die getesteten Bänke und ist
 destruktiv. Der Snapshot ist keine Sicherung, aus der das Programm oder
 gespeicherte Daten wiederhergestellt werden können.
 
+## 5. Internes BASIC: Dump-Befund und nächster Versuch
+
+Am 6. Dezember 2026 wurden vier jeweils 32.768 Bytes große RAM-Dumps eines
+echten GL6000SL verglichen. Die Reihenfolge wurde aus ihren Zeitstempeln
+abgeleitet: (1) nach dem Schreiben von RAM-Markierungen, (2) nach Neustart,
+(3) nach Start ins normale Menü ohne Cartridge und anschließendem Dump
+mit Cartridge, (4) entsprechend (3), aber nach Eingabe und Speichern von
+`10 PRINT "hello"` im eingebauten BASIC.
+
+| Vergleich | Unterschiedliche Bytes gesamt | Bank 0 | Bank 1 | Bank 2 | Bank 3 |
+|---|---:|---:|---:|---:|---:|
+| 1 → 2 | 15 | 0 | 15 | 0 | 0 |
+| 2 → 3 | 3.294 | 3.246 | 48 | 0 | 0 |
+| 3 → 4 | 4.389 | 3.289 | 40 | 1.060 | 0 |
+
+Die Markierungen bei `DF00` in Bank 0, 2 und 3 überstanden den ersten
+Neustart; in Bank 1 war an dieser Stelle keine Markierung sichtbar.
+Nach dem normalen Menü war der Marker in Bank 0 verändert. Bank 3 war in
+allen vier Dumps bytegleich. Diese Beobachtungen allein belegen weder
+unabhängige physische Bänke noch eine bestimmte nutzbare RAM-Kapazität.
+
+In Dump 4, Bank 2, stehen ab `C809` die Bytes `0A 00 B2`, gefolgt von
+einem Leerzeichen und dem eingegebenen Text in Anführungszeichen. `0A 00`
+passt zu Zeilennummer 10 als 16-Bit-Little-Endian-Wert. In
+[kresp0s Genio-2000-Tokentabelle](https://github.com/kresp0/vtech-genio2000/blob/12516c27af713c46a26823e3719ee0313334cd29/docs/firmware/BASIC_TOKENS.md)
+steht `B2` für `PRINT`; das stützt die Interpretation als tokenisierte
+BASIC-Zeile. Die Tabelle betrifft jedoch den **Genio 2000**, nicht den
+6000SL; vollständige Token- oder Formatkompatibilität ist nicht bewiesen.
+Laut [Genio-BASIC-Analyse](https://github.com/kresp0/vtech-genio2000/blob/12516c27af713c46a26823e3719ee0313334cd29/docs/firmware/BASIC_INTERNALS.md)
+ist dort das genaue Zeilenformat noch offen.
+
+In Dump 4 steht außerdem bei Bank 2 `D5E8` lesbar `PRINT "hello"` und bei
+`D534` die Zeichenfolge `10`. Das könnte ein Editor-/Anzeigepuffer oder
+eine weitere Kopie sein. Der Bereich bei `C800` ist ein interessanter
+Kandidat für Programmdaten, aber **dauerhafter Speicherort und Bedeutung
+der Zeiger sind noch nicht nachgewiesen**. Der Snapshot bildet auch
+Cartridge- und Firmware-Arbeitsdaten ab. Die Dateien trugen die Endung
+`.crdownload`; ihre korrekte Länge allein belegt nicht rückwirkend eine
+erfolgreiche CRC-Prüfung.
+
+### Weiterer Test
+
+Vorher wichtige interne Dateien und BASIC-Programme sichern; bei jedem
+Cartridge-Start besteht ein Risiko für RAM-Inhalte. **Keine Marker
+schreiben, keinen Volltest und kein FORMAT ausführen.** Nur `R` zum
+Snapshot verwenden; Cartridge nur bei ausgeschaltetem 6000SL einsetzen
+oder entfernen und die Stromversorgung unverändert lassen.
+
+1. Ohne Cartridge ins eingebaute BASIC starten. Prüfen und notieren, ob
+   das bisherige Programm per `LIST` noch angezeigt wird. Keine Änderungen
+   vornehmen; ausschalten, Diagnose-Cartridge einsetzen und mit `R` einen
+   Dump aufnehmen. Auf der ESP-Startseite den erfolgreichen Empfang prüfen
+   und den Dump eindeutig als **Kontrolle A** notieren.
+2. Noch einmal denselben Ablauf ohne BASIC-Änderung durchführen und
+   **Kontrolle B** aufnehmen. A und B vergleichen: Diese Unterschiede zeigen
+   einen Teil des normalen Start- und Dump-Rauschens.
+3. Ohne Cartridge im eingebauten BASIC ein kleines Testprogramm mit einer
+   **anderen, eindeutigen Zeichenfolge** und einer zweiten Zeile anlegen
+   und unter einem neuen Namen speichern, ohne vorhandene Dateien zu
+   überschreiben. Gewählten Namen, exakten Inhalt und Speicherschritte
+   notieren. Ausschalten, Cartridge einsetzen und **Dump C** mit `R`
+   aufnehmen.
+4. C mit B vergleichen. In der Hex-/Textansicht Bank 2 bei `C800`
+   (Dateioffset dezimal `18432`) und `D5E8` (`21992`) untersuchen. Prüfen,
+   ob beide Zeilennummern, die neue Zeichenfolge und weitere passende
+   Token auftauchen. Daten abweichender Stellen nicht automatisch als
+   permanente Datei interpretieren.
+5. Ohne Cartridge erneut normal starten; im eingebauten BASIC das
+   Testprogramm über den verwendeten Speicherweg laden und mit `LIST`
+   kontrollieren. Ohne Änderungen ausschalten, Cartridge einsetzen und
+   **Dump D** aufnehmen. C und D vergleichen: Wiedererkennbare Daten
+   stützen den Befund, unterscheiden aber Arbeitskopie und dauerhafte
+   Ablage noch nicht sicher.
+6. Für die Textverarbeitung denselben Vorher/Nachher-Ablauf mit einem
+   neuen, eindeutig benannten Testdokument wiederholen. Keine bestehenden
+   Dateien ersetzen. Unterschiede und genaue Schritte notieren.
+
+Die Dumps können Firmware-Fragmente und private Inhalte enthalten. Sie
+werden deshalb nicht veröffentlicht oder mit Git eingecheckt; dokumentiert
+werden nur die benötigten Ergebnisse.
+
 ## Grenzen und Bauen
 
 Falls `PORT 53 NICHT 0..3` erscheint, bricht die Cartridge ab, ohne Port

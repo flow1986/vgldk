@@ -39,6 +39,10 @@ edited with GitHub Copilot.
   is not an atomic snapshot. External cartridge dumping is not implemented.
   Detailed usage, limits and SparkFun BOB-12009 wiring are in the example
   guide. Cartridge and ESP images are built with UTC timestamps.
+  A [RAM-dump comparison and follow-up procedure](examples/ram_test_gl6000sl/README.md#5-internes-basic-dump-befund-und-nächster-versuch)
+  documents a possible tokenized internal BASIC line in bank 2; the Genio
+  2000 token table supports `B2 = PRINT`, but full compatibility and the
+  permanent storage location remain unverified. Raw dumps are kept private.
 * **Next steps:** back up OneROM contents, ESP slots and WLAN settings before
   flashing or testing. Verify the internal bank map, the new 23040-baud timing,
   RAM snapshots and ESP comparison on real hardware. Do not hot-swap
