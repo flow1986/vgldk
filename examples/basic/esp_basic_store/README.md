@@ -117,6 +117,24 @@ The page **BASIC und Anschluss** includes the currently supported commands and
 the above wiring. `SAVE`/`LOAD` are separate volatile RAM backups, not Wemos
 storage.
 
+## Serial baud settings and link test
+
+The ESP web UI's **Seriell** page offers **9600, 14400 and 19200 baud** for
+the parallel-port UART. The selection is saved in LittleFS and applied
+immediately as well as after reboot. Select the same rate on the
+Multi-Test-Cartridge with `B`; its default after boot is 9600 baud.
+
+Press `T` in the cartridge menu to send a 128-byte known pattern and CRC at
+the selected rate. A successful receive appears on the ESP home page with
+the configured rate; no dump file is created. This checks the cartridge-to-ESP
+data path, framing and CRC when run on the connected hardware. A successful
+test at 9600 is the recommended first check; 14400 and 19200 remain
+experimental until measured on the physical GL6000SL and level shifter.
+
+**BASIC `CSAVE`/`CLOAD` remains fixed at 9600 baud.** Set the ESP back to
+9600 before using BASIC program storage; a faster ESP setting will not match
+the BASIC cartridge's existing transmitter.
+
 ## Protocol and limitations
 
 The GL sends `S` or `L` and a slot digit at 9600 baud; CSAVE then sends text

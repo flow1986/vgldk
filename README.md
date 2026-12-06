@@ -25,6 +25,8 @@ edited with GitHub Copilot.
   16-KiB ROM-window dump, an experimental 1-MiB internal ROM dump and
   32-KiB snapshots of four modeled RAM banks. The ESP8266 receives checked
   captures and its web UI downloads, deletes and byte-compares saved files.
+  Dump transfers offer selectable 9600, 14400 and 19200 baud plus a short
+  CRC-checked link test.
   Internal ROM banking follows MAME's port `0x50` model and is not confirmed
   on real hardware; the active RAM bank contains live program/stack data and
   is not an atomic snapshot. External cartridge dumping is not implemented.

@@ -48,6 +48,8 @@ Here it is again, in order:
 
 */
 
+/* Set before serial_put(): 25 is the established 9600-baud starting point. */
+byte softserial_delay;
 
 /*
 void serial_init() {
@@ -99,6 +101,8 @@ void serial_put(const byte *serial_put_buf, byte l) __naked {
 		
 		; Start with initial HIGH level (like in previous stop bit)
 		; so that the start bit makes a distinct transition
+		ld	a, (_softserial_delay)
+		ld	d, a
 		call _bbtx_set_HIGH
 		
 		
@@ -299,7 +303,7 @@ void serial_put(const byte *serial_put_buf, byte l) __naked {
 			;	l = (tpb - tc) / tpi
 			;	l = 24,911
 			;
-			ld	l, #25	; For 9600 baud: 25 (decimal)
+			ld	l, d
 			
 			_bbtx_delay_loop:
 				dec	l

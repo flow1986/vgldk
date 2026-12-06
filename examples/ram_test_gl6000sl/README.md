@@ -36,8 +36,23 @@ Nach der Startwarnung zeigt das Menü diese Aktionen:
 | D | Sichtbares ROM-Fenster `0000–3FFF` an den ESP übertragen | Nur lesen |
 | I | Interne ROM-Bänke 0–63 an den ESP übertragen | Bankregister `0x50` wird umgeschaltet; Modellannahme |
 | R | RAM-Snapshot der Bänke 0–3 an den ESP übertragen | Nur lesen; laufender Programm-RAM ist enthalten |
+| B | Dump-Baudrate weiterschalten: 9600 → 14400 → 19200 | Muss zur ESP-Einstellung passen |
+| T | Kurzen seriellen Übertragungstest senden | ESP zeigt Erfolg nur bei korrekten 128 Testbytes und CRC |
 | ESC | RAM-Markierungen neu lesen | Nur lesen |
 | OFF | Gerät ausschalten | — |
+
+Die Dump-Baudrate startet nach jedem Cartridge-Neustart bei 9600 Baud.
+Mit `B` zyklisch auf 14400 oder 19200 wechseln; die angezeigte Rate gilt
+für die nachfolgenden ROM-/RAM-Dumps und den Test. Im ESP-Webinterface
+unter **Seriell** dieselbe Rate einstellen. `T` sendet ein kurzes
+Prüfmuster; bei erfolgreichem Empfang meldet die ESP-Startseite
+„Serielltest erfolgreich“ samt Baudrate. Der Test erzeugt keine Dump-Datei.
+
+Die drei Timings sind im Z80-Modell auf die vorhandene 9600-Baud-Kalibrierung
+bezogen und gegengeprüft, aber noch nicht am echten Gerät vermessen.
+9600 ist der bekannte Ausgangswert; 14400 und insbesondere 19200 sind
+experimentell. Bei fehlgeschlagenem Test beide Seiten auf 9600 setzen und
+erst dann höhere Raten weiter untersuchen.
 
 `D` liest die zur Laufzeit sichtbaren Adressen `0000–3FFF` (16 KiB).
 `I` liest 64 Seiten zu je 16 KiB über Port `0x50`, insgesamt 1 MiB. Das

@@ -11,11 +11,31 @@ static byte sequence;
 static byte markers_written;
 byte full_mask, full_fail;
 static byte tx_byte;
+static byte dump_baud_index;
+
+static const word dump_bauds[] = {9600, 14400, 19200};
+static const byte dump_delays[] = {25, 11, 4};
 
 extern void full_test(void);
 static void text(const char *s);
 static byte pressed(byte row, byte mask);
 byte wait_key(void);
+
+static void select_dump_baud(void) {
+	dump_baud_index++;
+	if (dump_baud_index >= sizeof(dump_bauds) / sizeof(dump_bauds[0]))
+		dump_baud_index = 0;
+	softserial_delay = dump_delays[dump_baud_index];
+}
+
+static void show_dump_baud(void) {
+	word baud = dump_bauds[dump_baud_index];
+	lcd_putchar('0' + baud / 10000);
+	lcd_putchar('0' + (baud / 1000) % 10);
+	lcd_putchar('0' + (baud / 100) % 10);
+	lcd_putchar('0' + (baud / 10) % 10);
+	lcd_putchar('0' + baud % 10);
+}
 
 static void send_byte(void) __naked {
 	__asm
@@ -200,6 +220,26 @@ static void send_banked_block(byte bank, word offset, byte ram) {
 	tx('\n');
 }
 
+static void test_dump_transfer(void) {
+	byte i;
+	word crc = 0xffff;
+
+	tx('G'); tx('L'); tx('6'); tx('T'); tx('S'); tx('T'); tx('1'); tx('\n');
+	for (i = 0; i < 128; i++) crc = crc_step(crc, (byte)(i ^ 0xa5));
+	tx('T');
+	for (i = 0; i < 128; i++) tx_hex((byte)(i ^ 0xa5));
+	tx_word(crc);
+	tx('\n');
+
+	lcd_clear();
+	text("TESTDATEN GESENDET.\n");
+	text("ESP-STATUS IM WEB PRUEFEN.\n");
+	text("BAUD: ");
+	show_dump_baud();
+	text(" ENTER ZURUECK");
+	wait_key();
+}
+
 byte internal_rom_bank(void) __naked {
 	__asm
 	in a, (0x50)
@@ -329,6 +369,8 @@ byte wait_key(void) {
 			if (key == 'd' || key == 'D') return 4;
 			if (key == 'i' || key == 'I') return 5;
 			if (key == 'r' || key == 'R') return 6;
+			if (key == 'b' || key == 'B') return 7;
+			if (key == 't' || key == 'T') return 8;
 		}
 	}
 }
@@ -395,7 +437,10 @@ static void show(void) {
 	text("FOTO MACHEN UND VERGLEICHEN!\n");
 	text("ENTER: MARKER SCHREIBEN\n");
 	text("F: RAM-VOLLTEST (ZERSTOERT!)\n");
-	text("K: KEYS D:ROM I:INT R:RAM\n");
+	text("B:BAUD ");
+	show_dump_baud();
+	text(" T: TEST\n");
+	text("K:KEY D:ROM I:INT R:RAM\n");
 	text("ESC: NEU LESEN  OFF: AUS");
 }
 
@@ -434,17 +479,26 @@ static void show_full_result(void) {
 	}
 	text("\nOK: "); lcd_putchar('0' + passed);
 	text(" X 8 KIB (SIEHE ANLEITUNG)\n");
-	text("R: RAM-DUMP  I: INT-ROM\n");
-	text("FOTO MACHEN. OFF: AUS");
+	text("R:RAM I:INT B:BAUD T:TEST\n");
+	text("BAUD: ");
+	show_dump_baud();
+	text("\nFOTO MACHEN. OFF: AUS");
 }
 
 void full_done(void) {
 	byte key;
+	dump_baud_index = 0;
+	softserial_delay = dump_delays[dump_baud_index];
 	for (;;) {
 		show_full_result();
 		key = wait_key();
 		if (key == 5) dump_internal_rom();
 		else if (key == 6) dump_ram();
+		else if (key == 7) {
+			select_dump_baud();
+		} else if (key == 8) {
+			test_dump_transfer();
+		}
 	}
 }
 
@@ -476,6 +530,8 @@ static void start_full(void) {
 void main(void) {
 	byte key;
 	markers_written = 0;
+	dump_baud_index = 0;
+	softserial_delay = dump_delays[dump_baud_index];
 	original_bank = bank_register();
 	if (original_bank > 3) {
 		text("RAM TEST ABGEBROCHEN\nPORT 53 NICHT 0..3. OFF: AUS");
@@ -508,6 +564,14 @@ void main(void) {
 			show();
 		} else if (key == 6) {
 			dump_ram();
+			sample();
+			show();
+		} else if (key == 7) {
+			select_dump_baud();
+			sample();
+			show();
+		} else if (key == 8) {
+			test_dump_transfer();
 			sample();
 			show();
 		} else if (key == 1) {

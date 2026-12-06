@@ -146,11 +146,38 @@ def boot(
         raise AssertionError("cartridge did not reach expected prompt")
     if initial < 4:
         banks[mapping[state["selector"]]][:] = cpu.memory[0xc000:0xe000]
+    state["serial_delay"] = cpu.memory[SYMBOLS["_softserial_delay"]]
     return "".join(output), state
 
 
 def new_banks():
     return [bytearray([0] * 8192) for _ in range(4)]
+
+
+def measure_serial_baud(delay):
+    cpu = Z80Machine()
+    cpu.set_memory_block(0x8000, IMAGE[:0x4000])
+    cpu.memory[0x7000] = 0x76
+    cpu.set_memory_block(0xcff0, b"\x00\x70\x00\xc1\x01")
+    cpu.memory[0xc100] = 0x55
+    cpu.memory[SYMBOLS["_softserial_delay"]] = delay
+    cpu.sp = 0xcff0
+    cpu.pc = SYMBOLS["_serial_put"]
+    pulse_ticks = []
+    cpu.set_output_callback(
+        lambda port, value: pulse_ticks.append(cpu.frame_tick)
+        if port & 0xff == 0x23 and value == 0x60
+        else None
+    )
+    cpu.set_breakpoint(0x7000)
+    cpu.ticks_to_stop = 100000
+    cpu.run()
+    if len(pulse_ticks) != 12:
+        raise AssertionError(f"expected 12 UART bit transitions, got {len(pulse_ticks)}")
+    bit_periods = [
+        pulse_ticks[index + 1] - pulse_ticks[index] for index in range(2, 10)
+    ]
+    return sum(bit_periods) / len(bit_periods)
 
 
 class RAMTest(unittest.TestCase):
@@ -224,6 +251,38 @@ class RAMTest(unittest.TestCase):
             self.assertEqual(line[267:271], crc)
         self.assertEqual(state["internal_selector"], 0)
         self.assertTrue(state["off"])
+
+    def test_selectable_serial_test_frame_and_bit_rates(self):
+        baud_options = ((9600, 25), (14400, 11), (19200, 4))
+        baseline_period = measure_serial_baud(baud_options[0][1])
+        for index, (baud, delay) in enumerate(baud_options):
+            with self.subTest(baud=baud):
+                periods = measure_serial_baud(delay)
+                measured_baud = 9600 * baseline_period / periods
+                self.assertLessEqual(abs(measured_baud - baud), baud * 0.02)
+
+                keys = [1] + [7] * index + [8, 1]
+                output, state = boot(
+                    new_banks(), [0, 1, 2, 3], keys, stop_after_prompt=False
+                )
+                self.assertEqual(state["serial_delay"], delay)
+                capture = bytes(state["serial"])
+                self.assertTrue(capture.startswith(b"GL6TST1\n"))
+                self.assertIn("TESTDATEN GESENDET.", output)
+                lines = capture.splitlines()
+                self.assertEqual(len(lines), 2)
+                self.assertEqual(len(lines[1]), 261)
+                payload = bytes.fromhex(lines[1][1:257].decode())
+                self.assertEqual(payload, bytes(i ^ 0xa5 for i in range(128)))
+                self.assertEqual(
+                    int(lines[1][257:261], 16), binascii.crc_hqx(payload, 0xffff)
+                )
+                self.assertEqual(
+                    state["serial"],
+                    b"GL6TST1\nT"
+                    + b"".join(f"{i ^ 0xa5:02X}".encode() for i in range(128))
+                    + f"{binascii.crc_hqx(payload, 0xffff):04X}\n".encode(),
+                )
 
     def test_keyboard_menu_displays_raw_matrix(self):
         output, _ = boot(
@@ -322,6 +381,17 @@ class RAMTest(unittest.TestCase):
             self.assertIn(f"{i} -> 8192 BYTES OK", output)
         self.assertIn("OK: 4 X 8 KIB", output)
         self.assertEqual(state["selector"], 1)
+
+    def test_baud_selection_and_link_test_after_destructive_ram_test(self):
+        output, state = boot(
+            new_banks(),
+            [0, 1, 2, 3],
+            [1, 1, 1, 2, 1, 7, 8, 1],
+            stop_after_prompt=False,
+        )
+        self.assertIn("RAM-VOLLTEST: ERGEBNIS", output)
+        self.assertEqual(state["serial_delay"], 11)
+        self.assertTrue(bytes(state["serial"]).startswith(b"GL6TST1\n"))
 
     def test_full_bank_failure_and_aliases(self):
         output, _ = boot(new_banks(), [0, 1, 0, 1], [1, 1, 1, 2, 1], fault_bank=2)

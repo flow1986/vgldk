@@ -82,6 +82,7 @@ static void dump(void) {
 
 void main(void) {
 	byte key;
+	softserial_delay = 25;
 	lcd_clear();
 	compat_line(0, "GL6000 ROM BASIS");
 	compat_line(1, "NUR 0000-3FFF");

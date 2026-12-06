@@ -64,6 +64,7 @@
 #define AP_SSID "VGLBASIC-Setup"
 #define AP_PASS "basic1234"	// must be >=8 chars for a WPA2 AP
 #define WIFI_CREDS_FILE "/wifi.txt"
+#define SERIAL_BAUD_FILE "/dump-baud.txt"
 #define SERIAL_RX_TIMEOUT_MS 5000	// abort a stuck CSAVE if the VGL goes quiet mid-transfer
 #define ROM_CAPTURE_TIMEOUT_MS 3600000UL
 #define ROM_BLOCK_SIZE 128
@@ -73,6 +74,8 @@
 #define ROM_V1_LINE_SIZE 270
 #define ROM_V2_LINE_SIZE 272
 #define ROM_TEMP_FILE "/dump-capture.tmp"
+#define SERIAL_TEST_BYTES 128
+#define SERIAL_TEST_LINE_SIZE 262
 
 enum DumpKind : uint8_t {
 	DUMP_NONE,
@@ -81,16 +84,22 @@ enum DumpKind : uint8_t {
 	DUMP_RAM
 };
 
+const uint32_t SERIAL_BAUD_OPTIONS[] = {9600, 14400, 19200};
+const size_t SERIAL_BAUD_OPTION_COUNT =
+	sizeof(SERIAL_BAUD_OPTIONS) / sizeof(SERIAL_BAUD_OPTIONS[0]);
+
 WebServerClass server(80);
 String transferStatus = "Noch keine Uebertragung.";
 bool filesystemReady = false;
 bool dumpCaptureActive = false;
 bool dumpCaptureCandidate = false;
+bool serialTestPending = false;
 uint16_t dumpCaptureBlocks = 0;
 uint16_t dumpCaptureTotalBlocks = 0;
 uint16_t dumpLineLength = 0;
 uint8_t dumpCaptureKind = DUMP_NONE;
 uint32_t dumpLastByteAt = 0;
+uint32_t dumpSerialBaud = 9600;
 char dumpLine[ROM_V2_LINE_SIZE];
 File dumpCaptureFile;
 String dumpCapturePath;
@@ -114,6 +123,39 @@ bool parseHex(const char *text, size_t length, uint16_t &value) {
 		value = (value << 4) | digit;
 	}
 	return true;
+}
+
+bool supportedSerialBaud(uint32_t baud) {
+	for (size_t i = 0; i < SERIAL_BAUD_OPTION_COUNT; i++)
+		if (SERIAL_BAUD_OPTIONS[i] == baud) return true;
+	return false;
+}
+
+bool loadDumpSerialBaud() {
+	File f = LittleFS.open(SERIAL_BAUD_FILE, "r");
+	if (!f) return true;
+	String value = f.readStringUntil('\n');
+	f.close();
+	value.trim();
+	uint32_t baud = (uint32_t)value.toInt();
+	if (!supportedSerialBaud(baud) || String(baud) != value) {
+		transferStatus = "Ungueltige gespeicherte Dump-Baudrate; 9600 Baud wird verwendet.";
+		return false;
+	}
+	dumpSerialBaud = baud;
+	Serial.end();
+	Serial.begin(dumpSerialBaud);
+	return true;
+}
+
+bool saveDumpSerialBaud(uint32_t baud) {
+	File f = LittleFS.open(SERIAL_BAUD_FILE, "w");
+	if (!f) return false;
+	String value = String(baud);
+	bool ok = f.print(value) == value.length();
+	ok = f.print('\n') == 1 && ok;
+	f.close();
+	return ok;
 }
 
 const char *dumpPrefix(uint8_t kind) {
@@ -153,6 +195,7 @@ void abortDumpCapture(const String &reason) {
 	dumpCaptureTotalBlocks = 0;
 	dumpLineLength = 0;
 	dumpCaptureKind = DUMP_NONE;
+	serialTestPending = false;
 	dumpCapturePath = "";
 	transferStatus = reason;
 }
@@ -184,6 +227,40 @@ bool beginDumpCapture(uint8_t kind, uint8_t banks) {
 }
 
 void processDumpLine() {
+	if (serialTestPending) {
+		if (dumpLineLength != SERIAL_TEST_LINE_SIZE || dumpLine[0] != 'T' ||
+		    dumpLine[SERIAL_TEST_LINE_SIZE - 1] != '\n') {
+			serialTestPending = false;
+			transferStatus = "Serielltest fehlgeschlagen: Testdaten oder Baudrate ungueltig.";
+			return;
+		}
+		uint16_t sentCrc;
+		if (!parseHex(dumpLine + 1 + SERIAL_TEST_BYTES * 2, 4, sentCrc)) {
+			serialTestPending = false;
+			transferStatus = "Serielltest fehlgeschlagen: CRC-Feld ungueltig.";
+			return;
+		}
+		uint16_t actualCrc = 0xffff;
+		for (uint16_t i = 0; i < SERIAL_TEST_BYTES; i++) {
+			uint16_t value;
+			if (!parseHex(dumpLine + 1 + i * 2, 2, value) ||
+			    value != (uint8_t)(i ^ 0xa5)) {
+				serialTestPending = false;
+				transferStatus = "Serielltest fehlgeschlagen: Datenmuster oder Baudrate ungueltig.";
+				return;
+			}
+			actualCrc = romCrcStep(actualCrc, (uint8_t)value);
+		}
+		serialTestPending = false;
+		if (actualCrc != sentCrc) {
+			transferStatus = "Serielltest fehlgeschlagen: CRC stimmt nicht.";
+			return;
+		}
+		transferStatus = "Serielltest erfolgreich: 128 Bytes bei " +
+		                 String(dumpSerialBaud) + " Baud, Muster und CRC OK.";
+		return;
+	}
+
 	if (!dumpCaptureActive) {
 		if (dumpLineLength != 8) return;
 		if (memcmp(dumpLine, "GL6ROM1\n", 8) == 0)
@@ -192,6 +269,10 @@ void processDumpLine() {
 			beginDumpCapture(DUMP_INTERNAL_ROM, ROM_MAX_BANKS);
 		else if (memcmp(dumpLine, "GL6RAM1\n", 8) == 0)
 			beginDumpCapture(DUMP_RAM, 4);
+		else if (memcmp(dumpLine, "GL6TST1\n", 8) == 0) {
+			serialTestPending = true;
+			transferStatus = "Serielltest-Header erkannt; Testdaten werden erwartet.";
+		}
 		return;
 	}
 
@@ -327,7 +408,7 @@ String htmlHeader(const String &title) {
 	     "textarea{width:100%;font-family:monospace}table{border-collapse:collapse}"
 	     "td,th{border:1px solid #888;padding:.4em}code,pre{background:#eee}</style></head><body>";
 	h += "<h2>" + title + "</h2>";
-	h += "<nav><a href='/'>Programme</a> | <a href='/dumps'>Dumps</a> | <a href='/compare'>Vergleichen</a> | <a href='/wifi'>WLAN</a> | "
+	h += "<nav><a href='/'>Programme</a> | <a href='/dumps'>Dumps</a> | <a href='/compare'>Vergleichen</a> | <a href='/serial'>Seriell</a> | <a href='/wifi'>WLAN</a> | "
 	     "<a href='/hilfe'>BASIC und Anschluss</a></nav>";
 	return h;
 }
@@ -341,6 +422,7 @@ void handleRoot() {
 	} else {
 		h += " | WLAN: not connected (<a href='/wifi'>set up</a>)";
 	}
+	h += " | Dump-UART: <b>" + String(dumpSerialBaud) + " Baud</b>";
 	h += "</p><p>Letzte Uebertragung: " + escapeHtml(transferStatus) + "</p><table>";
 	h += "<tr><th>Slot</th><th>Size</th><th>Actions</th></tr>";
 	for (int i = 0; i < NUM_SLOTS; i++) {
@@ -703,6 +785,56 @@ void handleWifiSave() {
 	server.send(303);
 }
 
+void handleSerialConfigForm() {
+	String h = htmlHeader("Dump-Uebertragungsgeschwindigkeit");
+	h += "<p>Diese Baudrate muss mit der an der Cartridge gewaehlten Rate "
+	     "uebereinstimmen. Aktuell: <b>" + String(dumpSerialBaud) + " Baud</b>.</p>";
+	h += "<form method='POST' action='/serial'><label>Baudrate: <select name='baud'>";
+	for (size_t i = 0; i < SERIAL_BAUD_OPTION_COUNT; i++) {
+		uint32_t baud = SERIAL_BAUD_OPTIONS[i];
+		h += "<option value='" + String(baud) + "'";
+		if (baud == dumpSerialBaud) h += " selected";
+		h += ">" + String(baud) + "</option>";
+	}
+	h += "</select></label> <button>Speichern und anwenden</button></form>";
+	h += "<p>Die Einstellung wird gespeichert und sofort fuer die serielle "
+	     "Verbindung aktiviert. Fuer BASIC-CSAVE/CLOAD muss 9600 Baud "
+	     "ausgewaehlt sein, da die BASIC-Cartridge weiterhin fest auf 9600 "
+	     "Baud sendet.</p>";
+	h += "<p>Nach dem Einstellen am GL6000SL im Multi-Test-Menue dieselbe "
+	     "Rate mit <b>B</b> einstellen und <b>T</b> fuer den 128-Byte-Test "
+	     "druecken. Die Erfolgsmeldung erscheint hier auf der Startseite.</p>";
+	h += "<p><a href='/'>Zurueck</a></p></body></html>";
+	server.send(200, "text/html; charset=utf-8", h);
+}
+
+void handleSerialConfigSave() {
+	if (dumpCaptureActive || dumpCaptureCandidate || serialTestPending) {
+		server.send(409, "text/plain", "Baudrate waehrend eines seriellen Transfers nicht aenderbar.");
+		return;
+	}
+	if (!filesystemReady) {
+		server.send(500, "text/plain", "Dateisystem nicht verfuegbar; Baudrate nicht gespeichert.");
+		return;
+	}
+	String value = server.arg("baud");
+	uint32_t baud = (uint32_t)value.toInt();
+	if (!supportedSerialBaud(baud) || String(baud) != value) {
+		server.send(400, "text/plain", "Baudrate muss 9600, 14400 oder 19200 sein.");
+		return;
+	}
+	if (!saveDumpSerialBaud(baud)) {
+		server.send(500, "text/plain", "Baudrate konnte nicht gespeichert werden.");
+		return;
+	}
+	dumpSerialBaud = baud;
+	transferStatus = "Dump-UART auf " + String(dumpSerialBaud) + " Baud gesetzt.";
+	server.sendHeader("Location", "/serial");
+	server.send(303);
+	Serial.end();
+	Serial.begin(dumpSerialBaud);
+}
+
 void handleHelp() {
 	String h = htmlHeader("BASIC-Befehle und Anschluss");
 	h += F("<h3>BASIC-Kurzanleitung</h3><p>Zeilen nummerieren, z.B. "
@@ -765,6 +897,8 @@ void setupWeb() {
 	server.on("/compare", HTTP_POST, handleCompare);
 	server.on("/wifi", HTTP_GET, handleWifiForm);
 	server.on("/wifi", HTTP_POST, handleWifiSave);
+	server.on("/serial", HTTP_GET, handleSerialConfigForm);
+	server.on("/serial", HTTP_POST, handleSerialConfigSave);
 	server.on("/hilfe", HTTP_GET, handleHelp);
 	server.begin();
 }
@@ -833,7 +967,8 @@ void sendProgramFromSlot(int n) {
 }
 
 void handleSerialProtocol() {
-	if (dumpCaptureActive && millis() - dumpLastByteAt > ROM_CAPTURE_TIMEOUT_MS)
+	if ((dumpCaptureActive || serialTestPending) &&
+	    millis() - dumpLastByteAt > ROM_CAPTURE_TIMEOUT_MS)
 		abortDumpCapture("Dump abgebrochen: Zeitlimit; unvollstaendige Datei verworfen.");
 
 	while (Serial.available()) {
@@ -847,7 +982,7 @@ void handleSerialProtocol() {
 				}
 				dumpLine[dumpLineLength++] = '\n';
 				processDumpLine();
-				dumpCaptureCandidate = dumpCaptureActive;
+				dumpCaptureCandidate = dumpCaptureActive || serialTestPending;
 				dumpLineLength = 0;
 			} else if (dumpLineLength >= sizeof(dumpLine) - 1) {
 				abortDumpCapture("Dump abgebrochen: Zeile zu lang.");
@@ -886,6 +1021,7 @@ void setup() {
 		setupWeb();
 		return;
 	}
+	loadDumpSerialBaud();
 	loadAndConnectWifi();
 	configTime(0, 0, "pool.ntp.org", "time.nist.gov");
 
