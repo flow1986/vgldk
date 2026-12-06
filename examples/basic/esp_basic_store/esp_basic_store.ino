@@ -33,6 +33,7 @@
 */
 
 #define SERIAL_BAUD 9600	// Must match SOFTUART_BAUD in examples/basic/basic.c
+#define DEFAULT_DUMP_BAUD 19200
 #define SERIAL_EOF 0x1a		// Must match SERIAL_EOF in examples/basic/basic.c
 #define NUM_SLOTS 10
 
@@ -76,6 +77,7 @@
 #define ROM_TEMP_FILE "/dump-capture.tmp"
 #define SERIAL_TEST_BYTES 128
 #define SERIAL_TEST_LINE_SIZE 262
+#define COMPARE_PAGE_BYTES 128
 
 enum DumpKind : uint8_t {
 	DUMP_NONE,
@@ -84,7 +86,7 @@ enum DumpKind : uint8_t {
 	DUMP_RAM
 };
 
-const uint32_t SERIAL_BAUD_OPTIONS[] = {9600, 14400, 19200};
+const uint32_t SERIAL_BAUD_OPTIONS[] = {9600, 14400, 19200, 23040};
 const size_t SERIAL_BAUD_OPTION_COUNT =
 	sizeof(SERIAL_BAUD_OPTIONS) / sizeof(SERIAL_BAUD_OPTIONS[0]);
 
@@ -99,7 +101,7 @@ uint16_t dumpCaptureTotalBlocks = 0;
 uint16_t dumpLineLength = 0;
 uint8_t dumpCaptureKind = DUMP_NONE;
 uint32_t dumpLastByteAt = 0;
-uint32_t dumpSerialBaud = 9600;
+uint32_t dumpSerialBaud = DEFAULT_DUMP_BAUD;
 char dumpLine[ROM_V2_LINE_SIZE];
 File dumpCaptureFile;
 String dumpCapturePath;
@@ -139,7 +141,7 @@ bool loadDumpSerialBaud() {
 	value.trim();
 	uint32_t baud = (uint32_t)value.toInt();
 	if (!supportedSerialBaud(baud) || String(baud) != value) {
-		transferStatus = "Ungueltige gespeicherte Dump-Baudrate; 9600 Baud wird verwendet.";
+		transferStatus = "Ungueltige gespeicherte Dump-Baudrate; 19200 Baud wird verwendet.";
 		return false;
 	}
 	dumpSerialBaud = baud;
@@ -159,8 +161,8 @@ bool saveDumpSerialBaud(uint32_t baud) {
 }
 
 const char *dumpPrefix(uint8_t kind) {
-	if (kind == DUMP_VISIBLE_ROM) return "rom-visible-";
-	if (kind == DUMP_INTERNAL_ROM) return "rom-internal-";
+	if (kind == DUMP_VISIBLE_ROM) return "rom-v-";
+	if (kind == DUMP_INTERNAL_ROM) return "rom-i-";
 	if (kind == DUMP_RAM) return "ram-";
 	return "dump-";
 }
@@ -174,16 +176,23 @@ const char *dumpLabel(uint8_t kind) {
 
 String newDumpCapturePath(uint8_t kind) {
 	time_t now = time(nullptr);
+	String stem = "/" + String(dumpPrefix(kind));
 	if (now > 1760000000) {
 		struct tm utc;
 		gmtime_r(&now, &utc);
-		char stamp[24];
+		char stamp[80];
 		snprintf(stamp, sizeof(stamp), "%04d%02d%02d-%02d%02d%02dZ",
 		         utc.tm_year + 1900, utc.tm_mon + 1, utc.tm_mday,
 		         utc.tm_hour, utc.tm_min, utc.tm_sec);
-		return "/" + String(dumpPrefix(kind)) + String(stamp) + ".bin";
+		stem += String(stamp);
+	} else {
+		stem += "uptime-" + String(millis());
 	}
-	return "/" + String(dumpPrefix(kind)) + "uptime-" + String(millis()) + ".bin";
+	for (uint8_t i = 0; i < 100; i++) {
+		String path = stem + (i ? "-" + String(i) : String("")) + ".bin";
+		if (path.length() <= 32 && !LittleFS.exists(path)) return path;
+	}
+	return "";
 }
 
 void abortDumpCapture(const String &reason) {
@@ -205,6 +214,11 @@ bool beginDumpCapture(uint8_t kind, uint8_t banks) {
 		transferStatus = "Dump fehlgeschlagen: Dateisystem nicht verfuegbar.";
 		return false;
 	}
+	dumpCapturePath = newDumpCapturePath(kind);
+	if (!dumpCapturePath.length()) {
+		transferStatus = "Dump fehlgeschlagen: kein freier Dateiname.";
+		return false;
+	}
 	if (LittleFS.exists(ROM_TEMP_FILE) && !LittleFS.remove(ROM_TEMP_FILE)) {
 		transferStatus = "Dump fehlgeschlagen: temporaere Datei kann nicht geloescht werden.";
 		return false;
@@ -214,7 +228,6 @@ bool beginDumpCapture(uint8_t kind, uint8_t banks) {
 		transferStatus = "Dump fehlgeschlagen: Datei kann nicht angelegt werden.";
 		return false;
 	}
-	dumpCapturePath = newDumpCapturePath(kind);
 	dumpCaptureKind = kind;
 	dumpCaptureBlocks = 0;
 	dumpCaptureTotalBlocks = (uint16_t)banks *
@@ -448,8 +461,8 @@ void handleRoot() {
 }
 
 uint8_t dumpKindFromName(const String &name) {
-	if (name.startsWith("rom-visible-")) return DUMP_VISIBLE_ROM;
-	if (name.startsWith("rom-internal-")) return DUMP_INTERNAL_ROM;
+	if (name.startsWith("rom-v-") || name.startsWith("rom-visible-")) return DUMP_VISIBLE_ROM;
+	if (name.startsWith("rom-i-") || name.startsWith("rom-internal-")) return DUMP_INTERNAL_ROM;
 	if (name.startsWith("ram-")) return DUMP_RAM;
 	return DUMP_NONE;
 }
@@ -463,6 +476,31 @@ bool validDumpName(const String &name) {
 			return false;
 	}
 	return name.indexOf("..") < 0;
+}
+
+// ESP8266 LittleFS permits renaming to 32-character names but refuses to open them.
+bool recoverDumpName(String &name) {
+	if (name.length() < 32) return true;
+	String prefix;
+	size_t oldPrefixLength;
+	if (name.startsWith("rom-visible-")) {
+		prefix = "rom-v-";
+		oldPrefixLength = 12;
+	} else if (name.startsWith("rom-internal-")) {
+		prefix = "rom-i-";
+		oldPrefixLength = 13;
+	} else return false;
+	if (!LittleFS.exists("/" + name)) return false;
+	String stem = prefix + name.substring(oldPrefixLength, name.length() - 4);
+	for (uint8_t i = 0; i < 100; i++) {
+		String replacement = stem + (i ? "-" + String(i) : String("")) + ".bin";
+		if (replacement.length() >= 32) return false;
+		if (LittleFS.exists("/" + replacement)) continue;
+		if (!LittleFS.rename("/" + name, "/" + replacement)) return false;
+		name = replacement;
+		return true;
+	}
+	return false;
 }
 
 void appendDumpLink(String &html, String name, size_t size) {
@@ -540,13 +578,13 @@ void handleCompareForm() {
 String dumpAddress(uint8_t kind, uint32_t offset) {
 	uint32_t bankSize = kind == DUMP_RAM ? 0x2000UL : 0x4000UL;
 	if (kind == DUMP_VISIBLE_ROM) {
-		char address[8];
+		char address[12];
 		snprintf(address, sizeof(address), "0x%04lX", (unsigned long)offset);
 		return String(address);
 	}
 	uint32_t bank = offset / bankSize;
 	uint32_t addressValue = (kind == DUMP_RAM ? 0xc000UL : 0UL) + offset % bankSize;
-	char location[24];
+	char location[40];
 	snprintf(location, sizeof(location), "Bank %lu, Adresse 0x%04lX",
 	         (unsigned long)bank, (unsigned long)addressValue);
 	return String(location);
@@ -560,6 +598,12 @@ void handleCompare() {
 		server.send(400, "text/plain", "Bitte zwei gueltige Dumps desselben Typs auswaehlen.");
 		return;
 	}
+	bool sameName = first == second;
+	if (!recoverDumpName(first) || (!sameName && !recoverDumpName(second))) {
+		server.send(500, "text/plain", "Langer Dump-Name konnte nicht sicher umbenannt werden. Datei bleibt erhalten.");
+		return;
+	}
+	if (sameName) second = first;
 	File a = LittleFS.open("/" + first, "r");
 	File b = LittleFS.open("/" + second, "r");
 	if (!a || !b) {
@@ -611,7 +655,104 @@ void handleCompare() {
 		     + escapeHtml(dumpAddress(dumpKindFromName(first), firstDifference))
 		     + " (Dateioffset " + String(firstDifference) + ").</p>";
 	}
+	h += "<p><a href='/compare-view?first=" + escapeHtml(first) + "&amp;second=" +
+	     escapeHtml(second) + "&amp;offset=" +
+	     String(foundDifference ? (firstDifference / COMPARE_PAGE_BYTES) * COMPARE_PAGE_BYTES : 0) +
+	     "'>Hex-/Textansicht" + String(foundDifference ? " ab erster Abweichung" : "") + "</a></p>";
 	h += "<p><a href='/compare'>Weitere vergleichen</a></p></body></html>";
+	server.send(200, "text/html; charset=utf-8", h);
+}
+
+void appendDumpRow(String &html, const uint8_t *data, const uint8_t *other, size_t count) {
+	const char *digits = "0123456789ABCDEF";
+	for (size_t i = 0; i < 16; i++) {
+		if (i >= count) {
+			html += "   ";
+			continue;
+		}
+		bool changed = data[i] != other[i];
+		if (changed) html += "<mark>";
+		html += digits[data[i] >> 4];
+		html += digits[data[i] & 15];
+		if (changed) html += "</mark>";
+		html += ' ';
+	}
+	html += " |";
+	for (size_t i = 0; i < count; i++) {
+		bool changed = data[i] != other[i];
+		if (changed) html += "<mark>";
+		char c = data[i] >= 32 && data[i] <= 126 ? (char)data[i] : '.';
+		html += escapeHtml(String(c));
+		if (changed) html += "</mark>";
+	}
+	html += "|";
+}
+
+void handleCompareView() {
+	String first = server.arg("first"), second = server.arg("second");
+	if (!validDumpName(first) || !validDumpName(second) ||
+	    dumpKindFromName(first) != dumpKindFromName(second)) {
+		server.send(400, "text/plain", "Bitte zwei gueltige Dumps desselben Typs auswaehlen.");
+		return;
+	}
+	bool sameName = first == second;
+	if (!recoverDumpName(first) || (!sameName && !recoverDumpName(second))) {
+		server.send(500, "text/plain", "Langer Dump-Name konnte nicht sicher umbenannt werden. Datei bleibt erhalten.");
+		return;
+	}
+	if (sameName) second = first;
+	String offsetText = server.arg("offset");
+	uint32_t offset = (uint32_t)offsetText.toInt();
+	if (!offsetText.length() || String(offset) != offsetText) {
+		server.send(400, "text/plain", "Dateioffset muss eine nichtnegative Dezimalzahl sein.");
+		return;
+	}
+	File a = LittleFS.open("/" + first, "r");
+	File b = LittleFS.open("/" + second, "r");
+	if (!a || !b) {
+		server.send(404, "text/plain", "Mindestens ein Dump wurde nicht gefunden.");
+		return;
+	}
+	uint32_t size = a.size();
+	if (size != b.size() || offset >= size) {
+		server.send(400, "text/plain", "Dateigroessen unterscheiden sich oder Offset liegt ausserhalb des Dumps.");
+		return;
+	}
+	offset = (offset / COMPARE_PAGE_BYTES) * COMPARE_PAGE_BYTES;
+	size_t count = size - offset < COMPARE_PAGE_BYTES ? size - offset : COMPARE_PAGE_BYTES;
+	uint8_t bytesA[COMPARE_PAGE_BYTES], bytesB[COMPARE_PAGE_BYTES];
+	if (!a.seek(offset, SeekSet) || !b.seek(offset, SeekSet) ||
+	    a.read(bytesA, count) != count || b.read(bytesB, count) != count) {
+		server.send(500, "text/plain", "Dump-Seite konnte nicht gelesen werden.");
+		return;
+	}
+	a.close();
+	b.close();
+	String h = htmlHeader("Dump-Vergleich: Hex und Text");
+	h += "<p>A: " + escapeHtml(first) + "<br>B: " + escapeHtml(second) +
+	     "</p><p>Gelb: abweichende Bytes. Text: druckbares ASCII, sonst Punkt; "
+	     "andere Kodierungen und BASIC-Tokens werden nicht dekodiert.</p>";
+	String args = "first=" + escapeHtml(first) + "&amp;second=" + escapeHtml(second);
+	if (offset >= COMPARE_PAGE_BYTES)
+		h += "<a href='/compare-view?" + args + "&amp;offset=" + String(offset - COMPARE_PAGE_BYTES) + "'>Vorherige</a> ";
+	if (offset + count < size)
+		h += "<a href='/compare-view?" + args + "&amp;offset=" + String(offset + COMPARE_PAGE_BYTES) + "'>Naechste</a>";
+	h += "<form action='/compare-view' method='GET'>"
+	     "<input type='hidden' name='first' value='" + escapeHtml(first) + "'>"
+	     "<input type='hidden' name='second' value='" + escapeHtml(second) + "'>"
+	     "Dateioffset (dezimal): <input name='offset' type='number' min='0' max='" +
+	     String(size - 1) + "' value='" + String(offset) + "'><button>Gehe zu</button></form>";
+	h += "<div style='overflow-x:auto'><pre>";
+	for (size_t i = 0; i < count; i += 16) {
+		size_t lineCount = count - i < 16 ? count - i : 16;
+		h += escapeHtml(dumpAddress(dumpKindFromName(first), offset + i));
+		h += " (Offset " + String(offset + i) + ")\nA: ";
+		appendDumpRow(h, bytesA + i, bytesB + i, lineCount);
+		h += "\nB: ";
+		appendDumpRow(h, bytesB + i, bytesA + i, lineCount);
+		h += "\n\n";
+	}
+	h += "</pre></div><p><a href='/compare'>Weitere vergleichen</a></p></body></html>";
 	server.send(200, "text/html; charset=utf-8", h);
 }
 
@@ -619,6 +760,10 @@ void handleDumpDownload() {
 	String name = server.arg("name");
 	if (!validDumpName(name)) {
 		server.send(400, "text/plain", "Ungueltiger Dump-Name");
+		return;
+	}
+	if (!recoverDumpName(name)) {
+		server.send(500, "text/plain", "Langer Dump-Name konnte nicht sicher umbenannt werden. Datei bleibt erhalten.");
 		return;
 	}
 	File f = LittleFS.open("/" + name, "r");
@@ -820,7 +965,7 @@ void handleSerialConfigSave() {
 	String value = server.arg("baud");
 	uint32_t baud = (uint32_t)value.toInt();
 	if (!supportedSerialBaud(baud) || String(baud) != value) {
-		server.send(400, "text/plain", "Baudrate muss 9600, 14400 oder 19200 sein.");
+		server.send(400, "text/plain", "Baudrate muss 9600, 14400, 19200 oder 23040 sein.");
 		return;
 	}
 	if (!saveDumpSerialBaud(baud)) {
@@ -895,6 +1040,7 @@ void setupWeb() {
 	server.on("/delete-dump", HTTP_POST, handleDeleteDump);
 	server.on("/compare", HTTP_GET, handleCompareForm);
 	server.on("/compare", HTTP_POST, handleCompare);
+	server.on("/compare-view", HTTP_GET, handleCompareView);
 	server.on("/wifi", HTTP_GET, handleWifiForm);
 	server.on("/wifi", HTTP_POST, handleWifiSave);
 	server.on("/serial", HTTP_GET, handleSerialConfigForm);
@@ -1012,7 +1158,7 @@ void handleSerialProtocol() {
 }
 
 void setup() {
-	Serial.begin(SERIAL_BAUD);
+	Serial.begin(dumpSerialBaud);
 	WiFi.mode(WIFI_AP_STA);
 	WiFi.softAP(AP_SSID, AP_PASS);
 	filesystemReady = LittleFS.begin();

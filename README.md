@@ -24,23 +24,30 @@ edited with GitHub Copilot.
   RAM-bank marker/full tests, raw keyboard-matrix diagnostics, a visible
   16-KiB ROM-window dump, an experimental 1-MiB internal ROM dump and
   32-KiB snapshots of four modeled RAM banks. The ESP8266 receives checked
-  captures and its web UI downloads, deletes and byte-compares saved files.
-  Dump transfers offer selectable 9600, 14400 and 19200 baud plus a short
-  CRC-checked link test.
+  captures and its web UI downloads, deletes and byte-compares saved files,
+  with paged, address-labeled hex/ASCII views highlighting differences.
+  Short ROM filenames avoid the ESP8266 LittleFS open limit; older long
+  published names are safely renamed when opened.
+  Dump transfers offer selectable 9600, 14400, 19200 and experimental
+  23040 baud plus a short CRC-checked GL-to-ESP link test.
+  19200 baud is the cartridge and fresh ESP default; an existing saved ESP
+  setting is retained. BASIC storage still requires 9600 baud.
+  The user reports that the hardware link works; the new fastest rate still
+  needs testing.
   Internal ROM banking follows MAME's port `0x50` model and is not confirmed
   on real hardware; the active RAM bank contains live program/stack data and
   is not an atomic snapshot. External cartridge dumping is not implemented.
   Detailed usage, limits and SparkFun BOB-12009 wiring are in the example
   guide. Cartridge and ESP images are built with UTC timestamps.
 * **Next steps:** back up OneROM contents, ESP slots and WLAN settings before
-  flashing or testing. Verify the internal bank map, serial timing, levels,
+  flashing or testing. Verify the internal bank map, the new 23040-baud timing,
   RAM snapshots and ESP comparison on real hardware. Do not hot-swap
   cartridges. Keep captured ROMs private and out of Git.
 * **Build limits:** the ESP8266 now uses a 3-MB LittleFS layout to hold and
   compare multiple full internal ROM captures. This changes the prior
   2-MB filesystem partition location; export existing data before flashing,
-  because it will not migrate automatically. Physical hardware and wiring
-  remain unverified.
+  because it will not migrate automatically. Other diagnostics and the new
+  23040-baud timing remain unverified on physical hardware.
 
 Detailed decisions, tests and open questions are in the
 [GL6000SL session notes](info/2026-11-30_gl6000sl_basic_cartridge_portierung.md).

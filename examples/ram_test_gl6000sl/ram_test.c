@@ -13,8 +13,9 @@ byte full_mask, full_fail;
 static byte tx_byte;
 static byte dump_baud_index;
 
-static const word dump_bauds[] = {9600, 14400, 19200};
-static const byte dump_delays[] = {25, 11, 4};
+#define DEFAULT_DUMP_BAUD_INDEX 2
+static const word dump_bauds[] = {9600, 14400, 19200, 23040};
+static const byte dump_delays[] = {25, 11, 4, 1};
 
 extern void full_test(void);
 static void text(const char *s);
@@ -487,7 +488,7 @@ static void show_full_result(void) {
 
 void full_done(void) {
 	byte key;
-	dump_baud_index = 0;
+	dump_baud_index = DEFAULT_DUMP_BAUD_INDEX;
 	softserial_delay = dump_delays[dump_baud_index];
 	for (;;) {
 		show_full_result();
@@ -530,7 +531,7 @@ static void start_full(void) {
 void main(void) {
 	byte key;
 	markers_written = 0;
-	dump_baud_index = 0;
+	dump_baud_index = DEFAULT_DUMP_BAUD_INDEX;
 	softserial_delay = dump_delays[dump_baud_index];
 	original_bank = bank_register();
 	if (original_bank > 3) {

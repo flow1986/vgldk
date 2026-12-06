@@ -154,26 +154,35 @@ def new_banks():
     return [bytearray([0] * 8192) for _ in range(4)]
 
 
-def measure_serial_baud(delay):
+def serial_pulses(delay, value=0x55):
     cpu = Z80Machine()
     cpu.set_memory_block(0x8000, IMAGE[:0x4000])
     cpu.memory[0x7000] = 0x76
     cpu.set_memory_block(0xcff0, b"\x00\x70\x00\xc1\x01")
-    cpu.memory[0xc100] = 0x55
+    cpu.memory[0xc100] = value
     cpu.memory[SYMBOLS["_softserial_delay"]] = delay
     cpu.sp = 0xcff0
     cpu.pc = SYMBOLS["_serial_put"]
-    pulse_ticks = []
-    cpu.set_output_callback(
-        lambda port, value: pulse_ticks.append(cpu.frame_tick)
-        if port & 0xff == 0x23 and value == 0x60
-        else None
-    )
+    pulses = []
+    output = [0]
+
+    def write_port(port, value):
+        if port & 0xff == 0x20:
+            output[0] = value
+        elif port & 0xff == 0x23 and value == 0x60:
+            pulses.append((cpu.frame_tick, output[0] & 1))
+
+    cpu.set_output_callback(write_port)
     cpu.set_breakpoint(0x7000)
     cpu.ticks_to_stop = 100000
     cpu.run()
-    if len(pulse_ticks) != 12:
-        raise AssertionError(f"expected 12 UART bit transitions, got {len(pulse_ticks)}")
+    if len(pulses) != 12:
+        raise AssertionError(f"expected 12 UART bit writes, got {len(pulses)}")
+    return pulses
+
+
+def measure_serial_baud(delay):
+    pulse_ticks = [tick for tick, _ in serial_pulses(delay)]
     bit_periods = [
         pulse_ticks[index + 1] - pulse_ticks[index] for index in range(2, 10)
     ]
@@ -253,8 +262,8 @@ class RAMTest(unittest.TestCase):
         self.assertTrue(state["off"])
 
     def test_selectable_serial_test_frame_and_bit_rates(self):
-        baud_options = ((9600, 25), (14400, 11), (19200, 4))
-        baseline_period = measure_serial_baud(baud_options[0][1])
+        baud_options = ((19200, 4), (23040, 1), (9600, 25), (14400, 11))
+        baseline_period = measure_serial_baud(25)
         for index, (baud, delay) in enumerate(baud_options):
             with self.subTest(baud=baud):
                 periods = measure_serial_baud(delay)
@@ -283,6 +292,23 @@ class RAMTest(unittest.TestCase):
                     + b"".join(f"{i ^ 0xa5:02X}".encode() for i in range(128))
                     + f"{binascii.crc_hqx(payload, 0xffff):04X}\n".encode(),
                 )
+        _, state = boot(
+            new_banks(), [0, 1, 2, 3], [1] + [7] * len(baud_options) + [8, 1],
+            stop_after_prompt=False,
+        )
+        self.assertEqual(state["serial_delay"], baud_options[0][1])
+
+    def test_fastest_rate_uart_sampling_for_dump_characters(self):
+        bit_ticks = measure_serial_baud(25) * 9600 / 23040
+        for value in b"0123456789ABCDEFGLMNORST\n":
+            with self.subTest(value=chr(value)):
+                pulses = serial_pulses(1, value)
+                start = pulses[1][0]
+                for bit in range(10):
+                    sample = start + (bit + 0.5) * bit_ticks
+                    level = next(level for tick, level in reversed(pulses) if tick <= sample)
+                    expected = 0 if bit == 0 else 1 if bit == 9 else (value >> (bit - 1)) & 1
+                    self.assertEqual(level, expected, f"UART bit {bit}")
 
     def test_keyboard_menu_displays_raw_matrix(self):
         output, _ = boot(
@@ -384,13 +410,19 @@ class RAMTest(unittest.TestCase):
 
     def test_baud_selection_and_link_test_after_destructive_ram_test(self):
         output, state = boot(
+            new_banks(), [0, 1, 2, 3], [1, 1, 1, 2, 1, 8, 1],
+            stop_after_prompt=False,
+        )
+        self.assertIn("BAUD: 19200", output)
+        self.assertEqual(state["serial_delay"], 4)
+        output, state = boot(
             new_banks(),
             [0, 1, 2, 3],
             [1, 1, 1, 2, 1, 7, 8, 1],
             stop_after_prompt=False,
         )
         self.assertIn("RAM-VOLLTEST: ERGEBNIS", output)
-        self.assertEqual(state["serial_delay"], 11)
+        self.assertEqual(state["serial_delay"], 1)
         self.assertTrue(bytes(state["serial"]).startswith(b"GL6TST1\n"))
 
     def test_full_bank_failure_and_aliases(self):

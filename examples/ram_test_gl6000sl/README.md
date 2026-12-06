@@ -1,6 +1,7 @@
 # GL6000SL Multi-Test-Cartridge (RAM, Tastatur und ROM/RAM-Dumps)
 
-**Noch nicht auf echter Hardware getestet. Datenverlust möglich!**
+**Datenverlust möglich!** Der Nutzer meldet eine funktionierende serielle
+Übertragung zum ESP; nicht alle Diagnosen und Baudraten sind hardwaregeprüft.
 Das Beispiel bündelt RAM-Banktests, eine Tastaturmatrixanzeige, einen Dump
 des sichtbaren ROM-Fensters, einen experimentellen internen ROM-Bankdump
 und einen Snapshot der vier modellierten RAM-Bänke. Die Banking-Angaben
@@ -36,23 +37,35 @@ Nach der Startwarnung zeigt das Menü diese Aktionen:
 | D | Sichtbares ROM-Fenster `0000–3FFF` an den ESP übertragen | Nur lesen |
 | I | Interne ROM-Bänke 0–63 an den ESP übertragen | Bankregister `0x50` wird umgeschaltet; Modellannahme |
 | R | RAM-Snapshot der Bänke 0–3 an den ESP übertragen | Nur lesen; laufender Programm-RAM ist enthalten |
-| B | Dump-Baudrate weiterschalten: 9600 → 14400 → 19200 | Muss zur ESP-Einstellung passen |
+| B | Dump-Baudrate weiterschalten: 9600 → 14400 → 19200 → 23040 | Muss zur ESP-Einstellung passen |
 | T | Kurzen seriellen Übertragungstest senden | ESP zeigt Erfolg nur bei korrekten 128 Testbytes und CRC |
 | ESC | RAM-Markierungen neu lesen | Nur lesen |
 | OFF | Gerät ausschalten | — |
 
-Die Dump-Baudrate startet nach jedem Cartridge-Neustart bei 9600 Baud.
-Mit `B` zyklisch auf 14400 oder 19200 wechseln; die angezeigte Rate gilt
+Die Dump-Baudrate startet nach jedem Cartridge-Neustart und nach dem
+destruktiven Volltest bei 19200 Baud. Mit `B` zyklisch auf 23040, 9600,
+14400 und zurück auf 19200 wechseln; die angezeigte Rate gilt
 für die nachfolgenden ROM-/RAM-Dumps und den Test. Im ESP-Webinterface
 unter **Seriell** dieselbe Rate einstellen. `T` sendet ein kurzes
 Prüfmuster; bei erfolgreichem Empfang meldet die ESP-Startseite
 „Serielltest erfolgreich“ samt Baudrate. Der Test erzeugt keine Dump-Datei.
+Für 23040 nach dem Neustart einmal `B` drücken, im ESP ebenfalls 23040
+auswählen, `T` drücken und die ESP-Startseite anschließend neu laden.
+Vor jedem weiteren Versuch die Baudrate im ESP erneut speichern, damit
+eine alte Erfolgsmeldung nicht mit dem neuen Testergebnis verwechselt wird.
+Der ESP startet ohne gespeicherte Einstellung ebenfalls mit 19200; eine
+zuvor gespeicherte andere Rate bleibt erhalten und muss gegebenenfalls
+im Webinterface umgestellt werden.
 
-Die drei Timings sind im Z80-Modell auf die vorhandene 9600-Baud-Kalibrierung
-bezogen und gegengeprüft, aber noch nicht am echten Gerät vermessen.
-9600 ist der bekannte Ausgangswert; 14400 und insbesondere 19200 sind
-experimentell. Bei fehlgeschlagenem Test beide Seiten auf 9600 setzen und
-erst dann höhere Raten weiter untersuchen.
+Der Nutzer meldet eine funktionierende Übertragung vom 6000SL zum ESP.
+Die neue Stufe 23040 ist jedoch noch nicht auf Hardware geprüft. Sie ist
+die schnellste mit dem bestehenden Sender erreichbare Baudrate: Die
+Verzögerungsschleife läuft bereits nur einmal. Das Z80-Modell prüft die
+Bitzeiten und das Abtasten der Dump-Zeichen, ausgehend von der bisherigen
+9600-Baud-Kalibrierung; elektrische Pegel und Hardware-Takt sind damit
+nicht verifiziert. Bei Fehlern eine niedrigere Rate auf beiden Geräten
+wählen und den Test wiederholen. Für eine sichere Beurteilung anschließend
+auch einen vollständigen Dump übertragen und seine CRC-Prüfung beachten.
 
 `D` liest die zur Laufzeit sichtbaren Adressen `0000–3FFF` (16 KiB).
 `I` liest 64 Seiten zu je 16 KiB über Port `0x50`, insgesamt 1 MiB. Das
@@ -82,7 +95,9 @@ Transfers und speichert nur vollständig empfangene Dateien. Unter
 „Dumps“ lassen sie sich herunterladen oder löschen; unter „Vergleichen“
 können zwei Dumps gleichen Typs und gleicher Größe byteweise verglichen
 werden. Angezeigt werden Gleichheit oder Anzahl und erste Adresse der
-Abweichungen. Die Cartridge kann keinen Test am 6000SL aus der Ferne
+Abweichungen; eine seitenweise Hex-/ASCII-Ansicht zeigt beide Inhalte mit
+Bank, Adresse und markierten Unterschieden. ASCII ist keine Dekodierung
+von BASIC-Tokens oder proprietären Textformaten. Die Cartridge kann keinen Test am 6000SL aus der Ferne
 starten; alle Tests werden am Gerät gewählt.
 
 ## Vorlagen und GL6000SL-spezifische Grenzen

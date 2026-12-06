@@ -8,9 +8,9 @@ the [GL6000SL Multi-Test-Cartridge](../../ram_test_gl6000sl/README.md).
 The web UI serves saved dumps, compares two same-type/same-size files and
 deletes captures to free space.
 
-The firmware compiles for the Wemos D1 mini. Neither this version's serial
-transfer nor its wiring has been verified on real hardware. Test with small,
-disposable programs first.
+The firmware compiles for the Wemos D1 mini. The user reports that the
+GL6000SL-to-ESP link works on their hardware; the new 23040-baud setting
+has not yet been tested on hardware. Test with small, disposable programs first.
 
 ## Flash and connect
 
@@ -119,17 +119,25 @@ storage.
 
 ## Serial baud settings and link test
 
-The ESP web UI's **Seriell** page offers **9600, 14400 and 19200 baud** for
+The ESP web UI's **Seriell** page offers **9600, 14400, 19200 and 23040 baud** for
 the parallel-port UART. The selection is saved in LittleFS and applied
 immediately as well as after reboot. Select the same rate on the
-Multi-Test-Cartridge with `B`; its default after boot is 9600 baud.
+Multi-Test-Cartridge with `B`; its default after boot and after the
+destructive RAM test is 19200 baud. The ESP also defaults to 19200 when no
+valid setting has been saved. Existing saved settings are retained, so
+check the ESP rate after updating and set it to 19200 if necessary.
 
 Press `T` in the cartridge menu to send a 128-byte known pattern and CRC at
 the selected rate. A successful receive appears on the ESP home page with
 the configured rate; no dump file is created. This checks the cartridge-to-ESP
-data path, framing and CRC when run on the connected hardware. A successful
-test at 9600 is the recommended first check; 14400 and 19200 remain
-experimental until measured on the physical GL6000SL and level shifter.
+data path, framing and CRC when run on the connected hardware. For 23040,
+press `B` once after cartridge startup, select 23040 on the ESP, send
+`T`, then refresh the ESP home page. Save the baud setting again before
+each new attempt to clear any previous success message. A successful
+test at 9600 is the recommended first check. The new 23040-baud rate is
+the fastest available with the current transmitter and is experimental.
+After a successful short test, also verify a complete dump and its CRC;
+fall back to a lower rate on both devices if errors occur.
 
 **BASIC `CSAVE`/`CLOAD` remains fixed at 9600 baud.** Set the ESP back to
 9600 before using BASIC program storage; a faster ESP setting will not match
@@ -160,7 +168,32 @@ network connection errors are reported in the interface.
    requires a second confirmation on the 6000SL.
 4. Wait for the cartridge's completion screen, then use **Dumps** to download
    or delete captures, or **Vergleichen** to compare two saved files of the
-   same kind and size.
+   same kind and size. From the comparison result, open **Hex-/Textansicht**
+   to see both dumps in 128-byte pages, 16 bytes per line. Each line shows
+   the modeled bank/address and decimal file offset; changed bytes are
+   highlighted in both hex and printable ASCII. Use previous/next or enter
+   a decimal file offset to navigate. Non-printable bytes appear as dots;
+   this does not decode BASIC tokens or proprietary text encodings.
+
+To investigate where built-in BASIC or text documents are stored, compare a
+RAM snapshot before and after saving a small, distinctive text, then repeat
+with a different text. Do not start the destructive RAM test for this
+experiment. Switch cartridges only while the GL is off, and back up data
+first. Cartridge startup and the dump itself modify live RAM, so changes
+may be unrelated to the saved document; the four modeled banks may also
+omit or alias the storage. Printable text, if found, is evidence to
+investigate, not proof of the complete file format or physical location.
+
+New ROM captures use short `rom-v-` and `rom-i-` names so the ESP8266 can
+open them. Older long `rom-visible-`/`rom-internal-` files are renamed to a
+free short name on download or comparison, without overwriting existing
+files; refresh the list after opening one. If a capture never reached the
+list, check **Letzte Uebertragung** for an incomplete transfer or a failed
+publication and repeat it. A file that was never published cannot be
+recovered by renaming. To retain existing captures when updating this
+firmware, use the same 3-MB LittleFS layout and do not erase the whole flash;
+back up anything accessible before flashing. Recovery still depends on the
+existing filesystem remaining intact.
 
 The cartridge sends 128-byte data blocks with bank/address and two CRC-16/
 CCITT fields; the ESP checks order, payload CRC, ROM repeat-read CRC, file
@@ -217,3 +250,7 @@ full-chip erase.
 The pre-existing ESP32 and AVR paths are retained for compatibility but have
 not been compiled or hardware-tested as part of this Wemos-specific change;
 the AVR fallback has no web interface.
+
+The host regression checks for dump names, legacy recovery, download and
+comparison rendering run with Python 3 and a C++ compiler:
+`python3 -m unittest discover -s examples/basic/esp_basic_store/tests -v`.
