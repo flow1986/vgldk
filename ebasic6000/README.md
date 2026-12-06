@@ -152,6 +152,8 @@ ebenfalls erneut. Bei einer Kollision mit dem Spieler endet das Spiel mit
 der Punktzahl; `RUN` startet es neu. ESC bricht das Spiel ab.
 Laut Nutzer läuft die optimierte Version auf dem 6000SL gut; bei gedrückter
 Taste wird sie etwas langsamer, bleibt aber spielbar.
+Eine native C-Version desselben Spiels samt Vergleichsanleitung liegt unter
+[examples/shooter_gl6000sl](../examples/shooter_gl6000sl/README.md).
 
 ```basic
 10 FOR I=0 TO 7:READ A,B,C
