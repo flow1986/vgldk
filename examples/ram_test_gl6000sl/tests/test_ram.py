@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Exercise the actual cartridge with modeled bank mappings and power cycles."""
+import binascii
 import re
 import unittest
 from pathlib import Path
@@ -7,7 +8,7 @@ from pathlib import Path
 from z80 import Z80Machine
 
 HERE = Path(__file__).resolve().parents[1]
-IMAGE = (HERE / "out/ram-test.bin").read_bytes()
+IMAGE = (HERE / "out/multi-test.bin").read_bytes()
 SYMBOLS = {
     name: int(value, 16)
     for value, name in re.findall(
@@ -17,27 +18,77 @@ SYMBOLS = {
 }
 
 
-def boot(banks, mapping, keys, initial=1, fault_bank=None):
+def boot(
+    banks,
+    mapping,
+    keys,
+    initial=1,
+    fault_bank=None,
+    stop_after_prompt=True,
+    exit_keyboard=False,
+    internal_banks=None,
+    stop_after_dump_lines=None,
+    off_after_dump_lines=None,
+):
     cpu = Z80Machine()
     cpu.set_memory_block(0x8000, IMAGE[:0x4000])
-    state = {"selector": initial, "ports": [], "keys": iter(keys), "writes": 0}
+    state = {
+        "selector": initial,
+        "ports": [],
+        "keys": iter(keys),
+        "writes": 0,
+        "serial": bytearray(),
+        "keyboard_row": 0xff,
+        "internal_selector": 0,
+        "internal_banks": internal_banks,
+        "stop_after_dump_lines": stop_after_dump_lines,
+        "off_after_dump_lines": off_after_dump_lines,
+        "stop": False,
+        "off": False,
+    }
+    if internal_banks is not None:
+        cpu.set_memory_block(0x0000, internal_banks[0])
     if initial < 4:
         cpu.set_memory_block(0xc000, banks[mapping[initial]])
     cpu.pc = 0x8004
     output = []
 
     def write_port(port, value):
-        if port & 0xff == 0x53:
+        if port & 0xff == 0x40:
+            state["keyboard_row"] = value
+        elif port & 0xff == 0x12 and value == 1:
+            state["off"] = True
+        elif port & 0xff == 0x53:
             if state["selector"] >= 4 or value >= 4:
                 raise AssertionError("invalid bank write")
             banks[mapping[state["selector"]]][:] = cpu.memory[0xc000:0xe000]
             state["selector"] = value
             cpu.set_memory_block(0xc000, banks[mapping[value]])
             state["ports"].append(value)
+        elif port & 0xff == 0x50:
+            if internal_banks is None or value >= 64:
+                raise AssertionError("invalid internal ROM bank write")
+            state["internal_selector"] = value
+            cpu.set_memory_block(0x0000, internal_banks[value])
 
     def read_port(port):
         if port & 0xff == 0x53:
             return state["selector"]
+        if port & 0xff == 0x50:
+            return state["internal_selector"]
+        if (
+            off_after_dump_lines is not None
+            and state["serial"].count(b"\n") >= off_after_dump_lines
+            and port & 0xff == 0x41
+            and state["keyboard_row"] == 0x7f
+        ):
+            return 0xfe
+        if (
+            exit_keyboard
+            and port & 0xff == 0x41
+            and state["keyboard_row"] == 0x7f
+        ):
+            return 0xdf
         return 0xff
 
     cpu.set_input_callback(read_port)
@@ -45,16 +96,30 @@ def boot(banks, mapping, keys, initial=1, fault_bank=None):
     cpu.set_breakpoint(SYMBOLS["_wait_key"])
     cpu.set_breakpoint(SYMBOLS["_lcd_putchar"])
     cpu.set_breakpoint(SYMBOLS["_probe_write"])
+    cpu.set_breakpoint(SYMBOLS["_serial_put"])
     if fault_bank is not None:
         cpu.set_breakpoint(SYMBOLS["_full_verify55"])
-    for _ in range(50000):
+    for _ in range(300000):
         cpu.ticks_to_stop = 1000000
         cpu.run()
         if cpu.pc == SYMBOLS["_lcd_putchar"]:
             output.append(chr(cpu.a))
             if "FOTO MACHEN. OFF: AUS" in "".join(output):
-                break
+                if stop_after_prompt:
+                    break
             cpu.step_over_breakpoint()
+        elif cpu.pc == SYMBOLS["_serial_put"]:
+            pointer = cpu.memory[cpu.sp + 2] | cpu.memory[cpu.sp + 3] << 8
+            length = cpu.memory[cpu.sp + 4]
+            state["serial"].extend(cpu.memory[pointer : pointer + length])
+            cpu.pc = cpu.memory[cpu.sp] | cpu.memory[cpu.sp + 1] << 8
+            cpu.sp += 2
+            if (
+                stop_after_dump_lines is not None
+                and state["serial"].endswith(b"\n")
+                and state["serial"].count(b"\n") >= stop_after_dump_lines
+            ):
+                state["stop"] = True
         elif fault_bank is not None and cpu.pc == SYMBOLS["_full_verify55"]:
             if state["selector"] == fault_bank:
                 cpu.memory[0xc000 + 123] ^= 1
@@ -75,6 +140,8 @@ def boot(banks, mapping, keys, initial=1, fault_bank=None):
             cpu.sp += 2
         elif initial >= 4 and "OFF: AUS" in "".join(output):
             break
+        if state["stop"] or state["off"]:
+            break
     else:
         raise AssertionError("cartridge did not reach expected prompt")
     if initial < 4:
@@ -87,6 +154,89 @@ def new_banks():
 
 
 class RAMTest(unittest.TestCase):
+    def test_rom_dump_protocol_reads_only_visible_window(self):
+        output, state = boot(
+            new_banks(), [0, 1, 2, 3], [1, 4, 1], stop_after_prompt=False
+        )
+        self.assertIn("D:ROM", output)
+        capture = bytes(state["serial"])
+        self.assertTrue(capture.startswith(b"GL6ROM1\n"))
+        self.assertTrue(capture.endswith(b"END\n"))
+        lines = capture.splitlines()
+        self.assertEqual(len(lines), 130)
+        expected_crc = f"{binascii.crc_hqx(bytes(128), 0xffff):04X}".encode()
+        for offset, line in enumerate(lines[1:-1]):
+            self.assertEqual(len(line), 269)
+            self.assertEqual(line[:5], f"B{offset * 128:04X}".encode())
+            self.assertEqual(line[5:261], b"00" * 128)
+            self.assertEqual(line[261:265], expected_crc)
+            self.assertEqual(line[265:269], line[261:265])
+        self.assertIn("ROM-DUMP: CPU-FENSTER 0000-3FFF", output)
+
+    def test_ram_dump_captures_four_banks_before_and_after_markers(self):
+        banks = new_banks()
+        _, before_state = boot(banks, [0, 1, 2, 3], [1, 6, 1], stop_after_prompt=False)
+        before = parse_banked_dump(bytes(before_state["serial"]), b"GL6RAM1", 4)
+        for bank in range(4):
+            self.assertEqual(before[bank][0x1f00:0x1f10], bytes(16))
+
+        _, after_state = boot(
+            banks, [0, 1, 2, 3], [1, 1, 1, 6, 1], stop_after_prompt=False
+        )
+        after = parse_banked_dump(bytes(after_state["serial"]), b"GL6RAM1", 4)
+        for bank in range(4):
+            expected = bytes(
+                ord("R") if i == 0 else
+                ord("6") if i == 1 else
+                ord("K") if i == 2 else
+                ord("0") + bank if i == 3 else
+                0 if i == 4 else
+                (0xa5 ^ (bank * 0x31) ^ (i * 0x17)) & 0xff
+                for i in range(16)
+            )
+            self.assertEqual(after[bank][0x1f00:0x1f10], expected)
+
+    def test_internal_rom_bank_dump_protocol_and_off_restore(self):
+        internal = [
+            bytearray((bank + offset) & 0xff for offset in range(0x4000))
+            for bank in range(64)
+        ]
+        _, state = boot(
+            new_banks(),
+            [0, 1, 2, 3],
+            [1, 5, 1],
+            stop_after_prompt=False,
+            internal_banks=internal,
+            off_after_dump_lines=129,
+        )
+        capture = bytes(state["serial"])
+        self.assertTrue(capture.startswith(b"GL6ROM2\n"))
+        lines = capture.splitlines()
+        self.assertEqual(len(lines), 129)
+        for index, line in enumerate(lines[1:]):
+            offset = index * 128
+            self.assertEqual(len(line), 271)
+            self.assertEqual(line[:7], f"B00{offset:04X}".encode())
+            block = bytes.fromhex(line[7:263].decode())
+            self.assertEqual(block, bytes(internal[0][offset : offset + 128]))
+            crc = f"{binascii.crc_hqx(block, 0xffff):04X}".encode()
+            self.assertEqual(line[263:267], crc)
+            self.assertEqual(line[267:271], crc)
+        self.assertEqual(state["internal_selector"], 0)
+        self.assertTrue(state["off"])
+
+    def test_keyboard_menu_displays_raw_matrix(self):
+        output, _ = boot(
+            new_banks(),
+            [0, 1, 2, 3],
+            [1, 3, 1],
+            stop_after_prompt=False,
+            exit_keyboard=True,
+        )
+        self.assertIn("TASTATURMATRIX  IN1/IN2", output)
+        self.assertIn("0: FF FF", output)
+        self.assertIn("7: DF FF", output)
+
     def test_write_and_survival_across_boot(self):
         banks = new_banks()
         output, state = boot(banks, [0, 1, 2, 3], [1, 1, 1])
@@ -188,6 +338,30 @@ class RAMTest(unittest.TestCase):
         output, _ = boot(new_banks(), [0, 1, 2, 3], [1, 1, 1, 2, 0])
         self.assertIn("VOLLTEST LOESCHT GANZE BANKEN!", output)
         self.assertNotIn("RAM-VOLLTEST: ERGEBNIS", output)
+
+
+def parse_banked_dump(capture, magic, banks):
+    lines = capture.splitlines()
+    blocks_per_bank = 64 if magic == b"GL6RAM1" else 128
+    expected_size = banks * blocks_per_bank
+    if (
+        len(lines) != expected_size + 2
+        or lines[0] != magic
+        or lines[-1] != b"END"
+    ):
+        raise AssertionError("banked dump has an invalid header, length, or end marker")
+    contents = [bytearray(0x2000 if magic == b"GL6RAM1" else 0x4000) for _ in range(banks)]
+    for index, line in enumerate(lines[1:-1]):
+        bank = index // blocks_per_bank
+        offset = (index % blocks_per_bank) * 128
+        if len(line) != 271 or line[:7] != f"B{bank:02X}{offset:04X}".encode():
+            raise AssertionError("banked dump block is out of order or malformed")
+        block = bytes.fromhex(line[7:263].decode())
+        crc = f"{binascii.crc_hqx(block, 0xffff):04X}".encode()
+        if line[263:267] != crc or line[267:271] != crc:
+            raise AssertionError("banked dump block failed CRC verification")
+        contents[bank][offset : offset + 128] = block
+    return contents
 
 
 if __name__ == "__main__":

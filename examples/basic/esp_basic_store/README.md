@@ -1,9 +1,12 @@
-# VGL BASIC Store - Wemos D1 mini
+# VGL BASIC Store and ROM/RAM Capture - Wemos D1 mini
 
 The Wemos D1 mini (ESP8266) stores up to ten VGL BASIC programs in LittleFS.
 The browser can create, view, edit, download and delete slots; the GL6000SL
-uses the existing `CSAVE`/`CLOAD` serial protocol. **No cartridge change is
-required** for the current [BASIC example](../basic.c).
+uses the existing `CSAVE`/`CLOAD` serial protocol. It also receives
+CRC-checked visible/internal ROM captures and four-bank RAM snapshots from
+the [GL6000SL Multi-Test-Cartridge](../../ram_test_gl6000sl/README.md).
+The web UI serves saved dumps, compares two same-type/same-size files and
+deletes captures to free space.
 
 The firmware compiles for the Wemos D1 mini. Neither this version's serial
 transfer nor its wiring has been verified on real hardware. Test with small,
@@ -13,12 +16,12 @@ disposable programs first.
 
 ### Spacehuhn ESP Web Tool
 
-The compiled D1 mini image uses **4 MB flash**, with a 2 MB LittleFS area,
+The compiled D1 mini image uses **4 MB flash**, with a 3 MB LittleFS area,
 and is intended for ESP8266 D1 mini boards with 4 MB flash.
 
 | File | Flash address |
 |---|---|
-| `out/esp_basic_store.ino.bin` | `0x00000` |
+| `out/esp_basic_store-<UTC timestamp>.bin` | `0x00000` |
 
 This is the complete Arduino ESP8266 image, including eboot and the
 application. Do **not** add ESP32 bootloader, partition-table or boot0 files.
@@ -29,22 +32,24 @@ not require a separate image.
 1. Disconnect the GL6000SL from TX/RX and connect the Wemos by USB.
 2. Open [Spacehuhn ESP Web Tool](https://esptool.spacehuhn.com/) in a browser
    with Web Serial support, connect to the ESP8266 and select the serial port.
-3. Add `esp_basic_store.ino.bin`, set its address to `0x00000`, and program it.
+3. Add the generated `esp_basic_store-<UTC timestamp>.bin`, set its address
+   to `0x00000`, and program it.
    The image is configured for DIO, 40 MHz and 4 MB flash.
 4. Restart the Wemos and follow the AP setup below.
 
-**Back up existing flash data first.** Erasing the entire flash destroys saved
-programs and WLAN settings. Even without a full erase, this firmware may
-automatically format the LittleFS area if the existing filesystem is
-incompatible or cannot be mounted. Do not select full erase unless that loss
-is intended.
+**Back up existing flash data first.** This image changes the filesystem
+layout from the previous 2-MB LittleFS build: its filesystem starts at a
+different flash address. Existing BASIC slots, WLAN credentials and dumps
+will not migrate and may be erased when the new firmware formats LittleFS.
+Download saved programs and dumps from the old UI and record WLAN settings
+before flashing. Erasing the entire flash also destroys all saved data.
 
 ### Arduino IDE
 
 1. Install the ESP8266 Arduino core using
    `https://arduino.esp8266.com/stable/package_esp8266com_index.json`.
-2. Select **LOLIN(WEMOS) D1 R2 & mini**, and a flash layout with a LittleFS
-   partition. Disconnect the GL6000SL from TX/RX when flashing.
+2. Select **LOLIN(WEMOS) D1 R2 & mini** and the **4 MB (3 MB LittleFS)**
+   flash layout. Disconnect the GL6000SL from TX/RX when flashing.
 3. Upload `esp_basic_store.ino`. Supply the Wemos separately over USB.
 4. On first startup connect to AP **VGLBASIC-Setup**, password **basic1234**,
    and open `http://192.168.4.1/`. Under **WLAN** select a scanned network or
@@ -66,24 +71,25 @@ existing [softserial notes](../../../include/arch/gl6000sl/softserial.h), not
 GPIO numbers. Check the numbering printed on the actual connector: male and
 female views are mirrored.
 
-| D1 mini | GL6000SL parallel port | Direction and protection |
+| Wemos / GL6000SL | SparkFun BOB-12009 | Direction |
 |---|---|---|
-| RX / GPIO3 | Any of pins 2-9, D0-D7 | GL to Wemos; **5V-to-3.3V level shifter required** |
-| TX / GPIO1 | Pin 11, BUSY | Wemos to GL; use a suitable level shifter |
-| GND | Any of pins 18-25, GND | Common ground |
+| Wemos 5V from USB | HV | High-side reference |
+| Wemos 3V3 | LV | Low-side reference |
+| Wemos GND | GND; GL DB25 pin 18-25 | Common ground |
+| GL DB25 pin 2 (D0) | HV1 → LV1 → Wemos RX/GPIO3 | GL to ESP |
+| Wemos TX/GPIO1 | LV2 → HV2 → GL DB25 pin 11 (BUSY) | ESP to GL |
 
-Never connect a potentially 5V GL output directly to an ESP8266 input. A
-proper level shifter may be used, or a divider of 10k between the GL output
-and RX and 20k from RX to GND (only if the measured output is at most 5V).
-The Wemos TX signal is 3.3V; whether the particular GL6000SL reliably accepts
-that as HIGH has not been verified. If necessary use a suitable 3.3V-to-5V
-logic driver. Check voltages and ground before connecting. Do not connect
-parallel-port pins to Wemos power pins.
+Never connect a potentially 5V GL output directly to an ESP8266 input.
+Check the board pin labels, connector orientation, voltages and common ground
+before connecting. The Wemos TX signal is 3.3V; whether the particular
+GL6000SL reliably accepts that as HIGH has not been verified. If not, use a
+suitable 3.3V-to-5V logic driver. Do not connect parallel-port pins to Wemos
+power pins.
 
 For the SparkFun BOB-12009 style converter, see the
 [wiring and cautions](../../../info/2026-11-29_wemos_basic_session.md#sparkfun-pegelwandler).
-The 1k BUSY pull-down described in the FTDI notes must not be added to this
-converter without checking the voltage: its pull-up is too weak to overcome it.
+Do not add the 1k BUSY pull-down from older FTDI notes: it can overpower the
+converter's weak pull-up.
 Do not leave the powered Wemos/converter connected to an unpowered GL until
 back-powering has been ruled out.
 
@@ -125,6 +131,70 @@ Interrupted or oversized CSAVE transfers do not replace the old slot. Avoid
 web requests and WLAN scans during transfers: the shared serial/web loop has
 no flow control and requests can delay serial processing. Flash storage and
 network connection errors are reported in the interface.
+
+## ROM-/RAM-Diagnose-Cartridge
+
+1. Flash the Multi-Test-Cartridge BIN into the OneROM and start the 6000SL.
+2. Keep the ESP8266 and level shifter powered and connected to the parallel
+   port. The ESP listens automatically; no PC or receive button is needed.
+3. Use `D` for the currently visible 16-KiB window, `I` for the experimental
+   1-MiB internal ROM-bank read, or `R` for a 32-KiB RAM snapshot. `I`
+   requires a second confirmation on the 6000SL.
+4. Wait for the cartridge's completion screen, then use **Dumps** to download
+   or delete captures, or **Vergleichen** to compare two saved files of the
+   same kind and size.
+
+The cartridge sends 128-byte data blocks with bank/address and two CRC-16/
+CCITT fields; the ESP checks order, payload CRC, ROM repeat-read CRC, file
+writes and the final marker. RAM blocks carry a CRC of the captured data but
+are not read a second time. A capture is published only
+after every block and `END` pass validation. Visible ROM captures are
+16,384 bytes; internal ROM captures are 1,048,576 bytes; RAM snapshots are
+32,768 bytes. The internal ROM transfer is text encoded and can take around
+40 minutes at the current software-serial rate. Keep the ESP and level
+shifter powered throughout, and do not access the web UI or scan WLANs during
+a transfer.
+
+`I` follows the local MAME model of 64 internal 16-KiB banks selected with
+port `0x50`; the cartridge saves and restores the current selector and uses
+only modeled values `0–63`. The real GL6000SL bank map has **not** been
+verified, so this mode may hang or produce invalid/duplicate pages. It does
+not dump an external cartridge or hot-swap one. `R` reads four modeled
+8-KiB banks at `C000–DFFF`. The currently active bank includes the running
+diagnostic's stack, globals and work buffer, so it is not an atomic,
+bit-perfect snapshot. The ESP is a serial
+receiver, not a direct memory-bus reader, and web-triggered tests are not
+implemented.
+
+The 3-MB LittleFS layout has space for two 1-MiB internal ROM images plus
+other files. Remove old dumps in the UI when space is low. Captures may
+contain copyrighted ROM contents; keep downloads private and do not commit
+them to Git.
+
+## Rebuilding the timestamped ESP8266 image
+
+Install Arduino CLI and the ESP8266 core once:
+
+```sh
+arduino-cli config add board_manager.additional_urls https://arduino.esp8266.com/stable/package_esp8266com_index.json
+arduino-cli core update-index
+arduino-cli core install esp8266:esp8266
+```
+
+Then run:
+
+```sh
+make -C examples/basic/esp_basic_store firmware
+```
+
+The target builds **LOLIN(WEMOS) D1 R2 & mini**, 4 MB flash with a 3 MB
+LittleFS partition, DIO flash mode and 40 MHz flash speed. It keeps up to
+three files named `out/esp_basic_store-<UTC timestamp>.bin` and refreshes
+`out/esp_basic_store.ino.bin`. Flash the timestamped image at `0x00000`.
+Do not substitute an app-only image. Export old BASIC slots and captures
+before moving from the previous 2-MB LittleFS layout; flashing this
+3-MB-layout firmware can format the old filesystem even without an explicit
+full-chip erase.
 
 The pre-existing ESP32 and AVR paths are retained for compatibility but have
 not been compiled or hardware-tested as part of this Wemos-specific change;

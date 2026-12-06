@@ -1,14 +1,127 @@
 #define VGLDK_NO_SOUND
 #include <vgldk.h>
+#include <arch/gl6000sl/softserial.h>
 
-byte probe_bank, probe_offset, probe_value;
+byte probe_bank, probe_value;
+word probe_address;
+byte selected_rom_bank;
 static byte results[4][16];
 static byte original_bank;
 static byte sequence;
 static byte markers_written;
 byte full_mask, full_fail;
+static byte tx_byte;
 
 extern void full_test(void);
+static void text(const char *s);
+static byte pressed(byte row, byte mask);
+byte wait_key(void);
+
+static void send_byte(void) __naked {
+	__asm
+		dec sp
+		ld hl, #0
+		add hl, sp
+		ld (hl), #1
+		ld hl, #_tx_byte
+		push hl
+		call _serial_put
+		pop hl
+		inc sp
+		ret
+	__endasm;
+}
+
+static void tx(byte value) {
+	tx_byte = value;
+	send_byte();
+}
+
+static void tx_hex(byte value) {
+	const char *digits = "0123456789ABCDEF";
+	tx(digits[value >> 4]);
+	tx(digits[value & 15]);
+}
+
+static void tx_word(word value) {
+	tx_hex((byte)(value >> 8));
+	tx_hex((byte)value);
+}
+
+static word crc_step(word crc, byte value) {
+	byte i;
+	crc ^= (word)value << 8;
+	for (i = 0; i < 8; i++)
+		crc = (crc & 0x8000) ? (crc << 1) ^ 0x1021 : crc << 1;
+	return crc;
+}
+
+static byte rom_block[128];
+
+static void dump_rom_window(void) {
+	word offset, crc1, crc2;
+	byte i;
+	const volatile byte *rom = (const volatile byte *)0;
+
+	lcd_clear();
+	text("ROM-DUMP: CPU-FENSTER 0000-3FFF\n");
+	text("16 KIB, NUR LESEZUGRIFF\n");
+	text("ESP MUSS AM PARALLELPORT LAUFEN.\n");
+	text("OFF BRICHT NACH BLOCK AB.\n");
+
+	tx('G'); tx('L'); tx('6'); tx('R'); tx('O'); tx('M'); tx('1'); tx('\n');
+	for (offset = 0; offset < 0x4000; offset += 128) {
+		if (pressed(7, 1)) poweroff();
+		crc1 = crc2 = 0xffff;
+		for (i = 0; i < 128; i++) {
+			rom_block[i] = rom[offset + i];
+			crc1 = crc_step(crc1, rom_block[i]);
+		}
+		for (i = 0; i < 128; i++)
+			crc2 = crc_step(crc2, rom[offset + i]);
+
+		tx('B');
+		tx_word(offset);
+		for (i = 0; i < 128; i++) tx_hex(rom_block[i]);
+		tx_word(crc1);
+		tx_word(crc2);
+		tx('\n');
+	}
+	tx('E'); tx('N'); tx('D'); tx('\n');
+
+	lcd_clear();
+	text("ROM-FENSTER UEBERTRAGEN.\n");
+	text("WEBSEITE: DUMP HERUNTERLADEN.\n");
+	text("ENTER/ESC: MENUE  OFF: AUS");
+	wait_key();
+}
+
+static void show_keyboard_matrix(void) {
+	byte row, in1, in2;
+	const char *hex = "0123456789ABCDEF";
+
+	for (;;) {
+		lcd_clear();
+		text("TASTATURMATRIX  IN1/IN2\n");
+		for (row = 0; row < 8; row++) {
+			keyboard_matrix_out((byte)~(1u << row));
+			in1 = keyboard_matrix_in1();
+			in2 = keyboard_matrix_in2();
+			lcd_putchar('0' + row);
+			text(": ");
+			lcd_putchar(hex[in1 >> 4]);
+			lcd_putchar(hex[in1 & 15]);
+			lcd_putchar(' ');
+			lcd_putchar(hex[in2 >> 4]);
+			lcd_putchar(hex[in2 & 15]);
+			lcd_putchar('\n');
+		}
+		keyboard_matrix_out(0xff);
+		text("ENTER/ESC: ZURUECK  OFF: AUS");
+		if (pressed(7, 1)) poweroff();
+		if (pressed(7, 0x20) || pressed(5, 4)) return;
+	}
+}
 
 byte bank_register(void) __naked {
 	__asm
@@ -21,9 +134,7 @@ void probe_read(void) __naked {
 	__asm
 	ld a, (_probe_bank)
 	ld c, a
-	ld a, (_probe_offset)
-	ld l, a
-	ld h, #0xdf
+	ld hl, (_probe_address)
 	in a, (0x53)
 	ld b, a
 	ld a, c
@@ -41,9 +152,7 @@ void probe_write(void) __naked {
 	__asm
 	ld a, (_probe_bank)
 	ld c, a
-	ld a, (_probe_offset)
-	ld l, a
-	ld h, #0xdf
+	ld hl, (_probe_address)
 	ld a, (_probe_value)
 	ld d, a
 	in a, (0x53)
@@ -55,6 +164,130 @@ void probe_write(void) __naked {
 	out (0x53), a
 	ret
 	__endasm;
+}
+
+static byte read_ram_dump_byte(byte bank, word address) {
+	probe_bank = bank;
+	probe_address = address;
+	probe_read();
+	return probe_value;
+}
+
+static void send_banked_block(byte bank, word offset, byte ram) {
+	word crc1 = 0xffff, crc2 = 0xffff;
+	word address = (ram ? 0xc000 : 0) + offset;
+	byte i;
+	const volatile byte *rom = (const volatile byte *)0;
+
+	for (i = 0; i < 128; i++) {
+		rom_block[i] = ram ? read_ram_dump_byte(bank, address + i) : rom[offset + i];
+		crc1 = crc_step(crc1, rom_block[i]);
+	}
+	if (ram) {
+		crc2 = crc1;
+	} else {
+		for (i = 0; i < 128; i++) {
+			crc2 = crc_step(crc2, rom[offset + i]);
+		}
+	}
+
+	tx('B');
+	tx_hex(bank);
+	tx_word(offset);
+	for (i = 0; i < 128; i++) tx_hex(rom_block[i]);
+	tx_word(crc1);
+	tx_word(crc2);
+	tx('\n');
+}
+
+byte internal_rom_bank(void) __naked {
+	__asm
+	in a, (0x50)
+	ret
+	__endasm;
+}
+
+static void select_internal_rom_bank(void) __naked {
+	__asm
+	ld a, (_selected_rom_bank)
+	out (0x50), a
+	ret
+	__endasm;
+}
+
+static void dump_internal_rom(void) {
+	byte bank, old_bank = internal_rom_bank();
+	word offset;
+
+	lcd_clear();
+	text("ROM-BANKS 0..63 (MAME).\n");
+	text("HARDWARE NICHT VERIFIZIERT!\n");
+	text("BANKPORT WIRD UMGESCHALTET.\n");
+	text("ENTER: START  ESC: ABBRUCH");
+	if (wait_key() != 1) return;
+
+	if (old_bank > 63) {
+		lcd_clear();
+		text("PORT 50 NICHT 0..63.\n");
+		text("ROM-DUMP ABGEBROCHEN.\n");
+		wait_key();
+		return;
+	}
+
+	lcd_clear();
+	text("INTERN-ROM 64 X 16 KIB\n");
+	text("MODELLBANKING, UNGETESTET.\n");
+	text("TRANSFER DAUERT CA. 40 MIN.\n");
+	text("OFF BRICHT AB.\n");
+
+	tx('G'); tx('L'); tx('6'); tx('R'); tx('O'); tx('M'); tx('2'); tx('\n');
+	for (bank = 0; bank < 64; bank++) {
+		selected_rom_bank = bank;
+		select_internal_rom_bank();
+		for (offset = 0; offset < 0x4000; offset += 128) {
+			if (pressed(7, 1)) {
+				selected_rom_bank = old_bank;
+				select_internal_rom_bank();
+				poweroff();
+			}
+			send_banked_block(bank, offset, 0);
+		}
+	}
+	selected_rom_bank = old_bank;
+	select_internal_rom_bank();
+	tx('E'); tx('N'); tx('D'); tx('\n');
+
+	lcd_clear();
+	text("INTERN-ROM UEBERTRAGEN.\n");
+	text("WEB: DUMP HERUNTERLADEN.\n");
+	text("ENTER/ESC: MENUE  OFF: AUS");
+	wait_key();
+}
+
+static void dump_ram(void) {
+	byte bank;
+	word offset;
+
+	lcd_clear();
+	text("RAM-SNAPSHOT: 4 X 8 KIB\n");
+	text("C000-DFFF, NUR LESEZUGRIFF.\n");
+	text("PROGRAMM-RAM IST ENTHALTEN.\n");
+	text("OFF BRICHT NACH BLOCK AB.\n");
+
+	tx('G'); tx('L'); tx('6'); tx('R'); tx('A'); tx('M'); tx('1'); tx('\n');
+	for (bank = 0; bank < 4; bank++) {
+		for (offset = 0; offset < 0x2000; offset += 128) {
+			if (pressed(7, 1)) poweroff();
+			send_banked_block(bank, offset, 1);
+		}
+	}
+	tx('E'); tx('N'); tx('D'); tx('\n');
+
+	lcd_clear();
+	text("RAM-DUMP UEBERTRAGEN.\n");
+	text("WEB: DUMP HERUNTERLADEN.\n");
+	text("ENTER/ESC: MENUE  OFF: AUS");
+	wait_key();
 }
 
 static void text(const char *s) {
@@ -90,6 +323,13 @@ byte wait_key(void) {
 			}
 			return 2;
 		}
+		{
+			byte key = keyboard_inkey();
+			if (key == 'k' || key == 'K') return 3;
+			if (key == 'd' || key == 'D') return 4;
+			if (key == 'i' || key == 'I') return 5;
+			if (key == 'r' || key == 'R') return 6;
+		}
 	}
 }
 
@@ -107,7 +347,7 @@ static void sample(void) {
 	for (bank = 0; bank < 4; bank++) {
 		probe_bank = bank;
 		for (offset = 0; offset < 16; offset++) {
-			probe_offset = offset;
+			probe_address = 0xdf00 + offset;
 			probe_read();
 			results[bank][offset] = probe_value;
 		}
@@ -153,8 +393,10 @@ static void show(void) {
 	}
 	text("\nNUR 16 BYTES JE BANK GEPRUEFT.\n");
 	text("FOTO MACHEN UND VERGLEICHEN!\n");
-	text("ENTER: MARKER   F: RAM-TEST\n");
-	text("ESC: ERNEUT LESEN  OFF: AUS");
+	text("ENTER: MARKER SCHREIBEN\n");
+	text("F: RAM-VOLLTEST (ZERSTOERT!)\n");
+	text("K: KEYS D:ROM I:INT R:RAM\n");
+	text("ESC: NEU LESEN  OFF: AUS");
 }
 
 static void write_markers(void) {
@@ -170,14 +412,14 @@ static void write_markers(void) {
 	for (bank = 0; bank < 4; bank++) {
 		probe_bank = bank;
 		for (offset = 0; offset < 16; offset++) {
-			probe_offset = offset;
+			probe_address = 0xdf00 + offset;
 			probe_value = expected(bank, offset, sequence);
 			probe_write();
 		}
 	}
 }
 
-void full_done(void) {
+static void show_full_result(void) {
 	byte bank, bit = 1, passed = 0;
 	lcd_init();
 	lcd_clear();
@@ -192,8 +434,18 @@ void full_done(void) {
 	}
 	text("\nOK: "); lcd_putchar('0' + passed);
 	text(" X 8 KIB (SIEHE ANLEITUNG)\n");
+	text("R: RAM-DUMP  I: INT-ROM\n");
 	text("FOTO MACHEN. OFF: AUS");
-	for (;;) if (pressed(7, 1)) poweroff();
+}
+
+void full_done(void) {
+	byte key;
+	for (;;) {
+		show_full_result();
+		key = wait_key();
+		if (key == 5) dump_internal_rom();
+		else if (key == 6) dump_ram();
+	}
 }
 
 static void start_full(void) {
@@ -242,6 +494,22 @@ void main(void) {
 		key = wait_key();
 		if (key == 2) {
 			start_full();
+		} else if (key == 3) {
+			show_keyboard_matrix();
+			sample();
+			show();
+		} else if (key == 4) {
+			dump_rom_window();
+			sample();
+			show();
+		} else if (key == 5) {
+			dump_internal_rom();
+			sample();
+			show();
+		} else if (key == 6) {
+			dump_ram();
+			sample();
+			show();
 		} else if (key == 1) {
 			lcd_clear();
 			text("WARNUNG: SCHREIBT TESTMUSTER!\n");
@@ -255,6 +523,8 @@ void main(void) {
 				text("\nOFF, DANN WIEDER EINSCHALTEN.");
 				key = wait_key();
 				if (key == 2) start_full();
+				else if (key == 5) dump_internal_rom();
+				else if (key == 6) dump_ram();
 			}
 		}
 	}

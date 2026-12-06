@@ -1,10 +1,11 @@
-# GL6000SL: experimentelle RAM-Testcartridge
+# GL6000SL Multi-Test-Cartridge (RAM, Tastatur und ROM/RAM-Dumps)
 
 **Noch nicht auf echter Hardware getestet. Datenverlust möglich!**
-Die Cartridge prüft vier vermutete Bankauswahlen `0–3` über Port `53` und
-das Fenster `C000–DFFF`. Diese Eingrenzung folgt dem MAME-Modell und älteren
-VGLDK-Notizen; sie ist keine vollständige Untersuchung aller denkbaren
-Registerwerte oder eine Bestätigung der tatsächlichen Hardware.
+Das Beispiel bündelt RAM-Banktests, eine Tastaturmatrixanzeige, einen Dump
+des sichtbaren ROM-Fensters, einen experimentellen internen ROM-Bankdump
+und einen Snapshot der vier modellierten RAM-Bänke. Die Banking-Angaben
+folgen dem lokalen MAME-Modell; sie bestätigen nicht die tatsächliche
+Speicherbelegung jedes GL6000SL.
 
 ## Sicherheit und Vorbereitung
 
@@ -23,9 +24,73 @@ Registerwerte oder eine Bestätigung der tatsächlichen Hardware.
   **Keine Batterie entfernen**: OFF/ON beweist keinen Erhalt ohne
   Hauptbatterien oder über längere Zeit.
 
+## Bedienung
+
+Nach der Startwarnung zeigt das Menü diese Aktionen:
+
+| Taste | Aktion | Datenwirkung |
+|---|---|---|
+| ENTER | RAM-Bankmarkierungen lesen; danach optional 16-Byte-Marker schreiben | Schreiben nur nach zweiter Bestätigung |
+| F | Volltest der erkannten RAM-Bänke | Zerstört den gesamten getesteten 8-KiB-Bankinhalt |
+| K | Tastaturmatrix anzeigen | Nur lesen |
+| D | Sichtbares ROM-Fenster `0000–3FFF` an den ESP übertragen | Nur lesen |
+| I | Interne ROM-Bänke 0–63 an den ESP übertragen | Bankregister `0x50` wird umgeschaltet; Modellannahme |
+| R | RAM-Snapshot der Bänke 0–3 an den ESP übertragen | Nur lesen; laufender Programm-RAM ist enthalten |
+| ESC | RAM-Markierungen neu lesen | Nur lesen |
+| OFF | Gerät ausschalten | — |
+
+`D` liest die zur Laufzeit sichtbaren Adressen `0000–3FFF` (16 KiB).
+`I` liest 64 Seiten zu je 16 KiB über Port `0x50`, insgesamt 1 MiB. Das
+64-Bank-Modell stammt aus MAME. Die Cartridge fragt den bisherigen Wert ab,
+verwendet nur Werte `0–63` und stellt den ursprünglichen Wert nach dem Dump
+wieder her; trotzdem ist dieser Modus auf echter Hardware **nicht
+verifiziert** und kann bei abweichender Bankbelegung hängen bleiben. Vor
+dem Start erscheint eine zusätzliche Warnung. Bei etwa 9600 Baud dauert
+der Transfer ungefähr 40 Minuten. Ein externer Cartridge-Dump oder
+Cartridge-Hot-Swapping ist nicht implementiert.
+
+`R` liest vier 8-KiB-Bänke aus dem modellierten Fenster `C000–DFFF` (32 KiB
+gesamt), ohne den RAM-Test zu starten oder RAM-Muster zu schreiben. Der
+Snapshot ist kein atomarer Hardware-Schnappschuss: In der gerade aktiven
+Programm-Bank liegen Stack, globale Variablen und der Dump-Arbeitspuffer;
+diese Bytes zeigen den laufenden Diagnosecode und können sich während des
+Lesens ändern. Jeder RAM-Block wird einmal gelesen und mit CRC-16
+übertragen; eine zweite Messung entfällt, damit sich veränderliche
+Programmdaten oder gespiegelte Bänke nicht als Transportfehler ausgeben.
+`R` eignet sich deshalb für einen Vorher/Nachher-Vergleich, nicht für eine
+bitgenaue Sicherung des gerade laufenden Programms. Der sichtbare
+E000-Bildschirm-Bereich wird nicht als zusätzlicher unabhängiger RAM
+angenommen.
+
+Der ESP prüft Blockfolge, Adresse und CRC-16, verwirft unvollständige
+Transfers und speichert nur vollständig empfangene Dateien. Unter
+„Dumps“ lassen sie sich herunterladen oder löschen; unter „Vergleichen“
+können zwei Dumps gleichen Typs und gleicher Größe byteweise verglichen
+werden. Angezeigt werden Gleichheit oder Anzahl und erste Adresse der
+Abweichungen. Die Cartridge kann keinen Test am 6000SL aus der Ferne
+starten; alle Tests werden am Gerät gewählt.
+
+## Vorlagen und GL6000SL-spezifische Grenzen
+
+Das Projekt
+[kresp0/vtech-genio2000-rom-dumper](https://github.com/kresp0/vtech-genio2000-rom-dumper)
+liest auf einem spanischen Genio 2000 interne ROM-Banken, externe ROMs und
+Super-Memoria-SRAM. Es verwendet dafür Genio-spezifische Bankregister,
+ROM/RAM-Laufzeitverlagerung und ein eigenes serielles Framing. Diese
+Register und Verfahren sind **nicht** ungeprüft auf den GL6000SL übertragbar;
+insbesondere Cartridge-Hot-Swapping ist hier nicht implementiert.
+
+Die GL6000SL-Tastatur-, Power-off- und Softserial-Treiber folgen
+[hotkeymuc/vgldk](https://github.com/hotkeymuc/vgldk) und den darauf
+aufbauenden lokalen Tests. Das ESP-Protokoll verwendet den vorhandenen
+Parallelport-Datenkanal statt eines direkten Zugriffs auf Speicherleitungen.
+Der SparkFun BOB-12009 ist ein bidirektionaler Pegelwandler mit
+HV/LV-Referenzen; seine konkreten Signalpegel und das UART-Timing am
+6000SL müssen noch am echten Aufbau geprüft werden.
+
 ## 1. Bank-Markierungen schreiben und vergleichen
 
-1. Neueste `out/ram-test-<UTC-Zeitstempel>.bin` als ROM-Inhalt in OneROM
+1. Neueste `out/multi-test-<UTC-Zeitstempel>.bin` als ROM-Inhalt in OneROM
    laden; die bereits für eBASIC funktionierende Konfiguration verwenden.
 2. Gerät starten und bei der Warnung ENTER drücken. Die vier Auswahlen
    werden auf vorhandene Markierungen geprüft; dabei werden noch keine
@@ -87,13 +152,45 @@ Start überschrieben worden sein. Das ist kein Nachweis einer Batterie oder
 der persistenten Größe der gesamten Bank. Neue Schreibaktionen wählen eine
 Laufnummer, die von zuvor erkannten Markierungen abweicht.
 
+## 4. RAM-Snapshots vor und nach einem Test
+
+1. Nach der Startwarnung `R` wählen, bevor ENTER die Testmarkierungen
+   schreibt. Das erzeugt einen `ram-...bin`-Snapshot mit vier 8-KiB-Bänken.
+2. Danach die Markierungen oder den destruktiven Volltest ausführen. Nach
+   dem Markierungstest `R` im Menü wählen; nach dem Volltest `R` auf der
+   Ergebnisanzeige.
+3. Im ESP-Webinterface die beiden `ram-...bin`-Dateien unter
+   **Vergleichen** auswählen. Das Ergebnis nennt die Anzahl der geänderten
+   Bytes und die erste Bank/Adresse.
+
+Der Vergleich enthält erwartbare Änderungen der laufenden Cartridge,
+einschließlich Stack und Diagnosedaten; er beweist allein keinen
+Hardwarefehler. Ein Volltest überschreibt die getesteten Bänke und ist
+destruktiv. Der Snapshot ist keine Sicherung, aus der das Programm oder
+gespeicherte Daten wiederhergestellt werden können.
+
 ## Grenzen und Bauen
 
 Falls `PORT 53 NICHT 0..3` erscheint, bricht die Cartridge ab, ohne Port
-`53` umzuschalten. Port `54` und `55` werden nicht geändert. Interrupts
-sind beim Cartridge-Start deaktiviert; reale Hardware und NMI-Verhalten
-sind nicht geprüft. Bei fehlender Anzeige oder Absturz ausschalten und
-den früheren OneROM-Inhalt wiederherstellen.
+`53` umzuschalten. RAM-Snapshots lesen dieselben modellierten Werte `0–3`
+kurzzeitig über eine stacklose Bank-Proberoutine; der normale Programmstack
+bleibt in seiner ursprünglichen Bank. Der interne ROM-Dump nutzt Port `50`
+mit den im MAME-Treiber beschriebenen Werten `0–63` und stellt den
+ursprünglichen Bankwert nach Abschluss oder OFF wieder her. Diese
+Bankzuordnungen und das elektrische Verhalten sind auf realer Hardware
+nicht bestätigt. Port `54` und `55` werden nicht geschrieben. Interrupts
+sind beim Cartridge-Start deaktiviert; NMI-Verhalten ist nicht geprüft. Bei
+fehlender Anzeige oder Absturz ausschalten und den früheren OneROM-Inhalt
+wiederherstellen.
+
+RAM-Snapshots haben die Reihenfolge Bank 0–3, je `C000–DFFF`. Der aktuell
+aktive Bankbereich enthält die laufende Anwendung einschließlich Stack,
+globaler Variablen und Dump-Arbeitspuffer; diese Bereiche sind keine
+unveränderte Momentaufnahme. RAM-Blöcke werden einmal gelesen; der ESP
+prüft ihren CRC-16 gegen die übertragenen Daten. Eine zweite Lesung wird
+wegen des laufenden Programms und möglicher Bankspiegelungen nicht als
+Zuverlässigkeitsnachweis verwendet. Der Bereich `E000–FFFF` wird nicht als
+eigenständiger zusätzlicher Speicher ausgegeben.
 
 ```sh
 make -C examples/ram_test_gl6000sl cart
@@ -102,6 +199,48 @@ make -C examples/ram_test_gl6000sl check
 
 Benötigt werden SDCC, `sdasz80`, Make und Python 3; für die Modelltests
 zusätzlich `z80==1.2.0`. Der Build erzeugt eine zeitgestempelte 32-KiB-BIN
-und behält höchstens drei davon. Modelltests decken unter anderem
-Spiegelung, Fehler während des Volltests, Abbruch, OFF und simulierten
-Neustart ab. Sie belegen keine Eigenschaften realer Hardware.
+und behält höchstens drei davon. Modelltests decken RAM-Marker vor/nach
+dem Schreiben, RAM- und ROM-Transferformat/CRCs, interne ROM-Bankumschaltung,
+Wiederherstellung bei OFF, Spiegelung, Fehler während des Volltests,
+Abbruch und simulierten Neustart ab. Sie belegen keine Eigenschaften
+realer Hardware.
+
+## ESP8266 und SparkFun-Pegelwandler
+
+Die Firmware im Verzeichnis
+[`examples/basic/esp_basic_store/`](../basic/esp_basic_store/) übernimmt
+weiterhin die BASIC-Speicherfunktion und empfängt ROM- und RAM-Dumps über
+den parallelen Druckerport. Der ESP greift **nicht** direkt auf den
+Cartridge-Bus oder den RAM-Bus zu. Im Webinterface können gespeicherte
+Dumps desselben Typs und derselben Größe byteweise verglichen werden.
+
+Für den
+[SparkFun Logic Level Converter BOB-12009](https://github.com/sparkfun/Logic_Level_Bidirectional)
+beide Geräte ausschalten und nach Beschriftung der Platine verbinden. Bei
+einem Wemos D1 mini:
+
+| Verbindung | Richtung |
+|---|---|
+| Wemos `5V` (USB) | Pegelwandler `HV` |
+| Wemos `3V3` | Pegelwandler `LV` |
+| Wemos `GND` | Pegelwandler `GND` und GL6000SL DB25 Pin 18–25 |
+| GL6000SL DB25 Pin 2 (`D0`) | `HV1` → `LV1` → Wemos `RX/GPIO3` |
+| Wemos `TX/GPIO1` | `LV2` → `HV2` → GL6000SL DB25 Pin 11 (`BUSY`) |
+
+`HV`/`LV` sind Referenzversorgungen des Wandlers; Datenpins niemals mit
+Versorgungspins verwechseln. Keine 5-V-Leitung direkt an einen ESP-Eingang
+anschließen. Den Wemos separat über USB versorgen. Den 1-kΩ-Pulldown aus
+älteren FTDI-Anleitungen **nicht zusätzlich** an BUSY anschließen: Er kann
+den Pull-up des SparkFun-Wandlers zu stark belasten. Steckeransicht,
+Pinzählung, Spannungen und die konkrete Pegelwandler-Bestückung vor dem
+Anschluss prüfen. Bei Übertragung nicht im Webinterface surfen; bei
+Problemen zuerst beide Geräte ausschalten. Wandler/ESP nicht mit einem
+ausgeschalteten 6000SL verbunden lassen, solange Rückspeisung über die
+Signalleitungen nicht ausgeschlossen ist.
+
+Der ESP startet einen Setup-Access-Point und versucht gleichzeitig, sich
+mit dem gespeicherten WLAN zu verbinden. Verbinde dich mit
+`VGLBASIC-Setup` (Standardpasswort `basic1234`) und öffne
+`http://192.168.4.1/`. Zugang und WLAN-Passwort sind nicht gegen
+unbefugten Zugriff geschützt. Zugangsdaten vor dem Einsatz im Sketch ändern
+und das Gerät nicht ungeschützt ins Internet stellen.

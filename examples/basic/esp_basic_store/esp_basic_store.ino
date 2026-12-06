@@ -58,15 +58,209 @@
 
 #if WIFI_CAPABLE
 
+#include <time.h>
+
 #define SLOT_MAX_LEN 4096	// text representation can be larger than BASIC's 2048-byte RAM
 #define AP_SSID "VGLBASIC-Setup"
 #define AP_PASS "basic1234"	// must be >=8 chars for a WPA2 AP
 #define WIFI_CREDS_FILE "/wifi.txt"
 #define SERIAL_RX_TIMEOUT_MS 5000	// abort a stuck CSAVE if the VGL goes quiet mid-transfer
+#define ROM_CAPTURE_TIMEOUT_MS 3600000UL
+#define ROM_BLOCK_SIZE 128
+#define ROM_BLOCKS_PER_BANK 128
+#define RAM_BLOCKS_PER_BANK 64
+#define ROM_MAX_BANKS 64
+#define ROM_V1_LINE_SIZE 270
+#define ROM_V2_LINE_SIZE 272
+#define ROM_TEMP_FILE "/dump-capture.tmp"
+
+enum DumpKind : uint8_t {
+	DUMP_NONE,
+	DUMP_VISIBLE_ROM,
+	DUMP_INTERNAL_ROM,
+	DUMP_RAM
+};
 
 WebServerClass server(80);
 String transferStatus = "Noch keine Uebertragung.";
 bool filesystemReady = false;
+bool dumpCaptureActive = false;
+bool dumpCaptureCandidate = false;
+uint16_t dumpCaptureBlocks = 0;
+uint16_t dumpCaptureTotalBlocks = 0;
+uint16_t dumpLineLength = 0;
+uint8_t dumpCaptureKind = DUMP_NONE;
+uint32_t dumpLastByteAt = 0;
+char dumpLine[ROM_V2_LINE_SIZE];
+File dumpCaptureFile;
+String dumpCapturePath;
+
+uint16_t romCrcStep(uint16_t crc, uint8_t value) {
+	crc ^= (uint16_t)value << 8;
+	for (uint8_t i = 0; i < 8; i++)
+		crc = (crc & 0x8000) ? (crc << 1) ^ 0x1021 : crc << 1;
+	return crc;
+}
+
+bool parseHex(const char *text, size_t length, uint16_t &value) {
+	value = 0;
+	for (size_t i = 0; i < length; i++) {
+		char c = text[i];
+		uint8_t digit;
+		if (c >= '0' && c <= '9') digit = c - '0';
+		else if (c >= 'A' && c <= 'F') digit = c - 'A' + 10;
+		else if (c >= 'a' && c <= 'f') digit = c - 'a' + 10;
+		else return false;
+		value = (value << 4) | digit;
+	}
+	return true;
+}
+
+const char *dumpPrefix(uint8_t kind) {
+	if (kind == DUMP_VISIBLE_ROM) return "rom-visible-";
+	if (kind == DUMP_INTERNAL_ROM) return "rom-internal-";
+	if (kind == DUMP_RAM) return "ram-";
+	return "dump-";
+}
+
+const char *dumpLabel(uint8_t kind) {
+	if (kind == DUMP_VISIBLE_ROM) return "sichtbarer ROM-Dump";
+	if (kind == DUMP_INTERNAL_ROM) return "interner ROM-Dump";
+	if (kind == DUMP_RAM) return "RAM-Snapshot";
+	return "Dump";
+}
+
+String newDumpCapturePath(uint8_t kind) {
+	time_t now = time(nullptr);
+	if (now > 1760000000) {
+		struct tm utc;
+		gmtime_r(&now, &utc);
+		char stamp[24];
+		snprintf(stamp, sizeof(stamp), "%04d%02d%02d-%02d%02d%02dZ",
+		         utc.tm_year + 1900, utc.tm_mon + 1, utc.tm_mday,
+		         utc.tm_hour, utc.tm_min, utc.tm_sec);
+		return "/" + String(dumpPrefix(kind)) + String(stamp) + ".bin";
+	}
+	return "/" + String(dumpPrefix(kind)) + "uptime-" + String(millis()) + ".bin";
+}
+
+void abortDumpCapture(const String &reason) {
+	if (dumpCaptureFile) dumpCaptureFile.close();
+	if (LittleFS.exists(ROM_TEMP_FILE)) LittleFS.remove(ROM_TEMP_FILE);
+	dumpCaptureActive = false;
+	dumpCaptureCandidate = false;
+	dumpCaptureBlocks = 0;
+	dumpCaptureTotalBlocks = 0;
+	dumpLineLength = 0;
+	dumpCaptureKind = DUMP_NONE;
+	dumpCapturePath = "";
+	transferStatus = reason;
+}
+
+bool beginDumpCapture(uint8_t kind, uint8_t banks) {
+	if (!filesystemReady) {
+		transferStatus = "Dump fehlgeschlagen: Dateisystem nicht verfuegbar.";
+		return false;
+	}
+	if (LittleFS.exists(ROM_TEMP_FILE) && !LittleFS.remove(ROM_TEMP_FILE)) {
+		transferStatus = "Dump fehlgeschlagen: temporaere Datei kann nicht geloescht werden.";
+		return false;
+	}
+	dumpCaptureFile = LittleFS.open(ROM_TEMP_FILE, "w");
+	if (!dumpCaptureFile) {
+		transferStatus = "Dump fehlgeschlagen: Datei kann nicht angelegt werden.";
+		return false;
+	}
+	dumpCapturePath = newDumpCapturePath(kind);
+	dumpCaptureKind = kind;
+	dumpCaptureBlocks = 0;
+	dumpCaptureTotalBlocks = (uint16_t)banks *
+	                         (kind == DUMP_RAM ? RAM_BLOCKS_PER_BANK : ROM_BLOCKS_PER_BANK);
+	dumpCaptureActive = true;
+	dumpLastByteAt = millis();
+	transferStatus = String(dumpLabel(kind)) + " wird empfangen (0/" +
+	                 String(dumpCaptureTotalBlocks) + " Bloecke).";
+	return true;
+}
+
+void processDumpLine() {
+	if (!dumpCaptureActive) {
+		if (dumpLineLength != 8) return;
+		if (memcmp(dumpLine, "GL6ROM1\n", 8) == 0)
+			beginDumpCapture(DUMP_VISIBLE_ROM, 1);
+		else if (memcmp(dumpLine, "GL6ROM2\n", 8) == 0)
+			beginDumpCapture(DUMP_INTERNAL_ROM, ROM_MAX_BANKS);
+		else if (memcmp(dumpLine, "GL6RAM1\n", 8) == 0)
+			beginDumpCapture(DUMP_RAM, 4);
+		return;
+	}
+
+	if (dumpCaptureBlocks < dumpCaptureTotalBlocks) {
+		uint16_t bank = 0, offset, sentCrc, repeatedCrc;
+		uint8_t block[ROM_BLOCK_SIZE];
+		const bool banked = dumpCaptureKind != DUMP_VISIBLE_ROM;
+		const uint16_t expectedLineSize = banked ? ROM_V2_LINE_SIZE : ROM_V1_LINE_SIZE;
+		const uint16_t dataOffset = banked ? 7 : 5;
+		const uint16_t crcOffset = dataOffset + ROM_BLOCK_SIZE * 2;
+		const uint16_t blocksPerBank = dumpCaptureKind == DUMP_RAM ?
+		                               RAM_BLOCKS_PER_BANK : ROM_BLOCKS_PER_BANK;
+		if (dumpLineLength != expectedLineSize || dumpLine[0] != 'B' ||
+		    dumpLine[expectedLineSize - 1] != '\n' ||
+		    (banked && !parseHex(dumpLine + 1, 2, bank)) ||
+		    !parseHex(dumpLine + (banked ? 3 : 1), 4, offset) ||
+		    bank != dumpCaptureBlocks / blocksPerBank ||
+		    offset != (dumpCaptureBlocks % blocksPerBank) * ROM_BLOCK_SIZE) {
+			abortDumpCapture("Dump abgebrochen: Block, Bank oder Adresse ungueltig.");
+			return;
+		}
+		for (uint16_t i = 0; i < ROM_BLOCK_SIZE; i++) {
+			uint16_t value;
+			if (!parseHex(dumpLine + dataOffset + i * 2, 2, value)) {
+				abortDumpCapture("Dump abgebrochen: Datenblock enthaelt ungueltige Zeichen.");
+				return;
+			}
+			block[i] = (uint8_t)value;
+		}
+		if (!parseHex(dumpLine + crcOffset, 4, sentCrc) ||
+		    !parseHex(dumpLine + crcOffset + 4, 4, repeatedCrc)) {
+			abortDumpCapture("Dump abgebrochen: CRC-Feld ungueltig.");
+			return;
+		}
+		uint16_t actualCrc = 0xffff;
+		for (uint16_t i = 0; i < ROM_BLOCK_SIZE; i++)
+			actualCrc = romCrcStep(actualCrc, block[i]);
+		if (actualCrc != sentCrc || sentCrc != repeatedCrc) {
+			abortDumpCapture("Dump abgebrochen: CRC-Pruefung fehlgeschlagen.");
+			return;
+		}
+		if (dumpCaptureFile.write(block, sizeof(block)) != sizeof(block)) {
+			abortDumpCapture("Dump abgebrochen: LittleFS-Schreibfehler.");
+			return;
+		}
+		dumpCaptureBlocks++;
+		return;
+	}
+
+	if (dumpLineLength != 4 || memcmp(dumpLine, "END\n", 4) != 0) {
+		abortDumpCapture("Dump abgebrochen: Endmarkierung fehlt.");
+		return;
+	}
+	dumpCaptureFile.close();
+	if (LittleFS.exists(dumpCapturePath) || !LittleFS.rename(ROM_TEMP_FILE, dumpCapturePath)) {
+		abortDumpCapture("Dump vollstaendig, aber Datei konnte nicht veroeffentlicht werden.");
+		return;
+	}
+	String completedPath = dumpCapturePath;
+	uint8_t completedKind = dumpCaptureKind;
+	dumpCaptureActive = false;
+	dumpCaptureCandidate = false;
+	dumpCaptureBlocks = 0;
+	dumpCaptureTotalBlocks = 0;
+	dumpLineLength = 0;
+	dumpCaptureKind = DUMP_NONE;
+	dumpCapturePath = "";
+	transferStatus = String(dumpLabel(completedKind)) + " gespeichert: " + completedPath.substring(1);
+}
 
 String escapeHtml(const String &text) {
 	String result;
@@ -133,7 +327,7 @@ String htmlHeader(const String &title) {
 	     "textarea{width:100%;font-family:monospace}table{border-collapse:collapse}"
 	     "td,th{border:1px solid #888;padding:.4em}code,pre{background:#eee}</style></head><body>";
 	h += "<h2>" + title + "</h2>";
-	h += "<nav><a href='/'>Programme</a> | <a href='/wifi'>WLAN</a> | "
+	h += "<nav><a href='/'>Programme</a> | <a href='/dumps'>Dumps</a> | <a href='/compare'>Vergleichen</a> | <a href='/wifi'>WLAN</a> | "
 	     "<a href='/hilfe'>BASIC und Anschluss</a></nav>";
 	return h;
 }
@@ -165,8 +359,208 @@ void handleRoot() {
 	h += "<p>Serial protocol (from VGL BASIC): <code>CSAVE n</code> stores the "
 	     "current program into slot n, <code>CLOAD n</code> sends it back. "
 	     "n defaults to 0 if omitted.</p>";
+	h += "<p><a href='/dumps'>Empfangene ROM-/RAM-Dumps ansehen</a> | "
+	     "<a href='/compare'>Zwei Dumps vergleichen</a></p>";
 	h += "</body></html>";
 	server.send(200, "text/html", h);
+}
+
+uint8_t dumpKindFromName(const String &name) {
+	if (name.startsWith("rom-visible-")) return DUMP_VISIBLE_ROM;
+	if (name.startsWith("rom-internal-")) return DUMP_INTERNAL_ROM;
+	if (name.startsWith("ram-")) return DUMP_RAM;
+	return DUMP_NONE;
+}
+
+bool validDumpName(const String &name) {
+	if (dumpKindFromName(name) == DUMP_NONE || !name.endsWith(".bin")) return false;
+	for (size_t i = 0; i < name.length(); i++) {
+		char c = name[i];
+		if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
+		      (c >= '0' && c <= '9') || c == '-' || c == '.'))
+			return false;
+	}
+	return name.indexOf("..") < 0;
+}
+
+void appendDumpLink(String &html, String name, size_t size) {
+	if (name.startsWith("/")) name.remove(0, 1);
+	if (!validDumpName(name)) return;
+	html += "<tr><td><a href='/dump?name=" + escapeHtml(name) + "'>" + escapeHtml(name) +
+	        "</a></td><td>" + String(size) + " bytes</td><td>"
+	        "<form style='display:inline' method='POST' action='/delete-dump'>"
+	        "<input type='hidden' name='name' value='" + escapeHtml(name) + "'>"
+	        "<button>Loeschen</button></form></td></tr>";
+}
+
+void handleDumps() {
+	String h = htmlHeader("ROM- und RAM-Dumps");
+	h += "<p>Dumps werden erst nach vollstaendig geprueften Bloecken "
+	     "und gueltiger Endmarkierung veroeffentlicht.</p>";
+	h += "<p>Transferstatus: " + escapeHtml(transferStatus) + "</p>";
+	h += "<table><tr><th>Datei</th><th>Groesse</th><th>Aktion</th></tr>";
+	#if defined(ESP8266)
+		Dir dir = LittleFS.openDir("/");
+		while (dir.next()) appendDumpLink(h, dir.fileName(), dir.fileSize());
+	#else
+		File root = LittleFS.open("/");
+		if (root) {
+			File entry = root.openNextFile();
+			while (entry) {
+				appendDumpLink(h, String(entry.name()), entry.size());
+				entry = root.openNextFile();
+			}
+		}
+	#endif
+	h += "</table><p><a href='/'>&laquo; Zurueck</a></p></body></html>";
+	server.send(200, "text/html; charset=utf-8", h);
+}
+
+void appendDumpOptions(String &html, const char *field) {
+	html += "<select name='" + String(field) + "' required><option value=''>Auswaehlen</option>";
+	#if defined(ESP8266)
+		Dir dir = LittleFS.openDir("/");
+		while (dir.next()) {
+			String name = dir.fileName();
+			if (name.startsWith("/")) name.remove(0, 1);
+			if (validDumpName(name))
+				html += "<option value='" + escapeHtml(name) + "'>" + escapeHtml(name) + "</option>";
+		}
+	#else
+		File root = LittleFS.open("/");
+		if (root) {
+			File entry = root.openNextFile();
+			while (entry) {
+				String name = entry.name();
+				if (name.startsWith("/")) name.remove(0, 1);
+				if (validDumpName(name))
+					html += "<option value='" + escapeHtml(name) + "'>" + escapeHtml(name) + "</option>";
+				entry = root.openNextFile();
+			}
+		}
+	#endif
+	html += "</select>";
+}
+
+void handleCompareForm() {
+	String h = htmlHeader("Dumps vergleichen");
+	h += "<p>Es werden zwei gespeicherte Dateien desselben Dump-Typs und "
+	     "derselben Groesse byteweise verglichen.</p>";
+	h += "<form method='POST' action='/compare'>Erster Dump: ";
+	appendDumpOptions(h, "first");
+	h += "<br>Zweiter Dump: ";
+	appendDumpOptions(h, "second");
+	h += "<br><button>Vergleichen</button></form>";
+	h += "<p><a href='/dumps'>Dumps ansehen</a></p></body></html>";
+	server.send(200, "text/html; charset=utf-8", h);
+}
+
+String dumpAddress(uint8_t kind, uint32_t offset) {
+	uint32_t bankSize = kind == DUMP_RAM ? 0x2000UL : 0x4000UL;
+	if (kind == DUMP_VISIBLE_ROM) {
+		char address[8];
+		snprintf(address, sizeof(address), "0x%04lX", (unsigned long)offset);
+		return String(address);
+	}
+	uint32_t bank = offset / bankSize;
+	uint32_t addressValue = (kind == DUMP_RAM ? 0xc000UL : 0UL) + offset % bankSize;
+	char location[24];
+	snprintf(location, sizeof(location), "Bank %lu, Adresse 0x%04lX",
+	         (unsigned long)bank, (unsigned long)addressValue);
+	return String(location);
+}
+
+void handleCompare() {
+	String first = server.arg("first");
+	String second = server.arg("second");
+	if (!validDumpName(first) || !validDumpName(second) ||
+	    dumpKindFromName(first) != dumpKindFromName(second)) {
+		server.send(400, "text/plain", "Bitte zwei gueltige Dumps desselben Typs auswaehlen.");
+		return;
+	}
+	File a = LittleFS.open("/" + first, "r");
+	File b = LittleFS.open("/" + second, "r");
+	if (!a || !b) {
+		if (a) a.close();
+		if (b) b.close();
+		server.send(404, "text/plain", "Mindestens ein Dump wurde nicht gefunden.");
+		return;
+	}
+	uint32_t sizeA = a.size(), sizeB = b.size();
+	if (sizeA != sizeB) {
+		a.close();
+		b.close();
+		server.send(400, "text/plain", "Dateigroessen unterscheiden sich: " +
+		            String(sizeA) + " und " + String(sizeB) + " Bytes.");
+		return;
+	}
+
+	uint32_t differences = 0, firstDifference = 0;
+	bool foundDifference = false, readError = false;
+	for (uint32_t offset = 0; offset < sizeA; offset++) {
+		int valueA = a.read(), valueB = b.read();
+		if (valueA < 0 || valueB < 0) {
+			readError = true;
+			break;
+		}
+		if ((offset & 0x3ff) == 0) yield();
+		if (valueA != valueB) {
+			if (!foundDifference) {
+				firstDifference = offset;
+				foundDifference = true;
+			}
+			differences++;
+		}
+	}
+	a.close();
+	b.close();
+	if (readError) {
+		server.send(500, "text/plain", "Datei konnte waehrend des Vergleichs nicht vollstaendig gelesen werden.");
+		return;
+	}
+
+	String h = htmlHeader("Vergleichsergebnis");
+	h += "<p>" + escapeHtml(first) + " vs. " + escapeHtml(second) + "</p>";
+	h += "<p>Groesse: " + String(sizeA) + " Bytes</p>";
+	if (!foundDifference) {
+		h += "<p>Die Dateien sind bytegenau identisch.</p>";
+	} else {
+		h += "<p>Abweichende Bytes: " + String(differences) + "<br>Erste Abweichung: "
+		     + escapeHtml(dumpAddress(dumpKindFromName(first), firstDifference))
+		     + " (Dateioffset " + String(firstDifference) + ").</p>";
+	}
+	h += "<p><a href='/compare'>Weitere vergleichen</a></p></body></html>";
+	server.send(200, "text/html; charset=utf-8", h);
+}
+
+void handleDumpDownload() {
+	String name = server.arg("name");
+	if (!validDumpName(name)) {
+		server.send(400, "text/plain", "Ungueltiger Dump-Name");
+		return;
+	}
+	File f = LittleFS.open("/" + name, "r");
+	if (!f) {
+		server.send(404, "text/plain", "Dump nicht gefunden");
+		return;
+	}
+	server.sendHeader("Content-Disposition", "attachment; filename=\"" + name + "\"");
+	server.streamFile(f, "application/octet-stream");
+	f.close();
+}
+
+void handleDeleteDump() {
+	String name = server.arg("name");
+	if (!validDumpName(name)) {
+		server.send(400, "text/plain", "Ungueltiger Dump-Name");
+		return;
+	}
+	if (!LittleFS.exists("/" + name) || !LittleFS.remove("/" + name)) {
+		server.send(500, "text/plain", "Dump konnte nicht geloescht werden.");
+		return;
+	}
+	server.sendHeader("Location", "/dumps");
+	server.send(303);
 }
 
 // CLOAD executes each received line, so reject immediate commands and overlong lines.
@@ -331,23 +725,31 @@ void handleHelp() {
 	       "<tr><td>SOUND f,l / BEEP / PAUSE n</td><td>Ton und Pause</td></tr>"
 	       "<tr><td>RND(n) / ABS(n) / KEY()</td><td>Zufall / Betrag / Taste</td></tr>"
 	       "<tr><td>+ - * / MOD = &lt;&gt; &lt; &gt; &lt;= &gt;=</td><td>Rechnen und Vergleich</td></tr></table>"
-	       "<h3>Wemos D1 mini und GL6000SL</h3><p>Nur spannungsfrei verbinden. "
-	       "Die Steckernummerierung vor Anschluss anhand des Steckers pruefen; "
-	       "die folgende Belegung stammt aus den VGLDK-Softserial-Notizen.</p>"
-	       "<table><tr><th>D1 mini</th><th>GL6000SL Parallelport (DB25)</th></tr>"
-	       "<tr><td>RX / GPIO3</td><td>Pin 2-9 (D0-D7), ueber 5V-zu-3.3V-Pegelwandler</td></tr>"
-	       "<tr><td>TX / GPIO1</td><td>Pin 11 BUSY, ueber passenden Pegelwandler</td></tr>"
-	       "<tr><td>GND</td><td>Pin 18-25 GND</td></tr></table>"
-	       "<p>ESP-Eingaenge sind nicht 5V-tolerant! Geeigneten Pegelwandler verwenden. "
-	       "Ob ein direktes 3.3V-Signal an BUSY sicher als HIGH erkannt wird, ist am Geraet zu pruefen; "
-	       "ggf. geeigneten 3.3V-zu-5V-Treiber verwenden. Keine 5V-Leitung direkt an RX. "
-	       "Bei SparkFun BOB-12009 den 1k Pull-down aus der FTDI-Anleitung nicht "
-	       "zusaetzlich anschliessen: er kann das HIGH-Signal herunterziehen. "
-	       "D1 mini separat ueber USB versorgen; TX/RX beim Flashen abziehen. "
-	       "Wandler nicht an ausgeschalteten GL angeschlossen lassen: moegliche Rueckspeisung. "
-	       "Keine Statusausgaben auf TX: diese Leitung ist die BASIC-Datenleitung.</p>"
+	       "<h3>Wemos D1 mini und SparkFun BOB-12009</h3><p>Nur spannungsfrei verbinden. "
+	       "Vorher DB25-Nummerierung, Platinenbeschriftung, Pegel und gemeinsame Masse pruefen.</p>"
+	       "<table><tr><th>Quelle</th><th>Pegelwandler</th><th>Ziel</th></tr>"
+	       "<tr><td>Wemos 5V (USB)</td><td>HV</td><td>High-Referenz</td></tr>"
+	       "<tr><td>Wemos 3V3</td><td>LV</td><td>Low-Referenz</td></tr>"
+	       "<tr><td>Wemos GND</td><td>GND</td><td>GL DB25 Pin 18-25 (GND)</td></tr>"
+	       "<tr><td>GL DB25 Pin 2 (D0)</td><td>HV1 zu LV1</td><td>Wemos RX/GPIO3</td></tr>"
+	       "<tr><td>Wemos TX/GPIO1</td><td>LV2 zu HV2</td><td>GL DB25 Pin 11 (BUSY)</td></tr></table>"
+	       "<p>ESP-Eingaenge sind nicht 5V-tolerant! Wemos separat ueber USB versorgen. "
+	       "Den 1k-Pulldown aus FTDI-Anleitungen nicht zusaetzlich an BUSY anschliessen: "
+	       "er kann den Pull-up des BOB-12009 herunterziehen. TX/RX beim Flashen abziehen. "
+	       "Wandler nicht an ausgeschalteten GL angeschlossen lassen, solange Rueckspeisung "
+	       "nicht ausgeschlossen ist. Keine Statusausgaben auf TX: das ist die BASIC-Datenleitung.</p>"
 	       "<p>Uebertragung und Pinout sind mit dieser Firmware noch nicht auf echter Hardware verifiziert; "
-	       "bei CLOAD kann vorhandener RAM-Inhalt verloren gehen. Keine WLAN-Scans oder Webzugriffe waehrend Transfers.</p>");
+	       "bei CLOAD kann vorhandener RAM-Inhalt verloren gehen. Keine WLAN-Scans oder Webzugriffe waehrend Transfers.</p>"
+	       "<h3>ROM-/RAM-Diagnose-Cartridge</h3><p>D startet den sichtbaren 16-KiB-ROM-Dump, "
+	       "I den experimentellen 1-MiB-internen ROM-Dump ueber die 64 im MAME-Modell "
+	       "beschriebenen Bankwerte 0-63 und R einen Snapshot der vier 8-KiB-RAM-Banken "
+	       "C000-DFFF. Die interne ROM-Bankzuordnung ist auf echter Hardware ungetestet. "
+	       "RAM-Aufnahmen enthalten auch Arbeitsspeicher der laufenden Cartridge; fuer "
+	       "einen moeglichst aussagekraeftigen Vorher/Nachher-Vergleich zuerst R, dann "
+	       "den RAM-Test und nochmals R starten. Unter <a href='/dumps'>Dumps</a> laden "
+	       "oder unter <a href='/compare'>Vergleichen</a> zwei gleichartige Dateien "
+	       "byteweise vergleichen. Waerend eines Transfers keine Webseiten laden oder "
+	       "WLAN-Scans starten.</p>");
 	h += "</body></html>";
 	server.send(200, "text/html; charset=utf-8", h);
 }
@@ -356,6 +758,11 @@ void setupWeb() {
 	server.on("/", handleRoot);
 	server.on("/slot", handleSlot);
 	server.on("/delete", HTTP_POST, handleDelete);
+	server.on("/dumps", HTTP_GET, handleDumps);
+	server.on("/dump", HTTP_GET, handleDumpDownload);
+	server.on("/delete-dump", HTTP_POST, handleDeleteDump);
+	server.on("/compare", HTTP_GET, handleCompareForm);
+	server.on("/compare", HTTP_POST, handleCompare);
 	server.on("/wifi", HTTP_GET, handleWifiForm);
 	server.on("/wifi", HTTP_POST, handleWifiSave);
 	server.on("/hilfe", HTTP_GET, handleHelp);
@@ -426,17 +833,47 @@ void sendProgramFromSlot(int n) {
 }
 
 void handleSerialProtocol() {
-	if (!Serial.available()) return;
-	int cmd = Serial.read();
-	if (cmd != 'S' && cmd != 'L') return;	// ignore stray/noise bytes
-	int slot = readSlotDigit();
-	if (slot < 0) return;
-	if (!filesystemReady) {
-		transferStatus = "Uebertragung fehlgeschlagen: Dateisystem nicht verfuegbar.";
-		return;
+	if (dumpCaptureActive && millis() - dumpLastByteAt > ROM_CAPTURE_TIMEOUT_MS)
+		abortDumpCapture("Dump abgebrochen: Zeitlimit; unvollstaendige Datei verworfen.");
+
+	while (Serial.available()) {
+		int value = Serial.read();
+		if (dumpCaptureActive || dumpCaptureCandidate) {
+			dumpLastByteAt = millis();
+			if (value == '\n') {
+				if (dumpLineLength >= sizeof(dumpLine)) {
+					abortDumpCapture("Dump abgebrochen: Zeile zu lang.");
+					continue;
+				}
+				dumpLine[dumpLineLength++] = '\n';
+				processDumpLine();
+				dumpCaptureCandidate = dumpCaptureActive;
+				dumpLineLength = 0;
+			} else if (dumpLineLength >= sizeof(dumpLine) - 1) {
+				abortDumpCapture("Dump abgebrochen: Zeile zu lang.");
+			} else {
+				dumpLine[dumpLineLength++] = (char)value;
+			}
+			continue;
+		}
+
+		if (value == 'G') {
+			dumpCaptureCandidate = true;
+			dumpLineLength = 0;
+			dumpLine[dumpLineLength++] = 'G';
+			dumpLastByteAt = millis();
+			continue;
+		}
+		if (value != 'S' && value != 'L') continue;
+		int slot = readSlotDigit();
+		if (slot < 0) continue;
+		if (!filesystemReady) {
+			transferStatus = "Uebertragung fehlgeschlagen: Dateisystem nicht verfuegbar.";
+			continue;
+		}
+		if (value == 'S') receiveProgramToSlot(slot);
+		else sendProgramFromSlot(slot);
 	}
-	if (cmd == 'S') receiveProgramToSlot(slot);
-	else sendProgramFromSlot(slot);
 }
 
 void setup() {
@@ -450,6 +887,7 @@ void setup() {
 		return;
 	}
 	loadAndConnectWifi();
+	configTime(0, 0, "pool.ntp.org", "time.nist.gov");
 
 	MDNS.begin("vglbasic");	// reachable at http://vglbasic.local/ once on the same WLAN
 	setupWeb();

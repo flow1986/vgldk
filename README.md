@@ -20,15 +20,25 @@ edited with GitHub Copilot.
   tested on the real device. Full internal ROM, external cartridges and
   SRAM are not yet supported. The small 4×20 text adapter is not a complete
   Genio compatibility layer.
-* **Next steps:** check USB-serial pinout and voltage compatibility, then
-  test the baseline and compare two local captures. Investigate internal
-  banking before expanding the dumper; do not hot-swap cartridges or
-  blindly change unknown bank registers. Save current OneROM settings and
-  content before testing. Keep captured ROMs private and out of Git.
-* **Future expansion:** sound, persistent ESP/Wi-Fi storage and a combined
-  ROM/RAM/Wi-Fi cartridge remain ideas, not hardware-verified features.
-  Build outputs for the newer cartridges include timestamps; the latest
-  image is committed and up to three timestamped builds are retained.
+* **[Multi-Test-Cartridge](examples/ram_test_gl6000sl/README.md):** the
+  RAM-bank marker/full tests, raw keyboard-matrix diagnostics, a visible
+  16-KiB ROM-window dump, an experimental 1-MiB internal ROM dump and
+  32-KiB snapshots of four modeled RAM banks. The ESP8266 receives checked
+  captures and its web UI downloads, deletes and byte-compares saved files.
+  Internal ROM banking follows MAME's port `0x50` model and is not confirmed
+  on real hardware; the active RAM bank contains live program/stack data and
+  is not an atomic snapshot. External cartridge dumping is not implemented.
+  Detailed usage, limits and SparkFun BOB-12009 wiring are in the example
+  guide. Cartridge and ESP images are built with UTC timestamps.
+* **Next steps:** back up OneROM contents, ESP slots and WLAN settings before
+  flashing or testing. Verify the internal bank map, serial timing, levels,
+  RAM snapshots and ESP comparison on real hardware. Do not hot-swap
+  cartridges. Keep captured ROMs private and out of Git.
+* **Build limits:** the ESP8266 now uses a 3-MB LittleFS layout to hold and
+  compare multiple full internal ROM captures. This changes the prior
+  2-MB filesystem partition location; export existing data before flashing,
+  because it will not migrate automatically. Physical hardware and wiring
+  remain unverified.
 
 Detailed decisions, tests and open questions are in the
 [GL6000SL session notes](info/2026-11-30_gl6000sl_basic_cartridge_portierung.md).

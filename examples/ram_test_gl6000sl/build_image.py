@@ -18,7 +18,7 @@ with stamped.open("xb") as file:
     file.write(data)
 output.write_bytes(data)
 print(f"Cartridge: {stamped}")
-pattern = re.compile(r"ram-test-\d{8}-\d{6}-\d{6}Z\.bin")
+pattern = re.compile(r"multi-test-\d{8}-\d{6}-\d{6}Z\.bin")
 images = sorted((p for p in output.parent.iterdir() if pattern.fullmatch(p.name)), reverse=True)
 for old in images[3:]:
     old.unlink()
