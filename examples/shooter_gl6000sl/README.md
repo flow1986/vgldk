@@ -8,8 +8,10 @@ Sprite-Bilder entsprechen dem BASIC-Programm. Dieselbe
 Es gibt keine künstliche Verzögerung oder Begrenzung der Bildrate.
 
 Im Z80-Modell stimmen die angezeigten Spritepositionen für mehrere
-Eingabefolgen mit dem ausgeführten BASIC-Original überein. Die Cartridge
-wurde **noch nicht auf dem echten 6000SL getestet**.
+Eingabefolgen mit dem ausgeführten BASIC-Original überein. Der Nutzer
+testete die Cartridge auf seinem 6000SL: Sie läuft deutlich schneller,
+die Sprites erscheinen dabei verschwommen. Eine genaue Zeitmessung auf dem
+Gerät liegt noch nicht vor.
 
 ## Start
 

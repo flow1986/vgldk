@@ -1369,6 +1369,33 @@ alle Angaben auf dem konkreten Gerät funktionieren, ist noch zu testen;
 der Nutzer berichtet bereits über erfolgreiche Arbeit mit der originalen
 Speicher-Cartridge, was separat von internem RAM zu betrachten ist.
 
+### Interner RAM und Testcartridge
+
+Der Nutzer möchte Spielstände über OFF und erneutes Einschalten erhalten.
+Eigene Programme verwenden bereits internes RAM; ein gegen Firmware, Stack
+und Bildschirm abgegrenzter persistenter Bereich ist bisher aber nicht
+nachgewiesen. Das MAME-Prestige-Modell verwendet standardmäßig 32 KiB RAM;
+die dortigen Hinweise auf eine NVRAM-Batterie betreffen einen verwandten
+Prestige Elite und beweisen die Pufferung des konkreten 6000SL nicht.
+
+Dafür entstand die experimentelle
+[RAM-Testcartridge](../examples/ram_test_gl6000sl/README.md): Sie testet
+die vermuteten Bankauswahlen `0–3` an Port `53`, zunächst anhand von
+16-Byte-Markierungen. Ein optionaler Volltest schreibt und liest in jeder
+anhand der Markierungen erkannten unterschiedlichen Bank alle 8192 Bytes
+mit mehreren Mustern. Der Volltest läuft aus dem ROM ohne Stackzugriffe,
+weil er auch den laufenden Arbeitsspeicher überschreibt; anschließend werden
+Stack und Anzeige neu initialisiert. Ein getrennter OFF/ON-Vergleich prüft
+nur die 16 Markierungsbytes, nicht die persistente Größe der gesamten Bank.
+
+Die Cartridge wurde in acht Z80-Modelltests geprüft, **noch nicht auf dem
+6000SL**. Die Bankanzahl und Summe bestandener Banktests sind keine Zusage
+für die tatsächlich frei nutzbare oder batteriegepufferte Kapazität;
+teilweise Spiegelungen und Firmware-Nutzung bleiben offen. Cartridge-Start
+und besonders Volltest können interne Daten zerstören: Vorher sichern und
+die Warnungen und den Ablauf in der README beachten. Der Nutzer erklärte
+für diesen Test Datenverlust nach Sicherung für akzeptabel.
+
 **Arbeitsmodell, kein Schaltplan:** Boot-ROM/OneROM und SRAM müssten über
 getrennte, eindeutig dekodierte Freigaben abwechselnd oder in verschiedenen
 Fenstern ansprechbar sein. Wenn ein Bankwechsel den laufenden ROM-Code
@@ -1837,6 +1864,20 @@ und Z80-Tests Clipping, Spriteüberlappung und ungültige `SPRFRAME`-Parameter.
 Der Nutzer bestätigte anschließend, dass die optimierte Version auf seinem
 6000SL sehr gut läuft. Bei gedrückter Taste wird sie etwas langsamer, was
 für ihn aber vertretbar ist.
+
+### Vergleich mit nativer C-Cartridge
+
+Unter [examples/shooter_gl6000sl](../examples/shooter_gl6000sl/README.md)
+liegt dasselbe Shooter-Spiel als native Cartridge mit derselben
+Sprite-Zeichenroutine und ohne künstliche Verzögerung. Im Z80-Modell
+stimmten die Spritepositionen und Punktzahlen für getestete Abläufe mit dem
+BASIC-Original überein; über 20 Schritte ergaben sich etwa 7,2× ohne Taste
+und 9,5× mit gehaltener rechter Pfeiltaste. Das sind Modellwerte, keine
+allgemeinen oder auf dem Gerät gemessenen Geschwindigkeitsfaktoren.
+
+Der Nutzer testete die C-Cartridge auf seinem 6000SL und berichtete, dass sie
+erheblich schneller läuft und die Sprites dabei verschwommen erscheinen.
+Eine genaue Zeitmessung auf dem Gerät wurde nicht mitgeteilt.
 
 ### Vormerken: Cartridge-ROM über 32 KiB
 
