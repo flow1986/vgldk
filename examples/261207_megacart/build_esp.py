@@ -8,6 +8,8 @@ import subprocess
 import tempfile
 from pathlib import Path
 
+from build_utils import prune_timestamped_bins
+
 HERE = Path(__file__).resolve().parent
 
 
@@ -33,6 +35,7 @@ def main():
     path = output / f"megacart-esp8266-{timestamp}.bin"
     with path.open("xb") as file:
         file.write(data)
+    prune_timestamped_bins(output, "megacart-esp8266", path)
     print(f"ESP8266 image: {path} ({len(data)} bytes)")
 
 

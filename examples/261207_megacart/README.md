@@ -277,5 +277,6 @@ make -C examples/261207_megacart firmware ARDUINO_CLI=/pfad/zu/arduino-cli
 RAM-Monitor, kompletten Eigen-Dump und das 32-KiB-Rückfallimage im
 Z80-Modell, bevor es beide Cartridge-Dateien veröffentlicht. `check`
 testet zusätzlich die ESP-Logik auf dem Host. Hardware- und Langzeittests
-ersetzen diese Tests nicht. Gleichnamige Zeitstempel werden nicht
-überschrieben.
+ersetzen diese Tests nicht. Pro Image-Typ wird nur die neueste
+zeitgestempelte BIN behalten; nach `firmware` liegen genau drei Release-
+Images in `out/`. Gleichnamige Zeitstempel werden nicht überschrieben.

@@ -6,6 +6,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from build_utils import prune_timestamped_bins
+
 SKETCH = (Path(__file__).resolve().parents[1] / "esp_megacart" / "esp_megacart.ino").read_text()
 
 
@@ -14,6 +16,21 @@ def section(start, end):
 
 
 class DumpHelpersTest(unittest.TestCase):
+    def test_build_retention_keeps_only_current_matching_image(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            output = Path(temporary)
+            keep = output / "megacart-64k-20261207-100000Z.bin"
+            old = output / "megacart-64k-20261207-090000Z.bin"
+            other = output / "megacart-esp8266-20261207-090000Z.bin"
+            unrelated = output / "notes.bin"
+            for path in (keep, old, other, unrelated):
+                path.write_bytes(b"test")
+            prune_timestamped_bins(output, "megacart-64k", keep)
+            self.assertTrue(keep.exists())
+            self.assertFalse(old.exists())
+            self.assertTrue(other.exists())
+            self.assertTrue(unrelated.exists())
+
     def test_names_recovery_and_display(self):
         helpers = "\n".join((
             section("uint16_t romCrcStep(", "bool supportedSerialBaud("),

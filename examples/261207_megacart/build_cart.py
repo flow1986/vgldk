@@ -9,6 +9,8 @@ import sys
 import tempfile
 from pathlib import Path
 
+from build_utils import prune_timestamped_bins
+
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 BASIC = ROOT / "ebasic6000"
@@ -130,6 +132,8 @@ def main():
         recovery = output / f"diagnostic-32k-{stamp}.bin"
         with recovery.open("xb") as file:
             file.write(fallback)
+        prune_timestamped_bins(output, "megacart-64k", destination)
+        prune_timestamped_bins(output, "diagnostic-32k", recovery)
         print(f"Diagnostic fallback: {recovery} ({len(fallback)} bytes)")
 
 
