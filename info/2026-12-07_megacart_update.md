@@ -5,6 +5,37 @@ timestamped firmware images are documented in the
 [MegaCart guide](../examples/261207_megacart/README.md). Treat that guide as
 the source of truth; these notes record the latest user-requested decisions.
 
+## Next session: keyboard, mice and VT-25 printer
+
+- The user reports that the MegaCart keyboard-matrix screen flickers badly
+  and shows no change when keys are pressed. Investigate both the sampling
+  and display; the cause is not yet established. Reuse the previously
+  hardware-tested live keyboard test in
+  [`examples/keyboard_test_gl6000sl/`](../examples/keyboard_test_gl6000sl/)
+  and the SDCC calling-convention findings in the
+  [keyboard session notes](2026-09-15_gl6000sl_keyboard_session.md).
+  Extend the test to distinguish the internal pointing device and its
+  buttons from the external mouse and its buttons. Validate matrix mappings
+  on the real device rather than assuming MAME matches every signal.
+- The external mouse moves in the eBASIC mouse test, but its buttons do not
+  respond; the internal pointing device does not respond there at all.
+  The current `MOUSE` code reads ports `04`, `05` and `21`, whereas MAME
+  models mouse buttons and internal directions through the keyboard matrix.
+  The mappings and button polarity remain to be verified on hardware.
+- Investigate adding a MegaCart printer test, prioritizing the original
+  **VTech VT-25**. The user has one and can inspect its connected pins. The
+  built-in firmware offers Epson LQ-X70, Epson 24-pin, Epson 9-pin, Epson
+  Stylus, Canon BJ300/330, Lexmark 1020BE, HP Laser IVL and HP DeskJet.
+  These menu entries do not establish which protocol the VT-25 uses.
+  The user can also try printing from the built-in word processor for
+  observation. Review existing
+  [printer-port notes](../include/arch/gl6000sl/printer.h), then identify the
+  actual connector, data, handshake signals and protocol before designing a
+  test. The existing ESP serial wiring uses only D0, BUSY and ground; it is
+  not evidence that these lines suffice for the printer.
+  Disconnect power before opening or rewiring equipment; avoid contention
+  between printer and ESP and do not assume unknown voltages or pinouts.
+
 ## Latest changes
 
 - Follow-up, 2026-12-07: the user confirmed bidirectional serial console
