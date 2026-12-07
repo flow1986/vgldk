@@ -1,0 +1,40 @@
+# GL6000SL MegaCart update — 2026-12-07
+
+The current implementation, operating instructions, wiring, limitations and
+timestamped firmware images are documented in the
+[MegaCart guide](../examples/261207_megacart/README.md). Treat that guide as
+the source of truth; these notes record the latest user-requested decisions.
+
+## Latest changes
+
+- Removed the experimental external ESP piezo, its serial protocol and its
+  BASIC adapter. eBASIC `SOUND` reports "Not implemented".
+- The repository's GL6000SL speech driver is present, but its source warns
+  that the audio hardware can draw enough current to brown out the device.
+  No sound path was enabled without a safe hardware test.
+- Added three eBASIC sample programs to ESP example slots 7–9: the existing
+  shooter, a mouse/cursor/raw-button-bit test, and a dodge game using all
+  eight sprites. Payloads are model-generated from the source under
+  `examples/261207_megacart/programs/`. First boot seeds only empty slots;
+  existing user data is preserved.
+- An in-service cartridge hot-swap mode remains disabled. The one-slot
+  cartridge is executing the code that would be removed, and repository
+  notes document electrical and data-loss risks. Do not remove or insert a
+  cartridge while powered; safe support needs a separately designed and
+  hardware-tested isolation/interposer.
+
+## Validation and release
+
+`make -C examples/261207_megacart check`, the Z80 model tests and the ESP8266
+build are the validation path. They do not replace testing on a real GL6000SL,
+OneROM, level shifter and ESP. The ESP8266 build uses 53% global RAM, 27,875
+bytes of IRAM code (85% of 32 KiB; the compiler's 92% includes the 32-KiB
+cache reservation), and 33% of the 1-MiB application flash region. LittleFS
+uses a 3-MiB partition. Final UTC-stamped BIN names, sizes and SHA-256 hashes
+are recorded in the [MegaCart guide](../examples/261207_megacart/README.md).
+
+Final images:
+
+- `megacart-64k-20261207-090557Z.bin` — 65,536 bytes
+- `diagnostic-32k-20261207-090557Z.bin` — 32,768 bytes
+- `megacart-esp8266-20261207-090604Z.bin` — 397,728 bytes

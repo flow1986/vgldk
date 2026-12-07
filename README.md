@@ -2,6 +2,15 @@ edited with GitHub Copilot.
 
 ## Latest GL6000SL work
 
+* **[Experimental GL6000SL MegaCart](examples/261207_megacart/README.md):**
+  64 KiB eBASIC/diagnostic menu, ESP save slots, mouse input, RAM/ROM tools,
+  dump comparison and serial consoles. ESP slots 7–9 are seeded with a
+  shooter, mouse test and eight-sprite game. Internal sound stays disabled
+  due to the documented current-draw risk; live cartridge hot-swap is not
+  enabled. Builds and models pass; the MegaCart is not hardware-tested.
+  Timestamped images, wiring and limits are in the detailed guide; the ESP8266
+  build uses 53% RAM, 92% IRAM and 33% of the application flash.
+  [Session summary](info/2026-12-07_megacart_update.md).
 * **[eBASIC6000](ebasic6000/README.md):** a separate BBC BASIC-based
   cartridge port with a German keyboard editor, `LIST /P`, graphics and
   sprites. The user confirmed the README hardware tests, OFF and the
