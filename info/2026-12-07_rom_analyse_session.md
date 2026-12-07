@@ -60,3 +60,11 @@ positiver und negativer synthetischer Cartridge in einem ausdrücklich
 provisorischen GL4000-MAME-Modell untersucht. Keine eigene Hardwaremessung;
 Fotos, ZIPs und Firmware bleiben lokal. Einzelheiten und Grenzen im
 [Familienvergleich](gl6000sl_rom_analyse/aeltere_modelle.md).
+
+## Ergänzung: Multimodul-Konzept
+
+Die anschließende Diskussion über OneROM, nichtflüchtiges RAM, Auswahllogik
+und eine passive Arduino-Mega-Messplatine ist in der
+[Multimodul-Sitzungsnotiz](2026-12-07_multimodul_session.md) festgehalten.
+Die darin genannten Schaltungsvarianten und Kontaktzuordnungen sind
+Messkandidaten, keine fertig validierte 6000SL-Hardware.
