@@ -47,3 +47,16 @@ begrenzt; sein ROM lag nicht vor. Das LCD-Zeichensatz-ROM ist in MAME als
 `BAD_DUMP` markiert. Details, Unsicherheiten und Wiederholungsbefehle:
 [Familienvergleich](gl6000sl_rom_analyse/aeltere_modelle.md). Alle ROM-ZIPs
 bleiben ausgeschlossen; keine Tests an echter Hardware.
+
+## Ergänzung: spanischer Genio 2000 und Fotos
+
+Das nachgelieferte äußere ZIP und das darin enthaltene ROM-ZIP lokal geprüft;
+das System-ROM entspricht kresp0s MAME-PR. Fotos und deren beiliegende
+Prüfsummen geprüft, Chipbeschriftungen und sichtbare Platinenkomponenten
+dokumentiert. Das zusätzliche LCD-Zeichen-ROM ist laut Archiv rekonstruiert,
+kein Hardwaredump. Genio-Bankseiten mit fünf vorherigen ROMs verglichen,
+Cartridge-, Drucker- und Beeper-Pfade disassembliert und den Start mit
+positiver und negativer synthetischer Cartridge in einem ausdrücklich
+provisorischen GL4000-MAME-Modell untersucht. Keine eigene Hardwaremessung;
+Fotos, ZIPs und Firmware bleiben lokal. Einzelheiten und Grenzen im
+[Familienvergleich](gl6000sl_rom_analyse/aeltere_modelle.md).
