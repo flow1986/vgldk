@@ -2,6 +2,9 @@ edited with GitHub Copilot.
 
 ## Latest GL6000SL work
 
+* **[GL6000SL/Prestige ROM analysis](info/gl6000sl_rom_analyse/README.md):**
+  local firmware identification, cartridge and RAM mapping, NMI/sound findings
+  and reproducible MAME probes. ROM archives are not included.
 * **[Experimental GL6000SL MegaCart](examples/261207_megacart/README.md):**
   64 KiB eBASIC/diagnostic menu, ESP save slots, mouse input, RAM/ROM tools,
   dump comparison and serial consoles. ESP slots 6–9 are seeded with a

@@ -1,0 +1,37 @@
+# Sitzung 2026-12-07: GL6000SL-/Prestige-ROM-Analyse
+
+## Auftrag und Datenschutz
+
+Zwei vom Nutzer bereitgestellte ROM-ZIPs lokal untersuchen, möglichst viel
+über Sound, Cartridge, RAM und Entwicklung herausfinden, MAME und nötige
+Tools einrichten, Ergebnisse und Sitzungslog veröffentlichen. Die ZIPs und
+ROM-Inhalte dürfen **nicht** gepusht werden. Der tatsächliche Ablageort war
+`examples/zips/`; dieser Ordner wurde in `.gitignore` aufgenommen. Nur
+Identifikationsmetadaten und eigene Analyse-/Testskripte sind dokumentiert.
+
+## Durchführung und Ergebnisse
+
+1. Beide Archive auf Integrität geprüft; Länge, CRC und SHA-1 entsprechen
+   den jeweiligen MAME-Definitionen. Es sind 32 bzw. 64 unterschiedliche
+   16-KiB-Dumpseiten.
+2. MAME `0.264+dfsg.1-1` und `z80dasm` `1.1.6-1` installiert; beide
+   ROM-Audits waren erfolgreich. Die Modelle laufen headless, sind aber
+   als vorläufig markiert und enthalten keine Soundausgabe.
+3. Beide NMI-Vektoren und -Handler disassembliert. Ergebnis: GL `12DF`,
+   Prestige `12F6`, sehr ähnliche Logik; der alte VGLDK-Kommentar `12D6`
+   passt zum vorliegenden GL-Dump nicht. Ein Z80-Modelltest mit synthetischen
+   Bytes bestätigt die inklusive Endadresse und damit einen möglichen
+   Off-by-one-Lesezugriff im vorhandenen experimentellen Treiber.
+4. Die Cartridge-Prüfpfade verglichen: GL `2737`, Prestige `263B`; der
+   Prestige prüft zusätzlich ein Byte auf Schreibbarkeit. Die Bedeutung
+   aller Cartridge-Typcodes und reale elektrische Eigenschaften bleiben offen.
+5. MAME-RAM-/ROM-Bankproben auf beiden Modellen und MegaCart-Starttraces auf
+   beiden ROMs durchgeführt. Für GL wurden MegaCart-Menütasten 1 und 2
+   simuliert und die entsprechenden Bankwechsel beobachtet. Keine Aussage
+   über echte Hardware oder vollständige BASIC-Bedienung.
+6. Bekannte GL-Effektausschnitte byteweise im Prestige-ROM gesucht und
+   Übereinstimmungen gefunden; daraus folgt keine bestätigte Sprachfunktion.
+
+Ausführliche Adressen, Resultate, Quellen, Sicherheitsgrenzen und ausführbare
+Wiederholungsbefehle stehen in der [separaten Analyse](gl6000sl_rom_analyse/README.md).
+Die Firmwaredateien wurden weder verändert noch ins Repository aufgenommen.

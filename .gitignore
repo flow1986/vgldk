@@ -32,6 +32,8 @@
 
 # MAME cache
 **/history
+# User-supplied firmware archives
+/examples/zips/
 
 # Prerequisites
 *.d
