@@ -20,6 +20,7 @@ def main():
     cli = shutil.which(args.arduino_cli)
     if cli is None:
         parser.error("arduino-cli not found")
+    subprocess.run(["python3", str(HERE / "build_editor.py")], check=True)
     with tempfile.TemporaryDirectory(prefix="megacart-esp-build-") as build_dir:
         subprocess.run(
             [cli, "compile", "--fqbn", "esp8266:esp8266:d1_mini:eesz=4M3M",

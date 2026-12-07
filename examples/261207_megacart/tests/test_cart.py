@@ -3,7 +3,9 @@
 import os
 import binascii
 import itertools
+import json
 import re
+import subprocess
 import unittest
 from pathlib import Path
 
@@ -247,7 +249,7 @@ class CartridgeTest(unittest.TestCase):
         self.assertEqual(banks[2][0x123], 0x42)
         self.assertIn("UNGUELTIGE ADRESSE", output)
 
-    def test_six_pixel_editor_cursor_and_insertion(self):
+    def test_four_pixel_editor_cursor_and_insertion(self):
         root = Path(BUILD)
         image = (root / "megacart.bin").read_bytes()
         symbols = {key: int(value, 16) for value, key in re.findall(
@@ -268,7 +270,7 @@ class CartridgeTest(unittest.TestCase):
         cpu.set_breakpoint(0x4000)
         cpu.set_breakpoint(symbols["_platform_editor_getkey"])
         keys = iter([ord("A"), ord("B"), 136, ord("C"), 13])
-        positions = [0, 6, 12]
+        positions = [0, 4, 8]
         for index in range(5):
             for _ in range(100):
                 cpu.ticks_to_stop = 1000000
@@ -278,8 +280,8 @@ class CartridgeTest(unittest.TestCase):
             self.assertEqual(cpu.pc, symbols["_platform_editor_getkey"])
             if index < len(positions):
                 x = positions[index]
-                for y in range(8):
-                    for pixel in range(x, x + 6):
+                for y in range(7):
+                    for pixel in range(x, x + 4):
                         address = 0xe000 + y * 30 + pixel // 8
                         self.assertTrue(cpu.memory[address] & (0x80 >> (pixel % 8)),
                                         f"cursor at {x}, pixel {pixel}, row {y}")
@@ -305,13 +307,13 @@ class CartridgeTest(unittest.TestCase):
         cpu.pc = 0x8000 + 7 * 3
         cpu.sp = 0xcffe
         cpu.set_memory_block(cpu.sp, b"\x00\x40")
-        cpu.de, cpu.hl = 50, 14
+        cpu.de, cpu.hl = 70, 14
         cpu.set_breakpoint(0x4000)
         cpu.ticks_to_stop = 100000
         cpu.run()
         self.assertEqual(cpu.pc, 0x4000)
-        self.assertEqual(cpu.memory[symbols["_lcd_text_col"]], 39)
-        self.assertEqual(cpu.memory[symbols["_lcd_text_row"]], 11)
+        self.assertEqual(cpu.memory[symbols["_lcd_text_col"]], 59)
+        self.assertEqual(cpu.memory[symbols["_lcd_text_row"]], 13)
 
     def test_serial_receiver_bridge_returns_timeout_in_sdcc_registers(self):
         root = Path(BUILD)
@@ -419,7 +421,7 @@ class CartridgeTest(unittest.TestCase):
         cpu.sp = 0xcffe
         cpu.set_memory_block(cpu.sp, b"\x00\x40")
         state = {"row": 0xff, "exit": False, "sent": [], "output": ""}
-        received = iter((ord("A"), 0xffff, ord("B"), 10, 0xffff))
+        received = iter((5, 0xffff, ord("A"), 0xffff, ord("B"), 10, 0xffff))
 
         def output(port, value):
             if port & 0xff == 0x40:
@@ -443,7 +445,7 @@ class CartridgeTest(unittest.TestCase):
                 break
             if cpu.pc == symbols["_mega_serial_getchar"]:
                 cpu.de = next(received)
-                state["exit"] = cpu.de == 0xffff
+                state["exit"] = cpu.de == 0xffff and len(state["sent"]) == 4
             elif cpu.pc == symbols["_serial_put"]:
                 pointer = cpu.memory[cpu.sp + 2] | cpu.memory[cpu.sp + 3] << 8
                 state["sent"].append(cpu.memory[pointer])
@@ -457,7 +459,7 @@ class CartridgeTest(unittest.TestCase):
             cpu.sp += 2
         else:
             self.fail("console did not return after ESC")
-        self.assertEqual(state["sent"], [6, 6, 6])
+        self.assertEqual(state["sent"], [6, 6, 6, 6])
         self.assertTrue(state["output"].endswith("AB\n"))
 
     def test_serial_console_times_out_partial_line(self):
@@ -561,6 +563,84 @@ class CartridgeTest(unittest.TestCase):
         self.assertEqual(bytes(cpu.memory[0xc300:0xc308]), old)
         self.assertEqual(sent[-1], 21)
 
+    def test_basic_load_with_uart_turnaround_delays(self):
+        root = Path(BUILD)
+        image = (root / "megacart.bin").read_bytes()
+        symbols = {key: int(value, 16) for value, key in re.findall(
+            r"\b([0-9A-F]{8})\s+([A-Za-z_][A-Za-z0-9_]*)\b",
+            (root / "diagnostic.map").read_text())}
+        data = bytes((5, 0, 10, 0xf1, 13, 0, 255, 255))
+        crc = binascii.crc_hqx(data, 0xffff)
+        incoming = f"H0008\nB000008{data.hex().upper()}{crc:04X}\nEND\n".encode()
+        cpu = Z80Machine()
+        cpu.set_memory_block(0x8000, image[0x8000:0xc000])
+        cpu.pc, cpu.sp = symbols["_basic_load"], 0xcffe
+        cpu.set_memory_block(cpu.sp, b"\x00\x40")
+        cpu.set_memory_block(0xd810, b"\x50\xd8\x00\xc3\x00\x0d")
+        cpu.set_memory_block(0xd850, b"0\r")
+        state = {"request": bytearray(), "index": 0, "start": None,
+                 "current": None, "line_ack": False, "sent": [],
+                 "last_tick": 0, "elapsed_frames": 0}
+        bit_ticks = 663.5
+
+        def clock():
+            tick = cpu.frame_tick
+            if tick < state["last_tick"]:
+                state["elapsed_frames"] += 100000
+            state["last_tick"] = tick
+            return state["elapsed_frames"] + tick
+
+        def schedule(wait):
+            if state["index"] == len(incoming):
+                return
+            state["current"] = incoming[state["index"]]
+            state["index"] += 1
+            state["start"] = clock() + 8000 + wait
+
+        def read(port):
+            now = clock()
+            if port & 0xff != 0x21 or state["start"] is None:
+                return 0xff
+            elapsed = now - state["start"]
+            bit = int(elapsed / bit_ticks) if elapsed >= 0 else -1
+            if bit == 0:
+                return 0x7f
+            if 1 <= bit <= 8 and not (state["current"] >> (bit - 1)) & 1:
+                return 0x7f
+            return 0xff
+
+        cpu.set_input_callback(read)
+        cpu.set_output_callback(lambda port, value: clock())
+        cpu.set_breakpoint(0x4000)
+        cpu.set_breakpoint(symbols["_basic_send"])
+        for _ in range(5000):
+            cpu.ticks_to_stop = 1000000
+            cpu.run()
+            clock()
+            if cpu.pc == 0x4000:
+                break
+            if cpu.pc != symbols["_basic_send"]:
+                continue
+            value = cpu.a
+            state["sent"].append(value)
+            if state["start"] is None:
+                state["request"].append(value)
+                if value == 10:
+                    schedule(127400)
+            elif value == 6:
+                if state["current"] == 10 and not state["line_ack"]:
+                    state["line_ack"] = True
+                else:
+                    state["line_ack"] = False
+                    schedule(63700)
+            cpu.step_over_breakpoint()
+        else:
+            self.fail(f"UART LOAD timed out after {state['index']} bytes")
+        self.assertEqual(state["request"], b"GL6BL0\n")
+        self.assertEqual(state["index"], len(incoming), str(state))
+        self.assertEqual(cpu.memory[0xd816], 0)
+        self.assertEqual(bytes(cpu.memory[0xc300:0xc308]), data)
+
     def test_interpreter_save_new_load_and_list(self):
         root = Path(BUILD)
         image = (root / "megacart.bin").read_bytes()
@@ -635,6 +715,124 @@ class CartridgeTest(unittest.TestCase):
         self.assertIn("SAVED", state["output"])
         self.assertNotIn("failed", state["output"].lower())
         self.assertTrue(state["saved"] and state["saved"][-1] == b"END\n")
+
+    def test_browser_editor_matches_interpreter_tokenization(self):
+        root = Path(BUILD)
+        image = (root / "megacart.bin").read_bytes()
+        pages = [image[i:i + 0x4000] for i in range(0, len(image), 0x4000)]
+        def symbols(name):
+            return {key: int(value, 16) for value, key in re.findall(
+                r"\b([0-9A-F]{8})\s+([A-Za-z_][A-Za-z0-9_]*)\b",
+                (root / f"{name}.map").read_text())}
+        basic, service = symbols("page2"), symbols("diagnostic")
+        lines = [
+            "10 A%=0:FOR I%=1 TO 9",
+            '20 IF A%=10 THEN 500 ELSE GOTO 64000',
+            '30 REM PRINT "DATA" GOTO 10',
+            '40 DATA A,B:PRINT "QUOTED PRINT"',
+            "50 P.=ABS(-1):RESTORE 40",
+            "500 NEXT I%:GOSUB 10,20",
+        ]
+        commands = iter(["NEW", *lines, 'SAVE "0"', "QUIT"])
+        cpu = Z80Machine()
+        cpu.set_memory_block(0x8000, pages[0])
+        cpu.pc = 0x8007
+        state = {"bank": 0x20, "sent": bytearray()}
+
+        def output(port, value):
+            if port & 0xff == 0x52:
+                state["bank"] = value
+                cpu.set_memory_block(0x8000, pages[value - 0x20])
+
+        cpu.set_output_callback(output)
+        cpu.set_input_callback(lambda port: 0xff)
+        addresses = (basic["_platform_readline"], basic["_lcd_putchar"],
+                     service["_basic_send"], service["_mega_serial_getchar"])
+        for address in addresses:
+            cpu.set_breakpoint(address)
+        for _ in range(30000):
+            cpu.ticks_to_stop = 1000000
+            cpu.run()
+            bank = state["bank"]
+            if bank == 0x23:
+                break
+            if bank == 0x21 and cpu.pc == basic["_platform_readline"]:
+                pointer = basic["_platform_buffer"]
+                address = cpu.memory[pointer] | cpu.memory[pointer + 1] << 8
+                cpu.memory[0xd801] = 0
+                cpu.set_memory_block(address, next(commands).encode("ascii") + b"\r")
+                cpu.memory[basic["_platform_char"]] = 13
+            elif bank == 0x21 and cpu.pc == basic["_lcd_putchar"]:
+                cpu.step_over_breakpoint()
+                continue
+            elif bank == 0x22 and cpu.pc == service["_basic_send"]:
+                state["sent"].append(cpu.a)
+            elif bank == 0x22 and cpu.pc == service["_mega_serial_getchar"]:
+                cpu.de = 6
+            elif cpu.pc in addresses:
+                cpu.step_over_breakpoint()
+                continue
+            else:
+                continue
+            cpu.pc = cpu.memory[cpu.sp] | cpu.memory[cpu.sp + 1] << 8
+            cpu.sp += 2
+        else:
+            self.fail("editor comparison did not return to menu")
+        transcript = bytes(state["sent"])
+        self.assertTrue(transcript.startswith(b"GL6BS0\n"))
+        data = bytearray()
+        for line in transcript.splitlines()[2:]:
+            if line == b"END":
+                break
+            count = int(line[5:7], 16)
+            data.extend(bytes.fromhex(line[7:7 + 2 * count].decode()))
+        self.assertTrue(data)
+        editor = Path(__file__).resolve().parents[1] / "esp_megacart/ebasic_editor.h"
+        script = r"""
+const fs = require('fs'), vm = require('vm');
+const header = fs.readFileSync(process.argv[1], 'utf8');
+const source = header.split('R"EBASICJS(')[1].split(')EBASICJS"')[0];
+const context = {module: {exports: {}}};
+vm.runInNewContext(source, context);
+const input = JSON.parse(fs.readFileSync(0, 'utf8'));
+const editor = context.module.exports;
+const bytes = Uint8Array.from(Buffer.from(input.hex, 'hex'));
+const examples = input.examples.map(example => {
+  const saved = Uint8Array.from(Buffer.from(example.hex, 'hex'));
+  return {
+    encoded: Buffer.from(editor.encode(example.source)).toString('hex'),
+    roundtrip: Buffer.from(editor.encode(editor.decode(saved))).toString('hex')
+  };
+});
+const umlaut = '10 PRINT "äöüÄÖÜß":PRINT "OK"';
+const umlautRoundtrip = editor.decode(editor.encode(umlaut));
+let rejected = false;
+try { editor.encode('10 PRINT "é"'); } catch (error) { rejected = true; }
+console.log(JSON.stringify({
+  encoded: Buffer.from(editor.encode(input.source)).toString('hex'),
+  decoded: editor.decode(bytes),
+  roundtrip: Buffer.from(editor.encode(editor.decode(bytes))).toString('hex'),
+  examples, umlautRoundtrip, rejected
+}));
+"""
+        here = Path(__file__).resolve().parents[1]
+        examples = [
+            {"source": (here / "programs" / f"{name}.bas").read_text(),
+             "hex": (here / "esp_megacart" / f"example-{name}.ebasic").read_bytes().hex()}
+            for name in ("ram_probe", "shooter", "mouse_test", "sprite_dodge")
+        ]
+        result = subprocess.run(
+            ["node", "-e", script, str(editor)],
+            input=json.dumps({"source": "\n".join(lines), "hex": data.hex(), "examples": examples}),
+            text=True, capture_output=True, check=True)
+        output = json.loads(result.stdout)
+        self.assertEqual(output["encoded"], data.hex())
+        self.assertEqual(output["roundtrip"], data.hex())
+        for expected, actual in zip(examples, output["examples"]):
+            self.assertEqual(actual["encoded"], expected["hex"])
+            self.assertEqual(actual["roundtrip"], expected["hex"])
+        self.assertEqual(output["umlautRoundtrip"], '10 PRINT "äöüÄÖÜß":PRINT "OK"')
+        self.assertTrue(output["rejected"])
 
 
 if __name__ == "__main__":

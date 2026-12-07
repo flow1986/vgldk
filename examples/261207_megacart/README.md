@@ -2,7 +2,10 @@
 
 Menü, eBASIC, Diagnose und ESP8266-Firmware für den **GL6000SL**. Die
 Software und das kombinierte Vier-Bank-Image wurden im Z80-Modell und mit
-Hosttests geprüft, **nicht auf einem echten Gerät**. Vor dem Einsatz
+Hosttests geprüft. Der Nutzer berichtet, dass die 64-KiB-Version auf seinem
+GL6000SL startet und eBASIC sowie der RAM-Test geöffnet werden können.
+Die Änderungen an Schrift und Baudrate sind noch nicht am Gerät geprüft.
+Vor dem Einsatz
 vorhandene Daten sichern. Nicht für andere Genius-Modelle vorgesehen.
 
 **Nicht aktiviert:** `SOUND` und das Dumpen einer *anderen* Cartridge per
@@ -27,9 +30,10 @@ Die beiden Cartridge-Images sind **Alternativen**, nicht zusammen auf einen
 Chip schreiben. Das 64-KiB-Image setzt die Cartridge-Banken `20` bis `23`
 am Port `52` voraus. Ein früherer Marker-Test erkannte diese vier Werte auf
 dem konkreten OneROM, aber nicht das Timing und alle Bankwechsel dieses
-Images. Das 32-KiB-Rückfallimage nutzt nur seine erste 16-KiB-Bank. Der
-ESP8266-Build nutzt 43.160/80.192 Byte globales RAM (53 %), 27.875/32.768
-Byte IRAM-Code (85 %) und 351.424/1.048.576 Byte Code-Flash (33 %). Der
+Images. Das 32-KiB-Rückfallimage nutzt nur seine erste 16-KiB-Bank und
+behält seine eigene 19200-Baud-Diagnosevoreinstellung. Der
+ESP8266-Build nutzt ungefähr 53 % globales RAM, 85 % IRAM-Code und 34 %
+Code-Flash. Der
 Arduino-Bericht weist 92 % Instruktions-RAM einschließlich 32 KiB
 reserviertem Cachebereich aus. Diese Werte garantieren keinen Betrieb unter
 jeder WLAN-Last.
@@ -38,14 +42,17 @@ Finale UTC-Builds vom 7. Dezember 2026:
 
 | Datei | Größe | SHA-256 |
 |---|---:|---|
-| `megacart-64k-20261207-093925Z.bin` | 65.536 B | `02cf1d3a02b5dedd315efa4bdfe6f637eabe55d8400f7302424298a7e8bd7fea` |
-| `diagnostic-32k-20261207-093925Z.bin` | 32.768 B | `80b137be3484f9a18a7d77e247ea05c120fbf92bd87d005dac4a7339bf525467` |
-| `megacart-esp8266-20261207-093933Z.bin` | 398.928 B | `680629cb74589f3881d98c97aebd400f6f19d4d21db9efa3f7ddca4bab386ce4` |
+| `megacart-64k-20261207-214939Z.bin` | 65.536 B | `76f4c0579515752957c2fa93dc811d0bd209ca5b000af1dfede73a1a8c40a517` |
+| `diagnostic-32k-20261207-214939Z.bin` | 32.768 B | `80b137be3484f9a18a7d77e247ea05c120fbf92bd87d005dac4a7339bf525467` |
+| `megacart-esp8266-20261207-214950Z.bin` | 404.656 B | `4a4b0e8e168e3420d72e8d59c1867252690ab8f5120b230fff0df12c86ffd0d1` |
 
 Die MegaCart startet im Hauptmenü:
 
-* **1:** eBASIC, 6×8-Schrift (40×12 Zeichen), mit `QUIT` zurück.
+* **1:** eBASIC, 4×7-Schrift (60×14 Zeichen), mit `QUIT` zurück.
 * **2:** Diagnose; in den Eingabemenüs **M** zurück, **OFF** schaltet aus.
+
+Auch Hauptmenü und Diagnose verwenden 4×7. Die Schrift ist höher als die
+bisherige 4×6-Diagnoseschrift, aber schmaler als die bisherige 6×8-eBASIC-Schrift.
 
 Beim Wechsel gehen nicht gespeicherte BASIC-Daten verloren. Start und Tests
 benutzen bereits RAM; ein RAM-Snapshot ist daher nicht der ursprüngliche
@@ -108,8 +115,8 @@ in Slot 6.
 In diesem eBASIC sind `PEEK()` und `POKE` **nicht** als BASIC-Befehle
 implementiert. Der BBC-BASIC-Byteoperator `?` liest oder schreibt ein Byte
 relativ zu einem Zeiger: `M%?I%` entspricht dem Byte an `M%+I%`. Das
-separate VGL BASIC verwendet `PEEK`/`POKE`; seine Textslots sind nicht mit
-den binären eBASIC-Slots austauschbar. Für eBASIC-Tests nur `DIM`-reservierten
+separate VGL BASIC verwendet `PEEK`/`POKE`; seine Textslots werden von dieser
+ESP-Firmware nicht mehr unterstützt. Für eBASIC-Tests nur `DIM`-reservierten
 Speicher verwenden. Kein `POKE`-Ersatz auf festen Adressen wie `C000` oder
 `D000`: dort können Programm, Stack, Bildschirm oder Systemdaten liegen.
 
@@ -138,17 +145,31 @@ Programm ab; **OFF** schaltet das Gerät aus. Gelöschte Beispielspeicherplätze
 werden nicht bei jedem Start erneut befüllt.
 
 Für eigene Programme `SAVE "0"` bis `SAVE "9"` verwenden; der gewählte Slot
-wird ersetzt. Die ESP-Seite **eBASIC** listet und lädt Programme herunter.
-Die Slots sind binäre eBASIC-Programme und **getrennt** von den Textslots des
-älteren VGL BASIC. Für `SAVE` und `LOAD` muss am ESP **9600 Baud** gewählt
-und der Webkonsolenmodus ausgeschaltet sein.
+wird ersetzt. Die ESP-Seite **eBASIC** bietet für jeden Slot **Bearbeiten**,
+Download und Löschen. Im Editor nummerierte Zeilen aufsteigend eingeben und
+**Speichern** drücken; anschließend auf dem 6000er `LOAD "0"` und `RUN`.
+Der Browser wandelt Quelltext ins eBASIC-Tokenformat um und übersetzt
+vorhandene Slots zurück in Text. Zeichen außerhalb ASCII und der deutschen
+Umlaute werden abgelehnt; nicht unterstützte vorhandene Daten lassen sich
+nicht versehentlich als leeres Programm überschreiben. Die Umwandlung wurde
+mit den vier Beispielen und dem echten Interpreter im Z80-Modell verglichen,
+nicht für jedes mögliche BASIC-Programm.
 
-**Baudrate:** Der ESP startet für Diagnose und Dumps mit 19200 Baud. Der
-eBASIC-`SAVE`/`LOAD`-Sender und -Empfänger der Cartridge sind dagegen fest
-auf 9600 Baud ausgelegt und getestet; dafür im ESP-Menü **Seriell** vorübergehend
-9600 wählen. Eine höhere eBASIC-Rate ist nicht implementiert und nicht
-hardwareverifiziert. Nach dem BASIC-Transfer die ESP-Rate bei Bedarf wieder
-auf 19200 Baud für Dump- und Diagnosetests stellen.
+VGL-BASIC-Webseiten und das alte CSAVE/CLOAD-Protokoll sind aus dieser
+ESP-Firmware entfernt; alte `/slot*.bas`-Dateien im LittleFS werden dabei
+nicht gelöscht. eBASIC-Slots heißen `/ebasic0.bin` bis `/ebasic9.bin`.
+Für `SAVE` und `LOAD` muss am ESP **9600 Baud** gewählt und der
+Webkonsolenmodus ausgeschaltet sein.
+
+**Baudrate:** Der ESP und die MegaCart-Diagnose verwenden standardmäßig
+9600 Baud; eBASIC `SAVE`/`LOAD` ist fest auf 9600 ausgelegt. Eine bereits
+im ESP gespeicherte Baudrate bleibt beim Firmware-Update erhalten und muss
+gegebenenfalls im Menü **Seriell** auf 9600 geändert werden. Andere
+Diagnoseraten können weiterhin auf beiden Seiten gewählt werden.
+Die berichteten Fehler bei `LOAD` und beim Senden vom Web zur Cartridge
+werden mit Umschaltpausen nach Quittungen bzw. einer wiederholten
+Konsolen-Synchronisation adressiert. Die Korrekturen sind modell- und
+hostgetestet, aber noch nicht am echten Gerät bestätigt.
 
 Protokollblöcke sind mit CRC und Quittungen versehen; beim Laden wird erst
 nach Größen-, CRC- und Programmstrukturprüfung das bestehende Programm
@@ -205,7 +226,7 @@ Fenster, nicht garantiert jeden physischen Speicherbereich. X liest **nur die
 eingesteckte MegaCart**, nicht eine fremde Cartridge.
 
 Mit B stehen 9600, 14400, 19200 und experimentell 23040 Baud zur Wahl;
-die ESP-Einstellung muss passen. Nach Start sind 19200 Baud voreingestellt.
+die ESP-Einstellung muss passen. Nach Start sind 9600 Baud voreingestellt.
 T überträgt ein bekanntes Testmuster mit CRC; Erfolg oder Fehler stehen im
 ESP-Webinterface. Nach einem Volltest bleibt R/I/B/T/W/X/S verfügbar.
 
@@ -228,7 +249,9 @@ und Webinterface senden druckbares ASCII; die Webanzeige hält die letzten
 LF, Anzeige auf dem 6000er nach der vollständigen Zeile. Quittungen belegen
 den Empfang eines Zeichens, nicht dessen korrekten Inhalt; es gibt keine
 CRC-Prüfung. Bei Timeout oder ungültiger Eingabe kann eine Teilnachricht
-angekommen sein. Eine unvollständige Empfangszeile wird nach einer
+angekommen sein. Vor dem Text werden bis zu zehn Synchronisationszeichen
+gesendet, bis der 6000er zum Empfang bereit ist; ohne Bestätigung wird kein
+Text gesendet. Eine unvollständige Empfangszeile wird nach einer
 Wartezeit verworfen; bis dahin reagiert die Konsole nicht auf ESC oder OFF.
 „Roh senden“ hat keine Quittung und kann Zeichen verlieren.
 Auf dem 6000er ESC zurück zur Diagnose; danach im Web die Konsole explizit
@@ -262,7 +285,7 @@ Migration; vorhandene Daten können verloren gehen.
 
 ## Bauen und prüfen
 
-Benötigt: SDCC mit `sdasz80`/`sdldz80`, Python 3 mit `z80`, C++-Compiler,
+Benötigt: SDCC mit `sdasz80`/`sdldz80`, Python 3 mit `z80`, Node.js, C++-Compiler,
 Arduino CLI und ESP8266-Core. Der Build verwendet außerdem Quellen und
 Prüfwerkzeuge aus `ebasic6000`, `examples/ram_test_gl6000sl` und
 `rom_dumper_gl6000` desselben Repositories.

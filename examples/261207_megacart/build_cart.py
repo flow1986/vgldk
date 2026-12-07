@@ -95,6 +95,7 @@ def build(directory):
         raise ValueError("invalid MegaCart image")
     (out / "megacart.bin").write_bytes(image)
     run("python3", HERE / "tests/build_example_slots.py", out)
+    run("python3", HERE / "build_editor.py")
     env = os.environ.copy()
     env["MEGACART_TEST_BUILD"] = str(out)
     run("python3", HERE / "tests/test_cart.py", env=env)

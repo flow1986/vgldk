@@ -1,40 +1,6 @@
-/*
-	ESP BASIC Store
-	===============
+/* MegaCart ESP: eBASIC slots, diagnostics and the serial console. */
 
-	A serial-attached "program store" for VGL BASIC (examples/basic/basic.c).
-
-	Connects to the GL6000SL's parallel port the same way as softuart.h
-	(see examples/basic/README.md / include/arch/gl6000sl/softserial.h for
-	wiring) and passively listens for the tiny CSAVE/CLOAD protocol:
-
-		'S' '0'-'9'  <text lines...>  0x1A     - CSAVE: store into slot N
-		'L' '0'-'9'                            - CLOAD: send slot N back,
-		                                          <text lines...> 0x1A
-
-	i.e. exactly what basic.c's do_csave()/do_cload() already send/expect -
-	no changes needed on the VGL side beyond the slot-number support that
-	was added alongside this sketch.
-
-	On ESP8266/ESP32: 10 slots are kept as files in LittleFS (persists
-	across power loss) and a small web UI lets you view/edit/download/
-	delete each slot from a browser. WiFi starts in AP mode (so you can
-	always reach it even with no existing WiFi around) and additionally
-	joins your WLAN as a station if credentials were saved via the "/wifi"
-	page - both at the same time (WIFI_AP_STA).
-
-	On a plain AVR Arduino (Uno/Nano/Mega, no WiFi hardware): the sketch
-	still compiles and still speaks the same serial protocol, but falls
-	back to a much smaller EEPROM-backed store (a handful of short
-	programs) and has no web UI - there is no way around that without
-	extra hardware (WiFi shield/SD card), see README.md.
-
-	The serial timing and wiring have not yet been tested on real hardware.
-*/
-
-#define SERIAL_BAUD 9600	// Must match SOFTUART_BAUD in examples/basic/basic.c
-#define DEFAULT_DUMP_BAUD 19200
-#define SERIAL_EOF 0x1a		// Must match SERIAL_EOF in examples/basic/basic.c
+#define DEFAULT_DUMP_BAUD 9600
 #define NUM_SLOTS 10
 
 #if defined(ESP8266)
@@ -43,31 +9,24 @@
 	#include <ESP8266mDNS.h>
 	#include <LittleFS.h>
 	#define WebServerClass ESP8266WebServer
-	#define WIFI_CAPABLE 1
 #elif defined(ESP32)
 	#include <WiFi.h>
 	#include <WebServer.h>
 	#include <ESPmDNS.h>
 	#include <LittleFS.h>
 	#define WebServerClass WebServer
-	#define WIFI_CAPABLE 1
 #else
-	// Plain AVR (Uno/Nano/Mega/...): no WiFi hardware, no filesystem.
-	#include <EEPROM.h>
-	#define WIFI_CAPABLE 0
+	#error MegaCart requires an ESP8266 or ESP32
 #endif
-
-#if WIFI_CAPABLE
 
 #include <time.h>
 #include "ebasic_examples.h"
+#include "ebasic_editor.h"
 
-#define SLOT_MAX_LEN 4096	// text representation can be larger than BASIC's 2048-byte RAM
 #define AP_SSID "VGLBASIC-Setup"
 #define AP_PASS "basic1234"	// must be >=8 chars for a WPA2 AP
 #define WIFI_CREDS_FILE "/wifi.txt"
 #define SERIAL_BAUD_FILE "/dump-baud.txt"
-#define SERIAL_RX_TIMEOUT_MS 5000	// abort a stuck CSAVE if the VGL goes quiet mid-transfer
 #define ROM_CAPTURE_TIMEOUT_MS 3600000UL
 #define ROM_BLOCK_SIZE 128
 #define ROM_BLOCKS_PER_BANK 128
@@ -151,7 +110,7 @@ bool loadDumpSerialBaud() {
 	value.trim();
 	uint32_t baud = (uint32_t)value.toInt();
 	if (!supportedSerialBaud(baud) || String(baud) != value) {
-		transferStatus = "Ungueltige gespeicherte Dump-Baudrate; 19200 Baud wird verwendet.";
+		transferStatus = "Ungueltige gespeicherte Dump-Baudrate; 9600 Baud wird verwendet.";
 		return false;
 	}
 	dumpSerialBaud = baud;
@@ -313,6 +272,32 @@ bool recoverBasicSlot(uint8_t slot) {
 	return LittleFS.rename(backup, target);
 }
 
+bool publishBasicTemp(uint8_t slot, String &error) {
+	String target = basicSlotPath(slot), backup = basicBackupPath(slot);
+	bool hadOld = LittleFS.exists(target);
+	if (hadOld && !LittleFS.rename(target, backup)) {
+		error = "Sicherung des alten Slots fehlgeschlagen.";
+		return false;
+	}
+	if (!LittleFS.rename(BASIC_TEMP_FILE, target)) {
+		bool restored = !hadOld || LittleFS.rename(backup, target);
+		error = restored ? "Veroeffentlichung fehlgeschlagen." :
+		                   "Veroeffentlichung und Wiederherstellung fehlgeschlagen.";
+		return false;
+	}
+	if (hadOld && !LittleFS.remove(backup)) {
+		error = "Neuer Slot gespeichert, alte Sicherung konnte nicht geloescht werden.";
+		return false;
+	}
+	return true;
+}
+
+void sendBasicResponse(uint8_t response) {
+	// The Z80 must finish its software UART stop bit before it can poll RX.
+	delay(10);
+	Serial.write(response);
+}
+
 void abortBasicCapture(const String &reason) {
 	if (basicCaptureFile) basicCaptureFile.close();
 	if (LittleFS.exists(BASIC_TEMP_FILE) && !LittleFS.remove(BASIC_TEMP_FILE))
@@ -321,24 +306,24 @@ void abortBasicCapture(const String &reason) {
 	basicCaptureActive = false;
 	basicHeaderReceived = false;
 	dumpCaptureCandidate = false;
-	Serial.write((uint8_t)21);
+	sendBasicResponse(21);
 }
 
 void beginBasicCapture(uint8_t slot) {
 	if (!filesystemReady || dumpSerialBaud != 9600 || !recoverBasicSlot(slot)) {
 		transferStatus = "eBASIC SAVE: Dateisystem oder 9600 Baud nicht bereit.";
-		Serial.write((uint8_t)21);
+		sendBasicResponse(21);
 		return;
 	}
 	if (LittleFS.exists(BASIC_TEMP_FILE) && !LittleFS.remove(BASIC_TEMP_FILE)) {
 		transferStatus = "eBASIC SAVE: temporaere Datei kann nicht geloescht werden.";
-		Serial.write((uint8_t)21);
+		sendBasicResponse(21);
 		return;
 	}
 	basicCaptureFile = LittleFS.open(BASIC_TEMP_FILE, "w");
 	if (!basicCaptureFile) {
 		transferStatus = "eBASIC SAVE: temporaere Datei kann nicht angelegt werden.";
-		Serial.write((uint8_t)21);
+		sendBasicResponse(21);
 		return;
 	}
 	basicCaptureActive = true;
@@ -347,7 +332,7 @@ void beginBasicCapture(uint8_t slot) {
 	basicSlot = slot;
 	dumpLastByteAt = millis();
 	transferStatus = "eBASIC SAVE wird empfangen.";
-	Serial.write((uint8_t)6);
+	sendBasicResponse(6);
 }
 
 void processBasicLine() {
@@ -359,7 +344,7 @@ void processBasicLine() {
 			return;
 		}
 		basicHeaderReceived = true;
-		Serial.write((uint8_t)6);
+		sendBasicResponse(6);
 		return;
 	}
 	if (basicReceived < basicExpected) {
@@ -387,7 +372,7 @@ void processBasicLine() {
 			return;
 		}
 		basicReceived += count;
-		Serial.write((uint8_t)6);
+		sendBasicResponse(6);
 		return;
 	}
 	if (dumpLineLength != 4 || memcmp(dumpLine, "END\n", 4) != 0) {
@@ -395,26 +380,14 @@ void processBasicLine() {
 		return;
 	}
 	basicCaptureFile.close();
-	String target = basicSlotPath(basicSlot), backup = basicBackupPath(basicSlot);
-	bool hadOld = LittleFS.exists(target);
-	if (hadOld && !LittleFS.rename(target, backup)) {
-		abortBasicCapture("eBASIC SAVE: Sicherung des alten Slots fehlgeschlagen.");
-		return;
-	}
-	if (!LittleFS.rename(BASIC_TEMP_FILE, target)) {
-		bool restored = !hadOld || LittleFS.rename(backup, target);
-		abortBasicCapture(restored ? "eBASIC SAVE: Veroeffentlichung fehlgeschlagen." :
-		                             "eBASIC SAVE: Veroeffentlichung und Wiederherstellung fehlgeschlagen.");
+	String error;
+	if (!publishBasicTemp(basicSlot, error)) {
+		abortBasicCapture("eBASIC SAVE: " + error);
 		return;
 	}
 	basicCaptureActive = false;
-	if (hadOld && !LittleFS.remove(backup)) {
-		transferStatus = "eBASIC SAVE: neuer Slot gespeichert, alte Sicherung konnte nicht geloescht werden.";
-		Serial.write((uint8_t)21);
-		return;
-	}
 	transferStatus = "eBASIC SAVE Slot " + String(basicSlot) + " gespeichert.";
-	Serial.write((uint8_t)6);
+	sendBasicResponse(6);
 }
 
 bool waitBasicAck() {
@@ -431,13 +404,16 @@ bool sendBasicLine(const char *line) {
 		if (Serial.write((uint8_t)*line++) != 1 || !waitBasicAck()) return false;
 		delay(10);
 	}
-	return waitBasicAck();
+	if (!waitBasicAck()) return false;
+	// The Z80 is still finishing its ACK and cannot immediately receive the next line.
+	delay(10);
+	return true;
 }
 
 void sendBasicSlot(uint8_t slot) {
 	if (!filesystemReady || dumpSerialBaud != 9600 || !recoverBasicSlot(slot)) {
 		transferStatus = "eBASIC LOAD: Dateisystem oder 9600 Baud nicht bereit.";
-		delay(250);
+		delay(20);
 		sendBasicLine("ERR\n");
 		return;
 	}
@@ -445,13 +421,13 @@ void sendBasicSlot(uint8_t slot) {
 	if (!f || f.size() < 3 || f.size() > 0x0d00) {
 		if (f) f.close();
 		transferStatus = "eBASIC LOAD: Slot fehlt oder hat eine ungueltige Groesse.";
-		delay(250);
+		delay(20);
 		sendBasicLine("ERR\n");
 		return;
 	}
 	uint16_t length = f.size(), offset = 0;
 	char line[273];
-	delay(250);
+	delay(20);
 	snprintf(line, sizeof(line), "H%04X\n", length);
 	bool ok = sendBasicLine(line);
 	while (ok && offset < length) {
@@ -628,18 +604,6 @@ int requestedSlot() {
 	return value[0] - '0';
 }
 
-String slotPath(int n) {
-	return "/slot" + String(n) + ".bas";
-}
-
-size_t slotSize(int n) {
-	File f = LittleFS.open(slotPath(n), "r");
-	if (!f) return 0;
-	size_t s = f.size();
-	f.close();
-	return s;
-}
-
 // ---- WiFi ------------------------------------------------------------
 
 void loadAndConnectWifi() {
@@ -672,13 +636,13 @@ String htmlHeader(const String &title) {
 	     "textarea{width:100%;font-family:monospace}table{border-collapse:collapse}"
 	     "td,th{border:1px solid #888;padding:.4em}code,pre{background:#eee}</style></head><body>";
 	h += "<h2>" + title + "</h2>";
-	h += "<nav><a href='/'>VGL BASIC</a> | <a href='/ebasic'>eBASIC</a> | <a href='/dumps'>Dumps</a> | <a href='/compare'>Vergleichen</a> | <a href='/console'>Konsole</a> | <a href='/serial'>Seriell</a> | <a href='/wifi'>WLAN</a> | "
+	h += "<nav><a href='/'>Start</a> | <a href='/ebasic'>eBASIC</a> | <a href='/dumps'>Dumps</a> | <a href='/compare'>Vergleichen</a> | <a href='/console'>Konsole</a> | <a href='/serial'>Seriell</a> | <a href='/wifi'>WLAN</a> | "
 	     "<a href='/hilfe'>BASIC und Anschluss</a></nav>";
 	return h;
 }
 
 void handleRoot() {
-	String h = htmlHeader("VGL BASIC Store");
+	String h = htmlHeader("MegaCart ESP");
 
 	h += "<p>AP: <b>" AP_SSID "</b> (" + WiFi.softAPIP().toString() + ")";
 	if (WiFi.status() == WL_CONNECTED) {
@@ -687,24 +651,8 @@ void handleRoot() {
 		h += " | WLAN: not connected (<a href='/wifi'>set up</a>)";
 	}
 	h += " | Dump-UART: <b>" + String(dumpSerialBaud) + " Baud</b>";
-	h += "</p><p>Letzte Uebertragung: " + escapeHtml(transferStatus) + "</p><table>";
-	h += "<tr><th>Slot</th><th>Size</th><th>Actions</th></tr>";
-	for (int i = 0; i < NUM_SLOTS; i++) {
-		size_t sz = slotSize(i);
-		h += "<tr><td>" + String(i) + "</td><td>";
-		h += (sz > 0) ? (String(sz) + " bytes") : "empty";
-		h += "</td><td>";
-		h += "<a href='/slot?n=" + String(i) + "'>Edit</a> | ";
-		h += "<a href='/slot?n=" + String(i) + "&download=1'>Download</a> | ";
-		h += "<form style='display:inline' method='POST' action='/delete?n=" + String(i) +
-		     "' onsubmit=\"return confirm('Slot " + String(i) + " loeschen?')\">"
-		     "<button>Loeschen</button></form>";
-		h += "</td></tr>";
-	}
-	h += "</table>";
-	h += "<p>Serial protocol (from VGL BASIC): <code>CSAVE n</code> stores the "
-	     "current program into slot n, <code>CLOAD n</code> sends it back. "
-	     "n defaults to 0 if omitted.</p>";
+	h += "</p><p>Letzte Uebertragung: " + escapeHtml(transferStatus) + "</p>";
+	h += "<p><a href='/ebasic'>eBASIC-Programme</a></p>";
 	h += "<p><a href='/dumps'>Empfangene ROM-/RAM-Dumps ansehen</a> | "
 	     "<a href='/compare'>Zwei Dumps vergleichen</a></p>";
 	h += "</body></html>";
@@ -717,7 +665,7 @@ void handleEbasicSlots() {
 		return;
 	}
 	String h = htmlHeader("eBASIC-Programmplaetze");
-	h += "<p>Binaere eBASIC-Daten, getrennt von den VGL-BASIC-Textslots. "
+	h += "<p>eBASIC-Programme werden binaer gespeichert und im Browser als Text bearbeitet. "
 	     "Auf dem 6000er: SAVE &quot;0&quot; bzw. LOAD &quot;0&quot; (0 bis 9), 9600 Baud. "
 	     "Beim ersten Start werden leere Slots 6-9 einmalig mit Beispielen gefuellt.</p>"
 	     "<table><tr><th>Slot</th><th>Beispiel</th><th>Groesse</th><th>Aktion</th></tr>";
@@ -733,6 +681,7 @@ void handleEbasicSlots() {
 		                      i == 9 ? "8-Sprite Dodge" : "";
 		h += "<tr><td>" + String(i) + "</td><td>" + example + "</td><td>" +
 		     String(length) + " Bytes</td><td>";
+		h += "<a href='/ebasic-edit?n=" + String(i) + "'>Bearbeiten</a> ";
 		if (length) {
 			h += "<a href='/ebasic-slot?n=" + String(i) + "'>Download</a> "
 			     "<form style='display:inline' method='POST' action='/ebasic-delete?n=" + String(i) +
@@ -754,6 +703,101 @@ void handleEbasicSlots() {
 	h += escapeHtml(source);
 	h += "</textarea></body></html>";
 	server.send(200, "text/html; charset=utf-8", h);
+}
+
+bool basicHexByte(const String &hex, size_t index, uint8_t &value) {
+	uint16_t parsed;
+	if (index * 2 + 2 > hex.length() || !parseHex(hex.c_str() + index * 2, 2, parsed))
+		return false;
+	value = (uint8_t)parsed;
+	return true;
+}
+
+bool validBasicHex(const String &hex) {
+	if (hex.length() < 6 || (hex.length() & 1) || hex.length() > 0x0d00 * 2) return false;
+	size_t size = hex.length() / 2, pos = 0;
+	uint16_t previous = 0;
+	uint8_t n, lo, hi, end;
+	while (pos < size) {
+		if (!basicHexByte(hex, pos, n)) return false;
+		if (!n) {
+			return pos + 3 == size && basicHexByte(hex, pos + 1, lo) &&
+			       basicHexByte(hex, pos + 2, hi) && lo == 255 && hi == 255;
+		}
+		if (n < 4 || pos + n >= size || !basicHexByte(hex, pos + 1, lo) ||
+		    !basicHexByte(hex, pos + 2, hi) || !basicHexByte(hex, pos + n - 1, end) || end != 13)
+			return false;
+		uint16_t number = (uint16_t)lo | ((uint16_t)hi << 8);
+		if (!number || number <= previous) return false;
+		previous = number;
+		for (size_t i = pos + 3; i < pos + n - 1; i++)
+			if (!basicHexByte(hex, i, end) || end == 13) return false;
+		pos += n;
+	}
+	return false;
+}
+
+void handleEbasicEditor() {
+	int n = requestedSlot();
+	if (n < 0) { server.send(400, "text/plain", "Ungueltiger Slot."); return; }
+	if (!filesystemReady || basicCaptureActive) {
+		server.send(409, "text/plain", "Dateisystem nicht bereit oder eBASIC-Transfer aktiv.");
+		return;
+	}
+	String h = htmlHeader("eBASIC Slot " + String(n));
+	h += "<p>Zeilen nummerieren und aufsteigend eingeben. Speichern ersetzt den Slot. "
+	     "Unbekannte Zeichen werden nicht veraendert, sondern als Fehler gemeldet.</p>";
+	h += "<input id='slot' type='hidden' value='" + String(n) + "'>"
+	     "<textarea id='program' rows='20'></textarea><br>"
+	     "<button id='save' type='button'>Speichern</button> <span id='message'></span>"
+	     "<script src='/ebasic-editor.js'></script></body></html>";
+	server.send(200, "text/html; charset=utf-8", h);
+}
+
+void handleEbasicEditorScript() {
+	server.send_P(200, "application/javascript; charset=utf-8", ebasicEditorJs);
+}
+
+void handleEbasicEditorSave() {
+	int n = requestedSlot();
+	if (n < 0) { server.send(400, "text/plain", "Ungueltiger Slot."); return; }
+	if (!filesystemReady || basicCaptureActive || dumpCaptureActive ||
+	    dumpCaptureCandidate || serialTestPending) {
+		server.send(409, "text/plain", "Dateisystem nicht bereit oder serieller Transfer aktiv.");
+		return;
+	}
+	String hex = server.arg("content");
+	if (!validBasicHex(hex)) {
+		server.send(400, "text/plain", "Ungueltiges eBASIC-Programm.");
+		return;
+	}
+	if (!recoverBasicSlot(n) ||
+	    (LittleFS.exists(BASIC_TEMP_FILE) && !LittleFS.remove(BASIC_TEMP_FILE))) {
+		server.send(500, "text/plain", "Sicherung oder temporaere Datei konnte nicht vorbereitet werden.");
+		return;
+	}
+	File f = LittleFS.open(BASIC_TEMP_FILE, "w");
+	if (!f) { server.send(500, "text/plain", "Temporaere Datei konnte nicht angelegt werden."); return; }
+	bool ok = true;
+	uint8_t block[128];
+	for (size_t offset = 0; offset < hex.length() / 2 && ok;) {
+		size_t count = min(sizeof(block), hex.length() / 2 - offset);
+		for (size_t i = 0; i < count; i++) ok = basicHexByte(hex, offset + i, block[i]) && ok;
+		if (ok) ok = f.write(block, count) == count;
+		offset += count;
+	}
+	f.close();
+	String error;
+	if (ok) ok = publishBasicTemp(n, error);
+	if (!ok) {
+		if (!error.length()) error = "Schreibfehler.";
+		if (LittleFS.exists(BASIC_TEMP_FILE) && !LittleFS.remove(BASIC_TEMP_FILE))
+			error += " Temporaere Datei konnte nicht geloescht werden.";
+		server.send(500, "text/plain", error);
+		return;
+	}
+	transferStatus = "eBASIC Slot " + String(n) + " im Editor gespeichert.";
+	server.send(200, "text/plain", "Gespeichert.");
 }
 
 void handleEbasicDownload() {
@@ -1195,108 +1239,6 @@ void handleDeleteDump() {
 	server.send(303);
 }
 
-// CLOAD executes each received line, so reject immediate commands and overlong lines.
-bool normalizeProgram(const String &input, String &output, String &error) {
-	size_t start = 0;
-	unsigned long previous = 0;
-	size_t ram = 2;
-	output = "";
-	while (start < input.length()) {
-		int end = input.indexOf('\n', start);
-		if (end < 0) end = input.length();
-		String line = input.substring(start, end);
-		if (line.endsWith("\r")) line.remove(line.length() - 1);
-		start = end + 1;
-		if (!line.length()) continue;
-		if (line.length() > 79) { error = "Zeile laenger als 79 Zeichen."; return false; }
-		size_t i = 0;
-		while (i < line.length() && line[i] == ' ') i++;
-		unsigned long number = 0;
-		size_t digits = i;
-		while (i < line.length() && line[i] >= '0' && line[i] <= '9') {
-			number = number * 10 + line[i++] - '0';
-			if (number > 32767) { error = "Zeilennummer muss zwischen 1 und 32767 liegen."; return false; }
-		}
-		if (i == digits || number == 0 || number <= previous) {
-			error = "Alle Zeilen brauchen aufsteigende, eindeutige Zeilennummern."; return false;
-		}
-		while (i < line.length() && line[i] == ' ') i++;
-		if (i == line.length()) { error = "Leere BASIC-Zeile."; return false; }
-		for (size_t j = 0; j < line.length(); j++) {
-			if (line[j] < 32 || line[j] > 126) { error = "Nur ASCII-Zeichen verwenden."; return false; }
-		}
-		ram += 3 + line.length() - i;
-		if (ram > 2048 || output.length() + line.length() + 1 > SLOT_MAX_LEN) {
-			error = "Programm passt nicht in den BASIC-Speicher."; return false;
-		}
-		output += line;
-		output += '\n';
-		previous = number;
-	}
-	return true;
-}
-
-bool writeSlot(int n, const String &content) {
-	const String temp = "/slot.tmp";
-	File f = LittleFS.open(temp, "w");
-	if (!f) return false;
-	bool ok = f.write((const uint8_t *)content.c_str(), content.length()) == content.length();
-	f.close();
-	if (!ok) { LittleFS.remove(temp); return false; }
-	if (!LittleFS.rename(temp, slotPath(n))) { LittleFS.remove(temp); return false; }
-	return true;
-}
-
-void handleSlot() {
-	int n = requestedSlot();
-	if (n < 0) { server.send(400, "text/plain", "Ungueltiger Slot"); return; }
-
-	if (server.method() == HTTP_POST) {
-		if (!server.hasArg("content")) { server.send(400, "text/plain", "Inhalt fehlt"); return; }
-		String normalized, error;
-		if (!normalizeProgram(server.arg("content"), normalized, error)) {
-			server.send(400, "text/plain; charset=utf-8", error + " Bitte zurueckgehen; Eingabe bleibt im Browser.");
-			return;
-		}
-		if (!writeSlot(n, normalized)) { server.send(500, "text/plain", "Speichern fehlgeschlagen"); return; }
-		server.sendHeader("Location", "/slot?n=" + String(n));
-		server.send(303);
-		return;
-	}
-
-	File f = LittleFS.open(slotPath(n), "r");
-	String content = "";
-	if (f) {
-		content = f.readString();
-		f.close();
-	}
-
-	if (server.hasArg("download")) {
-		server.sendHeader("Content-Disposition", "attachment; filename=slot" + String(n) + ".bas");
-		server.send(200, "text/plain", content);
-		return;
-	}
-
-	String h = htmlHeader("Slot " + String(n));
-	h += "<form method='POST' action='/slot?n=" + String(n) + "'>";
-	h += "<textarea name='content' rows='20' cols='60' style='font-family:monospace'>";
-	// Content is stored as plain text (same format as LIST); escape for HTML display
-	h += escapeHtml(content);
-	h += "</textarea><br><input type='submit' value='Save'></form>";
-	h += "<p><a href='/'>&laquo; back</a></p></body></html>";
-	server.send(200, "text/html", h);
-}
-
-void handleDelete() {
-	int n = requestedSlot();
-	if (n < 0) { server.send(400, "text/plain", "Ungueltiger Slot"); return; }
-	if (LittleFS.exists(slotPath(n)) && !LittleFS.remove(slotPath(n))) {
-		server.send(500, "text/plain", "Loeschen fehlgeschlagen"); return;
-	}
-	server.sendHeader("Location", "/");
-	server.send(303);
-}
-
 void handleWifiForm() {
 	String h = htmlHeader("WLAN einrichten");
 	h += "<p>Ein Netzwerk auswaehlen oder SSID manuell eingeben. Scan dauert einige Sekunden.</p>";
@@ -1348,7 +1290,7 @@ void handleSerialConfigForm() {
 	}
 	h += "</select></label> <button>Speichern und anwenden</button></form>";
 	h += "<p>Die Einstellung wird gespeichert und sofort fuer die serielle "
-	     "Verbindung aktiviert. Fuer BASIC-CSAVE/CLOAD muss 9600 Baud "
+	     "Verbindung aktiviert. Fuer eBASIC SAVE/LOAD muss 9600 Baud "
 	     "ausgewaehlt sein, da die BASIC-Cartridge weiterhin fest auf 9600 "
 	     "Baud sendet.</p>";
 	h += "<p>Nach dem Einstellen am GL6000SL im Multi-Test-Menue dieselbe "
@@ -1462,6 +1404,27 @@ void handleConsoleSend() {
 			return;
 		}
 		while (Serial.available()) appendConsoleByte((char)Serial.read());
+		bool ready = false;
+		for (uint8_t attempt = 0; attempt < 10 && !ready; attempt++) {
+			if (Serial.write((uint8_t)5) != 1) {
+				server.send(500, "text/plain", "Synchronisation konnte nicht gesendet werden.");
+				return;
+			}
+			uint32_t started = millis();
+			while ((uint32_t)(millis() - started) < 150) {
+				if (Serial.available()) {
+					int response = Serial.read();
+					if (response == 6) { ready = true; break; }
+					if (response != 21) appendConsoleByte((char)response);
+				}
+				yield();
+			}
+		}
+		if (!ready) {
+			server.send(504, "text/plain", "Keine Synchronisationsquittung vom 6000er; kein Text gesendet.");
+			return;
+		}
+		delay(20);
 		for (size_t i = 0; i <= text.length(); i++) {
 			uint8_t value = i == text.length() ? '\n' : (uint8_t)text[i];
 			if (Serial.write(value) != 1) {
@@ -1506,31 +1469,9 @@ void handleConsoleSend() {
 }
 
 void handleHelp() {
-	String h = htmlHeader("VGL-BASIC-Befehle und Anschluss");
-	h += F("<p>Diese Befehlsliste gilt fuer VGL BASIC und seine Textslots. "
-	       "Die MegaCart verwendet eBASIC mit getrennten binaeren Slots; "
-	       "<a href='/ebasic'>eBASIC-Beispiele und RAM-Test</a>.</p>"
-	       "<h3>VGL-BASIC-Kurzanleitung</h3><p>Zeilen nummerieren, z.B. "
-	       "<code>10 PRINT \"HALLO\"</code>. CSAVE n speichert, CLOAD n laedt "
-	       "Slot 0-9; ohne Nummer Slot 0. CLOAD ersetzt das aktuelle Programm.</p>"
-	       "<table><tr><th>Befehl</th><th>Funktion</th></tr>"
-	       "<tr><td>RUN / LIST / NEW / EDIT n</td><td>Ausfuehren / anzeigen / loeschen / bearbeiten</td></tr>"
-	       "<tr><td>SAVE / LOAD</td><td>Fluechtige RAM-Sicherung, kein Flash</td></tr>"
-	       "<tr><td>CSAVE n / CLOAD n</td><td>Externen Slot speichern / laden</td></tr>"
-	       "<tr><td>LET A=... / A=...</td><td>Variable A bis Z zuweisen</td></tr>"
-	       "<tr><td>PRINT / INPUT</td><td>Ausgabe / Zahleneingabe</td></tr>"
-	       "<tr><td>IF ... THEN ... [ELSE ...]</td><td>Bedingung</td></tr>"
-	       "<tr><td>GOTO / GOSUB / RETURN</td><td>Sprung / Unterprogramm</td></tr>"
-	       "<tr><td>FOR ... TO ... STEP ... / NEXT</td><td>Schleife</td></tr>"
-	       "<tr><td>REM / END / STOP / :</td><td>Kommentar / Ende / Anweisungen trennen</td></tr>"
-	       "<tr><td>PEEK(a) / POKE a,v</td><td>Speicher lesen / schreiben</td></tr>"
-	       "<tr><td>CLS / PLOT x,y[,c] / LINE x0,y0,x1,y1</td><td>Grafik</td></tr>"
-	       "<tr><td>DEFSP n,row,hex / DRASP n,x,y / MOVSP n,x,y</td><td>Sprites</td></tr>"
-	       "<tr><td>SPX(n) / SPY(n) / SPRITEX(n) / SPRITEY(n)</td><td>Sprite-Position</td></tr>"
-	       "<tr><td>PAUSE n</td><td>Pause</td></tr>"
-	       "<tr><td>SOUND f,l / BEEP</td><td>Ton und Beep im VGL BASIC; nicht im eBASIC</td></tr>"
-	       "<tr><td>RND(n) / ABS(n) / KEY()</td><td>Zufall / Betrag / Taste</td></tr>"
-	       "<tr><td>+ - * / MOD = &lt;&gt; &lt; &gt; &lt;= &gt;=</td><td>Rechnen und Vergleich</td></tr></table>"
+	String h = htmlHeader("eBASIC und Anschluss");
+	h += F("<p>eBASIC: <code>SAVE &quot;0&quot;</code> und <code>LOAD &quot;0&quot;</code> "
+	       "speichern und laden die Slots 0-9. <a href='/ebasic'>Programme</a>.</p>"
 	       "<h3>Wemos D1 mini und SparkFun BOB-12009</h3><p>Nur spannungsfrei verbinden. "
 	       "Vorher DB25-Nummerierung, Platinenbeschriftung, Pegel und gemeinsame Masse pruefen.</p>"
 	       "<table><tr><th>Quelle</th><th>Pegelwandler</th><th>Ziel</th></tr>"
@@ -1545,7 +1486,7 @@ void handleHelp() {
 	       "Wandler nicht an ausgeschalteten GL angeschlossen lassen, solange Rueckspeisung "
 	       "nicht ausgeschlossen ist. Keine Statusausgaben auf TX: das ist die BASIC-Datenleitung.</p>"
 	       "<p>Uebertragung und Pinout sind mit dieser Firmware noch nicht auf echter Hardware verifiziert; "
-	       "bei CLOAD kann vorhandener RAM-Inhalt verloren gehen. Keine WLAN-Scans oder Webzugriffe waehrend Transfers.</p>"
+	       "bei einem Fehler kann vorhandener RAM-Inhalt verloren gehen. Keine WLAN-Scans oder Webzugriffe waehrend Transfers.</p>"
 	       "<h3>ROM-/RAM-Diagnose-Cartridge</h3><p>D startet den sichtbaren 16-KiB-ROM-Dump, "
 	       "I den experimentellen 1-MiB-internen ROM-Dump ueber die 64 im MAME-Modell "
 	       "beschriebenen Bankwerte 0-63 und R einen Snapshot der vier 8-KiB-RAM-Banken "
@@ -1563,10 +1504,11 @@ void handleHelp() {
 void setupWeb() {
 	server.on("/", handleRoot);
 	server.on("/ebasic", HTTP_GET, handleEbasicSlots);
+	server.on("/ebasic-edit", HTTP_GET, handleEbasicEditor);
+	server.on("/ebasic-edit", HTTP_POST, handleEbasicEditorSave);
+	server.on("/ebasic-editor.js", HTTP_GET, handleEbasicEditorScript);
 	server.on("/ebasic-slot", HTTP_GET, handleEbasicDownload);
 	server.on("/ebasic-delete", HTTP_POST, handleEbasicDelete);
-	server.on("/slot", handleSlot);
-	server.on("/delete", HTTP_POST, handleDelete);
 	server.on("/dumps", HTTP_GET, handleDumps);
 	server.on("/dump", HTTP_GET, handleDumpDownload);
 	server.on("/delete-dump", HTTP_POST, handleDeleteDump);
@@ -1582,69 +1524,6 @@ void setupWeb() {
 	server.on("/serial", HTTP_POST, handleSerialConfigSave);
 	server.on("/hilfe", HTTP_GET, handleHelp);
 	server.begin();
-}
-
-// ---- Serial protocol (CSAVE/CLOAD) -------------------------------------
-
-// Waits (briefly) for the slot-number digit that follows 'S'/'L'. Returns
-// 0-9, or -1 if nothing sensible arrived (malformed/noise on the line).
-int readSlotDigit() {
-	unsigned long start = millis();
-	while (millis() - start < 500) {
-		if (Serial.available()) {
-			int c = Serial.read();
-			if (c >= '0' && c <= '9') return c - '0';
-			return -1;
-		}
-		yield();
-	}
-	return -1;
-}
-
-void receiveProgramToSlot(int n) {
-	String content;
-	content.reserve(SLOT_MAX_LEN);
-	unsigned long lastByte = millis();
-	bool overflow = false;
-	for (;;) {
-		if (Serial.available()) {
-			int c = Serial.read();
-			lastByte = millis();
-			if (c == SERIAL_EOF) {
-				if (overflow) transferStatus = "CSAVE fehlgeschlagen: Programm zu gross.";
-				else if (!writeSlot(n, content)) transferStatus = "CSAVE fehlgeschlagen: Dateisystemfehler.";
-				else transferStatus = "CSAVE Slot " + String(n) + " gespeichert.";
-				return;
-			}
-			if (content.length() >= SLOT_MAX_LEN || !content.concat((char)c)) overflow = true;
-		} else {
-			if (millis() - lastByte > SERIAL_RX_TIMEOUT_MS) {
-				transferStatus = "CSAVE abgebrochen: Zeitlimit; alter Slot bleibt erhalten.";
-				return;
-			}
-			yield();
-		}
-	}
-}
-
-void sendProgramFromSlot(int n) {
-	File f = LittleFS.open(slotPath(n), "r");
-	if (!f) {
-		transferStatus = "CLOAD fehlgeschlagen: Slot " + String(n) + " ist leer oder nicht lesbar; am GL mit einer Taste abbrechen.";
-		return;
-	}
-	// BASIC initializes its input loop after sending the request and has no receive buffer.
-	delay(300);
-	while (f.available()) {
-		uint8_t c = (uint8_t)f.read();
-		Serial.write(c);
-		Serial.flush();
-		delay(c == '\n' ? 100 : 15);
-	}
-	f.close();
-	Serial.write((uint8_t)SERIAL_EOF);
-	Serial.flush();
-	transferStatus = "CLOAD Slot " + String(n) + " gesendet (ohne Empfangsbestaetigung).";
 }
 
 void handleSerialProtocol() {
@@ -1688,15 +1567,6 @@ void handleSerialProtocol() {
 			dumpLastByteAt = millis();
 			continue;
 		}
-		if (value != 'S' && value != 'L') continue;
-		int slot = readSlotDigit();
-		if (slot < 0) continue;
-		if (!filesystemReady) {
-			transferStatus = "Uebertragung fehlgeschlagen: Dateisystem nicht verfuegbar.";
-			continue;
-		}
-		if (value == 'S') receiveProgramToSlot(slot);
-		else sendProgramFromSlot(slot);
 	}
 }
 
@@ -1726,76 +1596,3 @@ void loop() {
 		MDNS.update();
 	#endif
 }
-
-#else	// !WIFI_CAPABLE - plain AVR Arduino fallback: no WiFi, tiny EEPROM store
-
-// Small enough to fit an ATmega328 (Uno/Nano, 1KB EEPROM): 4 slots of up
-// to ~250 bytes each (2-byte length prefix + data). No web UI possible -
-// there's no WiFi hardware on these boards. See README.md.
-#define NUM_SLOTS_AVR 4
-#define SLOT_MAX_LEN_AVR 250
-#define SLOT_STRIDE (2 + SLOT_MAX_LEN_AVR)
-
-int slotAddr(int n) { return n * SLOT_STRIDE; }
-
-int readSlotDigit() {
-	unsigned long start = millis();
-	while (millis() - start < 500) {
-		if (Serial.available()) {
-			int c = Serial.read();
-			if (c >= '0' && c <= '9') return c - '0';
-			return -1;
-		}
-	}
-	return -1;
-}
-
-void receiveProgramToSlot(int n) {
-	if (n >= NUM_SLOTS_AVR) n = NUM_SLOTS_AVR - 1;
-	byte buf[SLOT_MAX_LEN_AVR];
-	unsigned int len = 0;
-	unsigned long lastByte = millis();
-	for (;;) {
-		if (Serial.available()) {
-			int c = Serial.read();
-			lastByte = millis();
-			if (c == SERIAL_EOF) break;
-			if (len < SLOT_MAX_LEN_AVR) buf[len++] = (byte)c;
-		} else {
-			if (millis() - lastByte > 5000) break;
-		}
-	}
-	int addr = slotAddr(n);
-	EEPROM.put(addr, len);
-	for (unsigned int i = 0; i < len; i++) EEPROM.update(addr + 2 + i, buf[i]);
-}
-
-void sendProgramFromSlot(int n) {
-	if (n >= NUM_SLOTS_AVR) n = NUM_SLOTS_AVR - 1;
-	int addr = slotAddr(n);
-	unsigned int len = 0;
-	EEPROM.get(addr, len);
-	if (len > SLOT_MAX_LEN_AVR) len = 0;	// uninitialized EEPROM guard
-	for (unsigned int i = 0; i < len; i++) Serial.write(EEPROM.read(addr + 2 + i));
-	Serial.write((uint8_t)SERIAL_EOF);
-}
-
-void handleSerialProtocol() {
-	if (!Serial.available()) return;
-	int cmd = Serial.read();
-	if (cmd != 'S' && cmd != 'L') return;
-	int slot = readSlotDigit();
-	if (slot < 0) return;
-	if (cmd == 'S') receiveProgramToSlot(slot);
-	else sendProgramFromSlot(slot);
-}
-
-void setup() {
-	Serial.begin(SERIAL_BAUD);
-}
-
-void loop() {
-	handleSerialProtocol();
-}
-
-#endif

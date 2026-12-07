@@ -276,17 +276,17 @@ putcsr:
 	or	a
 	jr	nz, 1$
 	ld	a, e
-	cp	#40
+	cp	#60
 	jr	c, 2$
-1$:	ld	a, #39
+1$:	ld	a, #59
 2$:	ld	(_lcd_text_col), a
 	ld	a, h
 	or	a
 	jr	nz, 3$
 	ld	a, l
-	cp	#12
+	cp	#14
 	jr	c, 4$
-3$:	ld	a, #11
+3$:	ld	a, #13
 4$:	ld	(_lcd_text_row), a
 	ret
 

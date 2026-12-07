@@ -37,7 +37,7 @@ class DumpHelpersTest(unittest.TestCase):
             section("bool supportedSerialBaud(", "bool saveDumpSerialBaud("),
             section("const char *dumpPrefix(", "String escapeHtml("),
             section("String escapeHtml(", "int requestedSlot("),
-            section("int requestedSlot(", "String slotPath("),
+            section("int requestedSlot(", "// ---- WiFi"),
             section("void handleEbasicSlots()", "uint8_t dumpKindFromName("),
             section("uint8_t dumpKindFromName(", "void appendDumpLink("),
             section("String dumpAddress(", "void handleCompare("),
@@ -55,6 +55,7 @@ class DumpHelpersTest(unittest.TestCase):
 #include <map>
 #include <string>
 #include <algorithm>
+#include <vector>
 using std::min;
 
 class String : public std::string {
@@ -141,6 +142,7 @@ const uint8_t example6[] = {0x01, 0x02, 0x03};
 const uint8_t example7[] = {0x10, 0x20, 0x30};
 const uint8_t example8[] = {0x40, 0x50};
 const uint8_t example9[] = {0x60, 0x70};
+const char ebasicEditorJs[] = "editor";
 const char example_source_ram_probe[] = "10 DIM M% 15\n40 IF M%?I%<>I%*13+7 THEN PRINT \"RAM TEST FAILED\"\n";
 const EbasicExample ebasicExamples[] = {
     {6, example6, sizeof(example6)}, {7, example7, sizeof(example7)},
@@ -168,14 +170,16 @@ enum { DUMP_NONE, DUMP_VISIBLE_ROM, DUMP_INTERNAL_ROM, DUMP_RAM, DUMP_CART };
 #define ROM_CAPTURE_TIMEOUT_MS 3600000UL
 const uint32_t SERIAL_BAUD_OPTIONS[] = {9600, 14400, 19200, 23040};
 const size_t SERIAL_BAUD_OPTION_COUNT = sizeof(SERIAL_BAUD_OPTIONS) / sizeof(SERIAL_BAUD_OPTIONS[0]);
-uint32_t dumpSerialBaud = 19200;
+uint32_t dumpSerialBaud = 9600;
 String transferStatus;
 struct FakeSerial {
-    uint32_t baud = 19200;
+    uint32_t baud = 9600;
     std::string sent;
     std::string incoming;
     size_t readPos = 0;
     int autoResponse = 0;
+    int skipResponses = 0;
+    int nakAfterWrites = -1;
     bool extraOnNewline = false;
     void end() {}
     void begin(uint32_t value) { baud = value; }
@@ -185,7 +189,10 @@ struct FakeSerial {
     }
     size_t write(uint8_t value) {
         sent.push_back((char)value);
-        if (autoResponse) incoming.push_back((char)autoResponse);
+        if (skipResponses) skipResponses--;
+        else if (nakAfterWrites == 0) incoming.push_back((char)21);
+        else if (autoResponse) incoming.push_back((char)autoResponse);
+        if (nakAfterWrites > 0) nakAfterWrites--;
         if (autoResponse && extraOnNewline && value == '\n') incoming.push_back((char)autoResponse);
         return 1;
     }
@@ -214,17 +221,16 @@ struct FakeServer {
     String arg(const char *key) { return args[key]; }
     bool hasArg(const char *key) { return args.count(key) != 0; }
     void send(int code, const char *, const String &text) { status = code; body = text; }
+    void send_P(int code, const char *type, const char *text) { send(code, type, text); }
     void send(int code) { status = code; }
     void sendHeader(const char *, const String &) {}
     void streamFile(File &file, const char *) { status = 200; body = *file.data; }
 } server;
 String htmlHeader(const String &) { return "<html>"; }
 void yield() {}
-void delay(unsigned long) {}
+std::vector<unsigned long> delays;
+void delay(unsigned long ms) { delays.push_back(ms); }
 unsigned long millis() { static uint32_t tick = 0; return tick++; }
-int readSlotDigit() { return -1; }
-void receiveProgramToSlot(int) {}
-void sendProgramFromSlot(int) {}
 time_t testTime(time_t *) { return 1765100000; }
 #define time testTime
 """ + helpers + r"""
@@ -245,6 +251,21 @@ int main() {
     assert(server.body.find("RAM-Byte-Test") != std::string::npos);
     assert(server.body.find("M%?I%&lt;&gt;") != std::string::npos);
 
+    server.args["n"] = "1";
+    server.args["content"] = "050A00F10D00FFFF";
+    handleEbasicEditorSave();
+    assert(server.status == 200);
+    assert(LittleFS.files["/ebasic1.bin"] == std::string("\x05\x0a\x00\xf1\x0d\x00\xff\xff", 8));
+    server.args["content"] = "050A00F10D00FF00";
+    handleEbasicEditorSave();
+    assert(server.status == 400 && LittleFS.files["/ebasic1.bin"].size() == 8);
+    server.args["content"] = "050A00F10D00FFFF";
+    LittleFS.failFrom = BASIC_TEMP_FILE;
+    handleEbasicEditorSave();
+    assert(server.status == 500 && LittleFS.files["/ebasic1.bin"].size() == 8);
+    LittleFS.failFrom.clear();
+    server.args.clear();
+
     LittleFS.files.clear();
     LittleFS.files[EBASIC_EXAMPLE_MARKER_V1] = "1";
     LittleFS.files["/ebasic7.bin"] = "keep";
@@ -252,14 +273,14 @@ int main() {
     assert(LittleFS.files["/ebasic6.bin"] == std::string("\x01\x02\x03", 3));
     assert(!LittleFS.exists("/ebasic8.bin"));
     assert(LittleFS.files["/ebasic7.bin"] == "keep");
-    assert(loadDumpSerialBaud() && dumpSerialBaud == 19200 && Serial.baud == 19200);
-    LittleFS.files[SERIAL_BAUD_FILE] = "9600\n";
     assert(loadDumpSerialBaud() && dumpSerialBaud == 9600 && Serial.baud == 9600);
+    LittleFS.files[SERIAL_BAUD_FILE] = "19200\n";
+    assert(loadDumpSerialBaud() && dumpSerialBaud == 19200 && Serial.baud == 19200);
     LittleFS.files[SERIAL_BAUD_FILE] = "bad\n";
-    dumpSerialBaud = 19200;
+    dumpSerialBaud = 9600;
     Serial.begin(dumpSerialBaud);
-    assert(!loadDumpSerialBaud() && dumpSerialBaud == 19200 && Serial.baud == 19200);
-    assert(transferStatus.find("19200") != String::npos);
+    assert(!loadDumpSerialBaud() && dumpSerialBaud == 9600 && Serial.baud == 9600);
+    assert(transferStatus.find("9600") != String::npos);
     String path = newDumpCapturePath(DUMP_VISIBLE_ROM);
     assert(path.length() <= 32 && validDumpName(path.substr(1)));
     LittleFS.files[path] = "existing";
@@ -409,8 +430,11 @@ int main() {
     Serial.readPos = 0;
     Serial.autoResponse = 6;
     Serial.extraOnNewline = true;
+    delays.clear();
     sendBasicSlot(2);
     assert(Serial.sent == std::string("H0003\n") + basicFrame + "END\n");
+    assert(delays.size() == 1 + Serial.sent.size() + 3 && delays[0] == 20);
+    for (size_t i = 1; i < delays.size(); i++) assert(delays[i] == 10);
     assert(transferStatus.find("gesendet") != String::npos);
     Serial.autoResponse = 0;
     Serial.extraOnNewline = false;
@@ -503,15 +527,24 @@ int main() {
     Serial.sent.clear();
     Serial.autoResponse = 6;
     handleConsoleSend();
-    assert(server.status == 303 && Serial.sent == "Hi\n");
+    assert(server.status == 303 && Serial.sent == "\x05Hi\n");
+    Serial.sent.clear();
+    Serial.skipResponses = 2;
+    handleConsoleSend();
+    assert(server.status == 303 && Serial.sent == "\x05\x05\x05Hi\n");
+    Serial.sent.clear();
+    Serial.nakAfterWrites = 1;
+    handleConsoleSend();
+    assert(server.status == 409 && Serial.sent == "\x05H");
+    Serial.nakAfterWrites = -1;
     Serial.autoResponse = 21;
     Serial.sent.clear();
     handleConsoleSend();
-    assert(server.status == 409 && Serial.sent == "H");
+    assert(server.status == 504 && Serial.sent == std::string(10, '\x05'));
     Serial.autoResponse = 0;
     Serial.sent.clear();
     handleConsoleSend();
-    assert(server.status == 504 && Serial.sent == "H");
+    assert(server.status == 504 && Serial.sent == std::string(10, '\x05'));
     for (int i = 0; i < 1025; i++) appendConsoleByte(i == 0 ? 'Z' : 'A');
     assert(serialConsoleLength == 1024);
     assert(serialConsoleBuffer[serialConsoleStart] == 'A');
@@ -540,7 +573,7 @@ int main() {
 
     def test_wifi_setup_initializes_the_default_uart(self):
         setup = section("void setup() {", "void loop() {")
-        self.assertIn("#define DEFAULT_DUMP_BAUD 19200", SKETCH)
+        self.assertIn("#define DEFAULT_DUMP_BAUD 9600", SKETCH)
         self.assertIn("uint32_t dumpSerialBaud = DEFAULT_DUMP_BAUD;", SKETCH)
         self.assertIn("Serial.begin(dumpSerialBaud);", setup)
         self.assertIn("loadDumpSerialBaud();", setup)

@@ -1,4 +1,5 @@
 #define VGLDK_NO_SOUND
+#define LCD_FONT_4x7
 #include <vgldk.h>
 #include <arch/gl6000sl/softserial.h>
 
@@ -14,7 +15,7 @@ byte full_mask, full_fail;
 static byte tx_byte;
 static byte dump_baud_index;
 
-#define DEFAULT_DUMP_BAUD_INDEX 2
+#define DEFAULT_DUMP_BAUD_INDEX 0
 static const word dump_bauds[] = {9600, 14400, 19200, 23040};
 static const byte dump_delays[] = {25, 11, 4, 1};
 
@@ -600,7 +601,7 @@ void ram_monitor(void) {
 
 void serial_console(void) {
 	char incoming[129];
-	byte used = 0, key, i;
+	byte used = 0, key, i, receiving = 0;
 	int received;
 	word idle = 0;
 	softserial_delay = 25;
@@ -613,31 +614,40 @@ void serial_console(void) {
 		received = mega_serial_getchar();
 		if (received == -2) {
 			used = 0;
+			receiving = 0;
 			idle = 0;
 			text("\nEMPFANGSFEHLER\n");
 		} else if (received >= 0) {
 			idle = 0;
-			if ((received >= 32 && received <= 126 && used < 128) || received == '\n') {
+			if (received == 5 && !used) {
+				receiving = 1;
+				tx(6);
+			} else if ((received >= 32 && received <= 126 && used < 128) || received == '\n') {
 				if (received != '\n') incoming[used++] = (char)received;
 				tx(6);
 				if (received == '\n') {
 					for (i = 0; i < used; i++) lcd_putchar(incoming[i]);
 					lcd_putchar('\n');
 					used = 0;
+					receiving = 0;
 				}
 			} else {
 				tx(21);
 				used = 0;
+				receiving = 0;
 				text("\nUNGUELTIGE EINGABE\n");
 			}
 			continue;
 		}
-		if (used) {
+		if (used || receiving) {
 			if (++idle == 40000) {
-				tx(21);
+				if (used) {
+					tx(21);
+					text("\nEMPFANG ABGEBROCHEN\n");
+				}
 				used = 0;
+				receiving = 0;
 				idle = 0;
-				text("\nEMPFANG ABGEBROCHEN\n");
 			}
 			continue;
 		}
