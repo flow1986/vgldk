@@ -7,6 +7,10 @@ Dump-Versionen und das jeweils angegebene Modell, nicht für alle Varianten.
 Adressen, Portnummern und Registerwerte sind hexadezimal, sofern nicht anders
 angegeben.
 
+Für die später hinzugekommenen ROMs von GL2000, GL4000 und GL4004 und den
+Vergleich mit kresp0s Genio-2000-Hardwaretests siehe die
+[familienübergreifende Analyse](aeltere_modelle.md).
+
 ## Einordnung und wichtigste Ergebnisse
 
 * **ROM-Befund** bedeutet: im konkreten Dump geprüft. **MAME-Befund** bedeutet:

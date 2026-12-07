@@ -35,3 +35,15 @@ Identifikationsmetadaten und eigene Analyse-/Testskripte sind dokumentiert.
 Ausführliche Adressen, Resultate, Quellen, Sicherheitsgrenzen und ausführbare
 Wiederholungsbefehle stehen in der [separaten Analyse](gl6000sl_rom_analyse/README.md).
 Die Firmwaredateien wurden weder verändert noch ins Repository aufgenommen.
+
+## Ergänzung: GL2000, GL4000 und GL4004
+
+Die nachträglich bereitgestellten Archive wurden geprüft und lokal
+ausgewertet. MAME-Boottraces mit synthetischen Modulen mit gültiger und
+ungültiger Signatur bestätigten den jeweiligen Cartridge-Prüfpfad im
+Emulator; ROM-Code, Bankseiten, Startregister und Portzugriffe wurden
+verglichen. Die kresp0-Hardwareergebnisse sind auf den spanischen Genio 2000
+begrenzt; sein ROM lag nicht vor. Das LCD-Zeichensatz-ROM ist in MAME als
+`BAD_DUMP` markiert. Details, Unsicherheiten und Wiederholungsbefehle:
+[Familienvergleich](gl6000sl_rom_analyse/aeltere_modelle.md). Alle ROM-ZIPs
+bleiben ausgeschlossen; keine Tests an echter Hardware.
