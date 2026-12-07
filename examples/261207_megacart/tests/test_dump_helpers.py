@@ -120,10 +120,14 @@ struct FakeFS {
 } LittleFS;
 
 struct EbasicExample { uint8_t slot; const uint8_t *data; uint16_t size; };
+const uint8_t example6[] = {0x01, 0x02, 0x03};
 const uint8_t example7[] = {0x10, 0x20, 0x30};
 const uint8_t example8[] = {0x40, 0x50};
+const uint8_t example9[] = {0x60, 0x70};
+const char example_source_ram_probe[] = "10 DIM M% 15\n40 IF M%?I%<>I%*13+7 THEN PRINT \"RAM TEST FAILED\"\n";
 const EbasicExample ebasicExamples[] = {
-    {7, example7, sizeof(example7)}, {8, example8, sizeof(example8)}
+    {6, example6, sizeof(example6)}, {7, example7, sizeof(example7)},
+    {8, example8, sizeof(example8)}, {9, example9, sizeof(example9)}
 };
 void *memcpy_P(void *destination, const void *source, size_t count) {
     return memcpy(destination, source, count);
@@ -212,11 +216,25 @@ int main() {
     LittleFS.files["/ebasic7.bin"] = "keep";
     assert(seedEbasicExamples());
     assert(LittleFS.files["/ebasic7.bin"] == "keep");
+    assert(LittleFS.files["/ebasic6.bin"] == std::string("\x01\x02\x03", 3));
     assert(LittleFS.files["/ebasic8.bin"] == std::string("\x40\x50", 2));
+    assert(LittleFS.files["/ebasic9.bin"] == std::string("\x60\x70", 2));
     assert(LittleFS.exists(EBASIC_EXAMPLE_MARKER));
     LittleFS.files["/ebasic8.bin"] = "user program";
     assert(seedEbasicExamples());
     assert(LittleFS.files["/ebasic8.bin"] == "user program");
+    handleEbasicSlots();
+    assert(server.status == 200);
+    assert(server.body.find("RAM-Byte-Test") != std::string::npos);
+    assert(server.body.find("M%?I%&lt;&gt;") != std::string::npos);
+
+    LittleFS.files.clear();
+    LittleFS.files[EBASIC_EXAMPLE_MARKER_V1] = "1";
+    LittleFS.files["/ebasic7.bin"] = "keep";
+    assert(seedEbasicExamples());
+    assert(LittleFS.files["/ebasic6.bin"] == std::string("\x01\x02\x03", 3));
+    assert(!LittleFS.exists("/ebasic8.bin"));
+    assert(LittleFS.files["/ebasic7.bin"] == "keep");
     assert(loadDumpSerialBaud() && dumpSerialBaud == 19200 && Serial.baud == 19200);
     LittleFS.files[SERIAL_BAUD_FILE] = "9600\n";
     assert(loadDumpSerialBaud() && dumpSerialBaud == 9600 && Serial.baud == 9600);

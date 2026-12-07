@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Compile checked-in eBASIC examples through the cartridge and seed ESP slots."""
 import binascii
+import json
 import re
 import sys
 from pathlib import Path
@@ -9,7 +10,7 @@ from z80 import Z80Machine
 
 
 HERE = Path(__file__).resolve().parents[1]
-SOURCES = ((7, "shooter"), (8, "mouse_test"), (9, "sprite_dodge"))
+SOURCES = ((6, "ram_probe"), (7, "shooter"), (8, "mouse_test"), (9, "sprite_dodge"))
 
 
 def symbols(path):
@@ -49,6 +50,8 @@ def export_program(image, basic, service, slot, source):
             break
         if state["bank"] == 0x21 and cpu.pc == basic["_platform_readline"]:
             if not commands:
+                if source.stem == "ram_probe":
+                    break
                 raise ValueError(f"interpreter requested unexpected input: {''.join(state['output'])}")
             command = commands.pop(0).encode("ascii")
             if len(command) > 251:
@@ -116,8 +119,11 @@ def export_program(image, basic, service, slot, source):
         raise ValueError(f"missing SAVE terminator for slot {slot}")
     if len(data) != length:
         raise ValueError(f"slot {slot}: header says {length}, received {len(data)}")
-    expected_sprites = {"shooter": 4, "mouse_test": 1, "sprite_dodge": 8}[source.stem]
-    if state["frame_count"] != expected_sprites:
+    expected_sprites = {"shooter": 4, "mouse_test": 1, "sprite_dodge": 8}.get(source.stem)
+    if expected_sprites is None:
+        if state["frame_count"] is not None or "BYTE RAM TEST OK" not in "".join(state["output"]):
+            raise ValueError(f"{source.name} did not pass its allocated-RAM test")
+    elif state["frame_count"] != expected_sprites:
         raise ValueError(f"{source.name} did not run its {expected_sprites}-sprite frame")
     if source.stem == "mouse_test" and bytes(cpu.memory[0xd81a:0xd81d]) != bytes((23, 45, 3)):
         raise ValueError("mouse sample did not read and expose X/Y/button input")
@@ -128,15 +134,17 @@ def export_program(image, basic, service, slot, source):
 
 def write_header(programs, destination):
     lines = ["#pragma once", "#include <Arduino.h>", "#include <pgmspace.h>", ""]
-    for slot, name, data in programs:
+    for slot, name, data, source in programs:
         lines.append(f"static const uint8_t example_{name}[] PROGMEM = {{")
         for offset in range(0, len(data), 12):
             lines.append("\t" + ", ".join(f"0x{value:02x}" for value in data[offset:offset + 12]) + ",")
         lines.append("};")
         lines.append("")
+        lines.append(f"static const char example_source_{name}[] PROGMEM = {json.dumps(source)};")
+        lines.append("")
     lines.append("struct EbasicExample { uint8_t slot; const uint8_t *data; uint16_t size; };")
     lines.append("static const EbasicExample ebasicExamples[] PROGMEM = {")
-    for slot, name, _ in programs:
+    for slot, name, _, _ in programs:
         lines.append(f"\t{{ {slot}, example_{name}, sizeof(example_{name}) }},")
     lines.extend(("};", ""))
     destination.write_text("\n".join(lines), encoding="ascii")
@@ -155,7 +163,7 @@ def main():
         data = export_program(image, basic, service, slot, source)
         (HERE / "esp_megacart" / f"example-{name}.ebasic").write_bytes(data)
         print(f"eBASIC slot {slot} {name}: {len(data)} bytes")
-        programs.append((slot, name, data))
+        programs.append((slot, name, data, source.read_text(encoding="ascii")))
     write_header(programs, HERE / "esp_megacart" / "ebasic_examples.h")
 
 

@@ -254,14 +254,17 @@ bool beginDumpCapture(uint8_t kind, uint8_t banks) {
 String basicSlotPath(uint8_t slot) { return "/ebasic" + String(slot) + ".bin"; }
 String basicBackupPath(uint8_t slot) { return "/ebasic" + String(slot) + ".bak"; }
 const char *BASIC_TEMP_FILE = "/ebasic.tmp";
-const char *EBASIC_EXAMPLE_MARKER = "/mc-examples-v1";
+const char *EBASIC_EXAMPLE_MARKER_V1 = "/mc-examples-v1";
+const char *EBASIC_EXAMPLE_MARKER = "/mc-examples-v2";
 
 bool seedEbasicExamples() {
 	if (LittleFS.exists(EBASIC_EXAMPLE_MARKER)) return true;
+	bool upgrading = LittleFS.exists(EBASIC_EXAMPLE_MARKER_V1);
 	bool installed = false;
 	for (size_t i = 0; i < sizeof(ebasicExamples) / sizeof(ebasicExamples[0]); i++) {
 		EbasicExample example;
 		memcpy_P(&example, &ebasicExamples[i], sizeof(example));
+		if (upgrading && example.slot != 6) continue;
 		String path = basicSlotPath(example.slot);
 		if (LittleFS.exists(path)) continue;
 		File file = LittleFS.open(path, "w");
@@ -288,14 +291,18 @@ bool seedEbasicExamples() {
 		installed = true;
 	}
 	File marker = LittleFS.open(EBASIC_EXAMPLE_MARKER, "w");
-	if (!marker || marker.write((const uint8_t *)"1", 1) != 1) {
+	if (!marker || marker.write((const uint8_t *)"2", 1) != 1) {
 		if (marker) marker.close();
 		transferStatus = "eBASIC-Beispiele installiert, Installationsstatus konnte nicht gespeichert werden.";
 		return false;
 	}
 	marker.close();
-	transferStatus = installed ? "eBASIC-Beispiele in leere Slots 7-9 installiert." :
-	                             "eBASIC-Beispiele: vorhandene Slots 7-9 beibehalten.";
+	if (installed && upgrading)
+		transferStatus = "eBASIC-RAM-Test in leeren Slot 6 installiert; Slots 7-9 beibehalten.";
+	else if (installed)
+		transferStatus = "eBASIC-Beispiele in leere Slots 6-9 installiert.";
+	else
+		transferStatus = "eBASIC-Beispiele: vorhandene Slots 6-9 beibehalten.";
 	return true;
 }
 
@@ -712,7 +719,7 @@ void handleEbasicSlots() {
 	String h = htmlHeader("eBASIC-Programmplaetze");
 	h += "<p>Binaere eBASIC-Daten, getrennt von den VGL-BASIC-Textslots. "
 	     "Auf dem 6000er: SAVE &quot;0&quot; bzw. LOAD &quot;0&quot; (0 bis 9), 9600 Baud. "
-	     "Beim ersten Start werden leere Slots 7-9 einmalig mit Beispielen gefuellt.</p>"
+	     "Beim ersten Start werden leere Slots 6-9 einmalig mit Beispielen gefuellt.</p>"
 	     "<table><tr><th>Slot</th><th>Beispiel</th><th>Groesse</th><th>Aktion</th></tr>";
 	for (int i = 0; i < NUM_SLOTS; i++) {
 		if (!recoverBasicSlot(i)) {
@@ -722,7 +729,7 @@ void handleEbasicSlots() {
 		File f = LittleFS.open(basicSlotPath(i), "r");
 		size_t length = f ? f.size() : 0;
 		if (f) f.close();
-		const char *example = i == 7 ? "Shooter" : i == 8 ? "Maus-Test" :
+		const char *example = i == 6 ? "RAM-Byte-Test" : i == 7 ? "Shooter" : i == 8 ? "Maus-Test" :
 		                      i == 9 ? "8-Sprite Dodge" : "";
 		h += "<tr><td>" + String(i) + "</td><td>" + example + "</td><td>" +
 		     String(length) + " Bytes</td><td>";
@@ -733,7 +740,19 @@ void handleEbasicSlots() {
 		}
 		h += "</td></tr>";
 	}
-	h += "</table></body></html>";
+	h += "</table><h3>RAM-Byte-Test als Quelltext</h3>"
+	     "<p>Slot 6 ist bereits als eBASIC-Programm vorbereitet: "
+	     "<code>LOAD &quot;6&quot;</code>, danach <code>RUN</code>. "
+	     "Der Test prueft einen mit DIM reservierten 16-Byte-Block. "
+	     "Der Quelltext kann hier kopiert werden:</p><textarea readonly rows='10'>";
+	String source;
+	for (const char *p = example_source_ram_probe;; p++) {
+		char value = (char)pgm_read_byte((const uint8_t *)p);
+		if (!value) break;
+		source += value;
+	}
+	h += escapeHtml(source);
+	h += "</textarea></body></html>";
 	server.send(200, "text/html; charset=utf-8", h);
 }
 
@@ -1487,8 +1506,11 @@ void handleConsoleSend() {
 }
 
 void handleHelp() {
-	String h = htmlHeader("BASIC-Befehle und Anschluss");
-	h += F("<h3>BASIC-Kurzanleitung</h3><p>Zeilen nummerieren, z.B. "
+	String h = htmlHeader("VGL-BASIC-Befehle und Anschluss");
+	h += F("<p>Diese Befehlsliste gilt fuer VGL BASIC und seine Textslots. "
+	       "Die MegaCart verwendet eBASIC mit getrennten binaeren Slots; "
+	       "<a href='/ebasic'>eBASIC-Beispiele und RAM-Test</a>.</p>"
+	       "<h3>VGL-BASIC-Kurzanleitung</h3><p>Zeilen nummerieren, z.B. "
 	       "<code>10 PRINT \"HALLO\"</code>. CSAVE n speichert, CLOAD n laedt "
 	       "Slot 0-9; ohne Nummer Slot 0. CLOAD ersetzt das aktuelle Programm.</p>"
 	       "<table><tr><th>Befehl</th><th>Funktion</th></tr>"
@@ -1506,7 +1528,7 @@ void handleHelp() {
 	       "<tr><td>DEFSP n,row,hex / DRASP n,x,y / MOVSP n,x,y</td><td>Sprites</td></tr>"
 	       "<tr><td>SPX(n) / SPY(n) / SPRITEX(n) / SPRITEY(n)</td><td>Sprite-Position</td></tr>"
 	       "<tr><td>PAUSE n</td><td>Pause</td></tr>"
-	       "<tr><td>SOUND / BEEP</td><td>Nicht implementiert</td></tr>"
+	       "<tr><td>SOUND f,l / BEEP</td><td>Ton und Beep im VGL BASIC; nicht im eBASIC</td></tr>"
 	       "<tr><td>RND(n) / ABS(n) / KEY()</td><td>Zufall / Betrag / Taste</td></tr>"
 	       "<tr><td>+ - * / MOD = &lt;&gt; &lt; &gt; &lt;= &gt;=</td><td>Rechnen und Vergleich</td></tr></table>"
 	       "<h3>Wemos D1 mini und SparkFun BOB-12009</h3><p>Nur spannungsfrei verbinden. "

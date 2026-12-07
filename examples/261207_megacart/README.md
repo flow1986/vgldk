@@ -28,8 +28,8 @@ Chip schreiben. Das 64-KiB-Image setzt die Cartridge-Banken `20` bis `23`
 am Port `52` voraus. Ein früherer Marker-Test erkannte diese vier Werte auf
 dem konkreten OneROM, aber nicht das Timing und alle Bankwechsel dieses
 Images. Das 32-KiB-Rückfallimage nutzt nur seine erste 16-KiB-Bank. Der
-ESP8266-Build nutzt 42.752/80.192 Byte globales RAM (53 %), 27.875/32.768
-Byte IRAM-Code (85 %) und 350.624/1.048.576 Byte Code-Flash (33 %). Der
+ESP8266-Build nutzt 43.160/80.192 Byte globales RAM (53 %), 27.875/32.768
+Byte IRAM-Code (85 %) und 351.424/1.048.576 Byte Code-Flash (33 %). Der
 Arduino-Bericht weist 92 % Instruktions-RAM einschließlich 32 KiB
 reserviertem Cachebereich aus. Diese Werte garantieren keinen Betrieb unter
 jeder WLAN-Last.
@@ -38,9 +38,9 @@ Finale UTC-Builds vom 7. Dezember 2026:
 
 | Datei | Größe | SHA-256 |
 |---|---:|---|
-| `megacart-64k-20261207-090557Z.bin` | 65.536 B | `13d89b9f7b44a21a6964992b23eb367a0b72cdca8678b53d096dcc05a1140a51` |
-| `diagnostic-32k-20261207-090557Z.bin` | 32.768 B | `80b137be3484f9a18a7d77e247ea05c120fbf92bd87d005dac4a7339bf525467` |
-| `megacart-esp8266-20261207-090604Z.bin` | 397.728 B | `f4b9c734289b6705eb837a1782a8ed5361109ace70eb21dd97ec9d2d8956feb0` |
+| `megacart-64k-20261207-093925Z.bin` | 65.536 B | `02cf1d3a02b5dedd315efa4bdfe6f637eabe55d8400f7302424298a7e8bd7fea` |
+| `diagnostic-32k-20261207-093925Z.bin` | 32.768 B | `80b137be3484f9a18a7d77e247ea05c120fbf92bd87d005dac4a7339bf525467` |
+| `megacart-esp8266-20261207-093933Z.bin` | 398.928 B | `680629cb74589f3881d98c97aebd400f6f19d4d21db9efa3f7ddca4bab386ce4` |
 
 Die MegaCart startet im Hauptmenü:
 
@@ -74,14 +74,61 @@ Befehls-, Grafik- und Sprite-Hinweise stehen in der
 ### Beispielprogramme und Speicher
 
 Beim ersten Start nach diesem Firmware-Update werden **nur leere** eBASIC-
-Slots 7–9 einmalig befüllt. Vorhandene Programme werden nicht überschrieben.
-Die Programme sind kompiliert und passen in die normalen binären eBASIC-Slots:
+Slots 6–9 einmalig befüllt. Vorhandene Programme werden nicht überschrieben.
+Bei einem Update von der vorherigen MegaCart-Firmware wird Slot 6 ergänzt,
+falls er leer ist; bereits gelöschte Beispiele aus Slots 7–9 werden nicht
+wiederhergestellt. Die Programme sind kompilierte binäre eBASIC-Slots:
 
 | Slot | Programm | Verwendung |
 |---|---|---|
+| 6 | Sicherer RAM-Byte-Test in einem reservierten 16-Byte-Block | `LOAD "6"`; `RUN` |
 | 7 | Shooter aus dem integrierten eBASIC-Demo | `LOAD "7"`; `RUN` |
 | 8 | Maustest mit Cursor und rohen X/Y-/Link/Rechts-Bits | `LOAD "8"`; `RUN` |
 | 9 | Dodge-Spiel mit Spieler und sieben Hindernissen | `LOAD "9"`; `RUN` |
+
+### BASIC- und RAM-Testrezepte
+
+Der Test in Slot 6 schreibt und liest 16 Bytes in einem Bereich, den `DIM`
+für das Programm reserviert. Er prüft Schleifen, Rechnen, Bedingungen und
+Bytezugriffe, ohne beliebige Systemadressen anzufassen. Die ESP-Seite
+**eBASIC** zeigt den Quelltext zum Kopieren und listet das fertige Programm
+in Slot 6.
+
+```basic
+10 DIM M% 15
+20 FOR I%=0 TO 15:M%?I%=I%*13+7:NEXT I%
+30 FOR I%=0 TO 15
+40 IF M%?I%<>I%*13+7 THEN PRINT "RAM TEST FAILED AT BYTE ";I%:END
+50 NEXT I%
+60 PRINT "BYTE RAM TEST OK - 16 BYTES"
+70 PRINT "ALLOCATED AT ";M%
+80 END
+```
+
+In diesem eBASIC sind `PEEK()` und `POKE` **nicht** als BASIC-Befehle
+implementiert. Der BBC-BASIC-Byteoperator `?` liest oder schreibt ein Byte
+relativ zu einem Zeiger: `M%?I%` entspricht dem Byte an `M%+I%`. Das
+separate VGL BASIC verwendet `PEEK`/`POKE`; seine Textslots sind nicht mit
+den binären eBASIC-Slots austauschbar. Für eBASIC-Tests nur `DIM`-reservierten
+Speicher verwenden. Kein `POKE`-Ersatz auf festen Adressen wie `C000` oder
+`D000`: dort können Programm, Stack, Bildschirm oder Systemdaten liegen.
+
+Weitere sichere Prüfungen:
+
+| Test | Vorgehen | Erwartung / Hinweis |
+|---|---|---|
+| eBASIC-Speicher | `LOAD "6"`, dann `RUN` | `BYTE RAM TEST OK - 16 BYTES`; prüft nur den reservierten Bereich |
+| Sprite-/Tastenpfad | Slots 7 und 9 starten; mit **ESC** abbrechen | Shooter bzw. Acht-Sprite-Spiel; Laufzeit und Tasten sind hardwareabhängig |
+| Maus | Slot 8 starten und die Maus bewegen/klicken | Rohwerte anzeigen; Skalierung und Polarität sind noch nicht verifiziert |
+| Interner RAM | Vorher `R`, danach im Diagnosemenü `F` mit Bestätigung, anschließend nochmals `R`; ESP-Seite **Vergleichen** | `F` ist destruktiv und überschreibt RAM. Erst Dumps vergleichen, wenn beide vollständig angekommen sind |
+| Seriellverbindung | Im Diagnosemenü `B` auf die gewünschte Rate und `T` drücken | 128-Byte-Test mit CRC; für Dumpverkehr stehen 9600, 14400, 19200 und experimentell 23040 Baud bereit |
+| Sound-Schnittstelle | `SOUND 1,-15,53,4` eingeben | Erwartet wird **„Not implemented“**, kein Ton. Das ist nur ein Stub-Test, kein Hardware-Soundtest |
+
+Der Test `F` beschreibt den derzeit erreichbaren RAM der Cartridge und kann
+auch Programm-, Stack- und Bildschirmdaten zerstören. `R` speichert den
+Zustand der vier modellierten RAM-Bank-Auswahlen, nicht automatisch ein
+unverändertes RAM vor dem Start der Cartridge. Werte und Bankzuordnung sind
+auf dem echten Gerät nur teilweise verifiziert.
 
 Der Maustest zeigt die unverarbeiteten Button-Bits; deren tatsächliche
 Polarität und Mausauflösung sind am Gerät noch zu prüfen. Das Dodge-Spiel
@@ -95,6 +142,13 @@ wird ersetzt. Die ESP-Seite **eBASIC** listet und lädt Programme herunter.
 Die Slots sind binäre eBASIC-Programme und **getrennt** von den Textslots des
 älteren VGL BASIC. Für `SAVE` und `LOAD` muss am ESP **9600 Baud** gewählt
 und der Webkonsolenmodus ausgeschaltet sein.
+
+**Baudrate:** Der ESP startet für Diagnose und Dumps mit 19200 Baud. Der
+eBASIC-`SAVE`/`LOAD`-Sender und -Empfänger der Cartridge sind dagegen fest
+auf 9600 Baud ausgelegt und getestet; dafür im ESP-Menü **Seriell** vorübergehend
+9600 wählen. Eine höhere eBASIC-Rate ist nicht implementiert und nicht
+hardwareverifiziert. Nach dem BASIC-Transfer die ESP-Rate bei Bedarf wieder
+auf 19200 Baud für Dump- und Diagnosetests stellen.
 
 Protokollblöcke sind mit CRC und Quittungen versehen; beim Laden wird erst
 nach Größen-, CRC- und Programmstrukturprüfung das bestehende Programm
