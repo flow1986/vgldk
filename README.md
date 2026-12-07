@@ -11,15 +11,16 @@ edited with GitHub Copilot.
   RAM-byte probe, shooter, mouse test and eight-sprite game. Internal sound stays disabled
   due to the documented current-draw risk; live cartridge hot-swap is not
   enabled. The user reports that the 64 KiB MegaCart boots on real hardware
-  and opens eBASIC and the RAM test; the latest changes still need hardware tests.
+  and opens eBASIC and the RAM test.
   eBASIC slot 6 provides a safe `DIM`-allocated RAM-byte test; BASIC
   `SAVE`/`LOAD` remains fixed at 9600 baud, now also the diagnostic default.
   Existing saved ESP baud settings are retained. The web editor handles
   eBASIC binary slots; old VGL BASIC support was removed from this ESP.
   Menu, eBASIC and MegaCart diagnostics now use larger 40×12 text. SAVE/LOAD
   and web-to-cartridge console reception use a new measured synchronization;
-  flash the new 64 KiB cartridge and ESP images together. The reported serial
-  failures are not yet confirmed fixed on physical hardware.
+  flash the new 64 KiB cartridge and ESP images together. The user confirmed
+  bidirectional console communication and eBASIC SAVE/LOAD on real hardware
+  with this version; other baud rates and long-term operation remain unverified.
   Timestamped images, wiring and limits are in the detailed guide; the ESP8266
   build uses approximately 53% RAM, 92% IRAM and 34% of the application flash.
   [Session summary](info/2026-12-07_megacart_update.md).

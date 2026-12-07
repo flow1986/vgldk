@@ -4,9 +4,9 @@ Menü, eBASIC, Diagnose und ESP8266-Firmware für den **GL6000SL**. Die
 Software und das kombinierte Vier-Bank-Image wurden im Z80-Modell und mit
 Hosttests geprüft. Der Nutzer berichtet, dass die 64-KiB-Version auf seinem
 GL6000SL startet und eBASIC sowie der RAM-Test geöffnet werden können.
-Die neue Schrift und die überarbeitete serielle Übertragung sind noch nicht
-am Gerät geprüft. Der Nutzer meldete bei der vorherigen Version weiterhin
-Übertragungsfehler.
+Der Nutzer bestätigte am 7. Dezember 2026 mit der aktuellen Firmware auf
+seinem Gerät die Konsole in beide Richtungen sowie eBASIC `SAVE` und `LOAD`.
+Die neue Schrift wurde dabei nicht ausdrücklich bestätigt.
 Vor dem Einsatz
 vorhandene Daten sichern. Nicht für andere Genius-Modelle vorgesehen.
 
@@ -168,10 +168,9 @@ Webkonsolenmodus ausgeschaltet sein.
 im ESP gespeicherte Baudrate bleibt beim Firmware-Update erhalten und muss
 gegebenenfalls im Menü **Seriell** auf 9600 geändert werden. Andere
 Diagnoseraten können weiterhin auf beiden Seiten gewählt werden.
-Die berichteten Fehler bei `SAVE`/`LOAD` und beim Senden vom Web zur
-Cartridge sollen durch Messung eines ESP-Synchronisationszeichens und
-angepasstes Empfangstiming behoben werden. Die Korrekturen sind modell- und
-hostgetestet, aber noch nicht am echten Gerät bestätigt. **Beide neuen
+Die überarbeitete Übertragung misst ein ESP-Synchronisationszeichen und
+passt das Empfangstiming an. Der Nutzer bestätigte `SAVE`, `LOAD` und die
+Konsole in beide Richtungen auf seinem Gerät. **Beide neuen
 Images (64-KiB-MegaCart und ESP) zusammen flashen:** Das neue
 Synchronisationsprotokoll ist nicht mit der vorherigen Version kompatibel.
 
@@ -181,8 +180,9 @@ ersetzt. Das Laden benutzt vorübergehend den Bildschirm-RAM und löscht
 anschließend die Anzeige. Nach einem Übertragungsfehler Status im Web
 prüfen: Bei einer verlorenen letzten Quittung kann der ESP bereits
 gespeichert haben. Während Transfers keine Webseiten oder WLAN-Scans
-aufrufen. Baudrate und Empfangsweg sind hardwareungeprüft. `SOUND` wird
-derzeit ausdrücklich als nicht implementiert gemeldet.
+aufrufen. Der bestätigte Test betrifft 9600 Baud; andere Raten und
+Langzeitbetrieb sind dadurch nicht bestätigt. `SOUND` wird derzeit
+ausdrücklich als nicht implementiert gemeldet.
 
 `MOUSE X%,Y%,B%` liefert rohe Werte der Ports `04`, `05` und die zwei
 Tastenbits von Port `21`. Wertebereich jeweils 0–255 für die Zähler und

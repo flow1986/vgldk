@@ -7,6 +7,11 @@ the source of truth; these notes record the latest user-requested decisions.
 
 ## Latest changes
 
+- Follow-up, 2026-12-07: the user confirmed bidirectional serial console
+  communication and eBASIC `SAVE`/`LOAD` on the real GL6000SL with the
+  64-KiB MegaCart `megacart-64k-20261207-220916Z.bin` and ESP firmware
+  `megacart-esp8266-20261207-220926Z.bin`. This does not establish
+  long-term reliability or verify other baud rates.
 - Removed the experimental external ESP piezo, its serial protocol and its
   BASIC adapter. eBASIC `SOUND` reports "Not implemented".
 - The repository's GL6000SL speech driver is present, but its source warns
@@ -24,8 +29,9 @@ the source of truth; these notes record the latest user-requested decisions.
   it does not implement `PEEK()` / `POKE` keywords.
 - Confirmed the baud-rate boundary from the current implementation:
   eBASIC serial `SAVE`/`LOAD` is fixed at 9600 baud and has no verified
-  faster mode. The shared ESP UART still defaults to 19200 for dump and
-  diagnostic transfers; switch to 9600 for eBASIC storage and back afterward.
+  faster mode. At the time of this earlier update, the shared ESP UART
+  defaulted to 19200; current MegaCart firmware defaults to 9600, while
+  preserving any previously saved ESP baud setting.
 - Expanded the MegaCart guide with safe BASIC/RAM tests, the destructive
   nature of full RAM test `F`, serial test steps, sound-stub behavior and
   the eBASIC rate requirement.
