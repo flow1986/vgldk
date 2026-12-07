@@ -249,7 +249,7 @@ class CartridgeTest(unittest.TestCase):
         self.assertEqual(banks[2][0x123], 0x42)
         self.assertIn("UNGUELTIGE ADRESSE", output)
 
-    def test_four_pixel_editor_cursor_and_insertion(self):
+    def test_six_pixel_editor_cursor_and_insertion(self):
         root = Path(BUILD)
         image = (root / "megacart.bin").read_bytes()
         symbols = {key: int(value, 16) for value, key in re.findall(
@@ -270,7 +270,7 @@ class CartridgeTest(unittest.TestCase):
         cpu.set_breakpoint(0x4000)
         cpu.set_breakpoint(symbols["_platform_editor_getkey"])
         keys = iter([ord("A"), ord("B"), 136, ord("C"), 13])
-        positions = [0, 4, 8]
+        positions = [0, 6, 12]
         for index in range(5):
             for _ in range(100):
                 cpu.ticks_to_stop = 1000000
@@ -280,8 +280,8 @@ class CartridgeTest(unittest.TestCase):
             self.assertEqual(cpu.pc, symbols["_platform_editor_getkey"])
             if index < len(positions):
                 x = positions[index]
-                for y in range(7):
-                    for pixel in range(x, x + 4):
+                for y in range(8):
+                    for pixel in range(x, x + 6):
                         address = 0xe000 + y * 30 + pixel // 8
                         self.assertTrue(cpu.memory[address] & (0x80 >> (pixel % 8)),
                                         f"cursor at {x}, pixel {pixel}, row {y}")
@@ -312,8 +312,8 @@ class CartridgeTest(unittest.TestCase):
         cpu.ticks_to_stop = 100000
         cpu.run()
         self.assertEqual(cpu.pc, 0x4000)
-        self.assertEqual(cpu.memory[symbols["_lcd_text_col"]], 59)
-        self.assertEqual(cpu.memory[symbols["_lcd_text_row"]], 13)
+        self.assertEqual(cpu.memory[symbols["_lcd_text_col"]], 39)
+        self.assertEqual(cpu.memory[symbols["_lcd_text_row"]], 11)
 
     def test_serial_receiver_bridge_returns_timeout_in_sdcc_registers(self):
         root = Path(BUILD)
@@ -323,6 +323,8 @@ class CartridgeTest(unittest.TestCase):
             (root / "diagnostic.map").read_text())}
         cpu = Z80Machine()
         cpu.set_memory_block(0x8000, image[0x8000:0xc000])
+        cpu.memory[symbols["_rx_start_delay"]] = 73
+        cpu.memory[symbols["_rx_bit_delay"]] = 39
         cpu.pc = symbols["_mega_serial_getchar"]
         cpu.sp = 0xcffe
         cpu.set_memory_block(cpu.sp, b"\x00\x40")
@@ -346,27 +348,17 @@ class CartridgeTest(unittest.TestCase):
         symbols = {key: int(value, 16) for value, key in re.findall(
             r"\b([0-9A-F]{8})\s+([A-Za-z_][A-Za-z0-9_]*)\b",
             (root / "diagnostic.map").read_text())}
-        transmitter = Z80Machine()
-        transmitter.set_memory_block(0x8000, image[0x8000:0xc000])
-        transmitter.set_memory_block(0xcff0, b"\x00\x70\x00\xc1\x01")
-        transmitter.memory[0xc100] = 0x55
-        transmitter.memory[symbols["_softserial_delay"]] = 25
-        transmitter.sp, transmitter.pc = 0xcff0, symbols["_serial_put"]
-        pulses = []
-        transmitter.set_output_callback(
-            lambda port, value: pulses.append(transmitter.frame_tick)
-            if port & 0xff == 0x23 and value == 0x60 else None)
-        transmitter.set_breakpoint(0x7000)
-        transmitter.ticks_to_stop = 100000
-        transmitter.run()
-        bit_ticks = (pulses[10] - pulses[2]) / 8
-        for value, phase in itertools.product(range(256), (0, 0.15, 0.3)):
+        self.assertEqual(symbols["_rx_bit_delay"], 0xd81e)
+        self.assertEqual(symbols["_rx_start_delay"], 0xd81f)
+        for value, phase, bit_ticks in itertools.product(
+                range(256), (0, 0.15, 0.3), (500, 663, 833, 1000)):
             with self.subTest(value=value, phase=phase):
                 cpu = Z80Machine()
                 cpu.set_memory_block(0x8000, image[0x8000:0xc000])
                 cpu.set_memory_block(0xcffe, b"\x00\x40")
-                cpu.sp, cpu.pc = 0xcffe, symbols["_mega_serial_getchar"]
+                cpu.sp, cpu.pc = 0xcffe, symbols["_mega_serial_calibrate"]
                 start, reads = [], []
+                current = [0x55]
                 def read(port):
                     if port & 0xff != 0x21:
                         return 0xff
@@ -374,14 +366,52 @@ class CartridgeTest(unittest.TestCase):
                         start.append(cpu.frame_tick - phase * bit_ticks)
                     reads.append(cpu.frame_tick - start[0])
                     bit = int((cpu.frame_tick - start[0]) / bit_ticks)
-                    level = 0 if bit == 0 else (value >> (bit - 1)) & 1 if bit <= 8 else 1
+                    level = 0 if bit == 0 else (current[0] >> (bit - 1)) & 1 if bit <= 8 else 1
                     return 0xff if level else 0x7f
                 cpu.set_input_callback(read)
                 cpu.set_breakpoint(0x4000)
                 cpu.ticks_to_stop = 100000
                 cpu.run()
                 self.assertEqual(cpu.pc, 0x4000)
+                self.assertEqual(cpu.de, 1)
+                cpu.sp, cpu.pc = 0xcffe, symbols["_mega_serial_getchar"]
+                cpu.set_memory_block(cpu.sp, b"\x00\x40")
+                current[0] = value
+                start.clear()
+                reads.clear()
+                cpu.ticks_to_stop = 100000
+                cpu.run()
+                self.assertEqual(cpu.pc, 0x4000)
                 self.assertEqual(cpu.de, value, f"bit_ticks={bit_ticks} reads={reads}")
+
+    def test_serial_calibration_rejects_stuck_and_interrupted_signals(self):
+        root = Path(BUILD)
+        image = (root / "megacart.bin").read_bytes()
+        symbols = {key: int(value, 16) for value, key in re.findall(
+            r"\b([0-9A-F]{8})\s+([A-Za-z_][A-Za-z0-9_]*)\b",
+            (root / "diagnostic.map").read_text())}
+        for mode, expected in (("idle", 0), ("low", 0xfffe), ("interrupted", 0xfffe)):
+            with self.subTest(mode=mode):
+                cpu = Z80Machine()
+                cpu.set_memory_block(0x8000, image[0x8000:0xc000])
+                cpu.set_memory_block(0xcffe, b"\x00\x40")
+                cpu.set_memory_block(0xc000, b"\x39\xa7")
+                cpu.set_memory_block(0xd81e, b"\x12\x34")
+                cpu.pc, cpu.sp = symbols["_mega_serial_calibrate"], 0xcffe
+                def read(port):
+                    if mode == "idle":
+                        return 0xff
+                    if mode == "interrupted" and 500 <= cpu.frame_tick < 1163:
+                        return 0xff
+                    return 0x7f
+                cpu.set_input_callback(read)
+                cpu.set_breakpoint(0x4000)
+                cpu.ticks_to_stop = 100000
+                cpu.run()
+                self.assertEqual(cpu.pc, 0x4000)
+                self.assertEqual(cpu.de, expected)
+                self.assertEqual(bytes(cpu.memory[0xc000:0xc002]), b"\x39\xa7")
+                self.assertEqual(bytes(cpu.memory[0xd81e:0xd820]), b"\x12\x34")
 
     def test_basic_serial_sender_passes_byte_to_legacy_uart(self):
         root = Path(BUILD)
@@ -421,7 +451,7 @@ class CartridgeTest(unittest.TestCase):
         cpu.sp = 0xcffe
         cpu.set_memory_block(cpu.sp, b"\x00\x40")
         state = {"row": 0xff, "exit": False, "sent": [], "output": ""}
-        received = iter((5, 0xffff, ord("A"), 0xffff, ord("B"), 10, 0xffff))
+        received = iter((0xffff, ord("A"), 0xffff, ord("B"), 10, 0xffff))
 
         def output(port, value):
             if port & 0xff == 0x40:
@@ -434,7 +464,7 @@ class CartridgeTest(unittest.TestCase):
 
         cpu.set_output_callback(output)
         cpu.set_input_callback(input_port)
-        addresses = (0x4000, symbols["_mega_serial_getchar"],
+        addresses = (0x4000, symbols["_mega_serial_getchar"], symbols["_mega_serial_calibrate"],
                      symbols["_serial_put"], symbols["_lcd_putchar"])
         for address in addresses:
             cpu.set_breakpoint(address)
@@ -443,7 +473,10 @@ class CartridgeTest(unittest.TestCase):
             cpu.run()
             if cpu.pc == 0x4000:
                 break
-            if cpu.pc == symbols["_mega_serial_getchar"]:
+            if cpu.pc == symbols["_mega_serial_calibrate"]:
+                cpu.de = 1 if not state["sent"] else 0
+                state["exit"] = len(state["sent"]) == 4
+            elif cpu.pc == symbols["_mega_serial_getchar"]:
                 cpu.de = next(received)
                 state["exit"] = cpu.de == 0xffff and len(state["sent"]) == 4
             elif cpu.pc == symbols["_serial_put"]:
@@ -479,14 +512,16 @@ class CartridgeTest(unittest.TestCase):
         cpu.set_output_callback(output)
         cpu.set_input_callback(lambda port: 0xfb if port & 0xff == 0x41 and
                                state["row"] == 0xdf else 0xff)
-        for address in (0x4000, symbols["_mega_serial_getchar"], symbols["_serial_put"]):
+        for address in (0x4000, symbols["_mega_serial_getchar"], symbols["_mega_serial_calibrate"], symbols["_serial_put"]):
             cpu.set_breakpoint(address)
         for _ in range(50000):
             cpu.ticks_to_stop = 1000000
             cpu.run()
             if cpu.pc == 0x4000:
                 break
-            if cpu.pc == symbols["_mega_serial_getchar"]:
+            if cpu.pc == symbols["_mega_serial_calibrate"]:
+                cpu.de = 1 if not state["sent"] else 0
+            elif cpu.pc == symbols["_mega_serial_getchar"]:
                 cpu.de = ord("A") if state["polls"] == 0 else 0xffff
                 state["polls"] += 1
             elif cpu.pc == symbols["_serial_put"]:
@@ -498,10 +533,10 @@ class CartridgeTest(unittest.TestCase):
             cpu.sp += 2
         else:
             self.fail("console did not recover from incomplete line")
-        self.assertEqual(state["sent"], [6, 21])
+        self.assertEqual(state["sent"], [6, 6, 21])
         self.assertGreater(state["polls"], 40000)
 
-    def run_basic_service(self, load, incoming, initial):
+    def run_basic_service(self, load, incoming, initial, calibration=1):
         root = Path(BUILD)
         image = (root / "megacart.bin").read_bytes()
         symbols = {key: int(value, 16) for value, key in re.findall(
@@ -520,7 +555,7 @@ class CartridgeTest(unittest.TestCase):
         cpu.memory[symbols["_softserial_delay"]] = 4
         sent = bytearray()
         received = iter(incoming)
-        for address in (0x4000, symbols["_basic_send"], symbols["_mega_serial_getchar"]):
+        for address in (0x4000, symbols["_basic_send"], symbols["_mega_serial_getchar"], symbols["_mega_serial_calibrate"]):
             cpu.set_breakpoint(address)
         for _ in range(50000):
             cpu.ticks_to_stop = 1000000
@@ -529,6 +564,8 @@ class CartridgeTest(unittest.TestCase):
                 break
             if cpu.pc == symbols["_basic_send"]:
                 sent.append(cpu.a)
+            elif cpu.pc == symbols["_mega_serial_calibrate"]:
+                cpu.de = calibration & 0xffff
             elif cpu.pc == symbols["_mega_serial_getchar"]:
                 cpu.de = next(received, 0xfffe)
             else:
@@ -544,7 +581,7 @@ class CartridgeTest(unittest.TestCase):
         data = bytes((5, 0, 10, 0xf1, 13, 0, 255, 255))
         cpu, sent = self.run_basic_service(False, [6] * 4, data)
         crc = binascii.crc_hqx(data, 0xffff)
-        expected = f"GL6BS0\nH0008\nB000008{data.hex().upper()}{crc:04X}\nEND\n".encode()
+        expected = b"GL6BS0\n\x06" + f"H0008\nB000008{data.hex().upper()}{crc:04X}\nEND\n".encode()
         self.assertEqual(cpu.memory[0xd816], 0)
         self.assertEqual(sent, expected)
 
@@ -556,12 +593,21 @@ class CartridgeTest(unittest.TestCase):
         cpu, sent = self.run_basic_service(True, frame, old)
         self.assertEqual(cpu.memory[0xd816], 0)
         self.assertEqual(bytes(cpu.memory[0xc300:0xc308]), data)
-        self.assertEqual(sent, b"GL6BL0\n" + b"\x06" * (len(frame) + 3))
+        self.assertEqual(sent, b"GL6BL0\n" + b"\x06" * (len(frame) + 4))
         bad = f"H0008\nB000008{data.hex().upper()}0000\n".encode()
         cpu, sent = self.run_basic_service(True, bad, old)
         self.assertEqual(cpu.memory[0xd816], 1)
         self.assertEqual(bytes(cpu.memory[0xc300:0xc308]), old)
         self.assertEqual(sent[-1], 21)
+
+    def test_basic_transfer_aborts_without_synchronization(self):
+        old = b"old-data"
+        for load, calibration in ((True, 0), (False, -2)):
+            with self.subTest(load=load, calibration=calibration):
+                cpu, sent = self.run_basic_service(load, [], old, calibration)
+                self.assertEqual(cpu.memory[0xd816], 1)
+                self.assertEqual(bytes(cpu.memory[0xc300:0xc308]), old)
+                self.assertEqual(sent, b"GL6BL0\n" if load else b"GL6BS0\n")
 
     def test_basic_load_with_uart_turnaround_delays(self):
         root = Path(BUILD)
@@ -626,9 +672,12 @@ class CartridgeTest(unittest.TestCase):
             if state["start"] is None:
                 state["request"].append(value)
                 if value == 10:
-                    schedule(127400)
+                    state["current"] = 0x55
+                    state["start"] = clock() + 8000 + 127400
             elif value == 6:
-                if state["current"] == 10 and not state["line_ack"]:
+                if state["current"] == 0x55 and state["index"] == 0:
+                    schedule(127400)
+                elif state["current"] == 10 and not state["line_ack"]:
                     state["line_ack"] = True
                 else:
                     state["line_ack"] = False
@@ -667,7 +716,7 @@ class CartridgeTest(unittest.TestCase):
         cpu.set_output_callback(output)
         cpu.set_input_callback(lambda port: 0xff)
         addresses = (basic["_platform_readline"], basic["_lcd_putchar"],
-                     service["_basic_send"], service["_mega_serial_getchar"])
+                     service["_basic_send"], service["_mega_serial_getchar"], service["_mega_serial_calibrate"])
         for address in addresses:
             cpu.set_breakpoint(address)
         for _ in range(30000):
@@ -701,6 +750,8 @@ class CartridgeTest(unittest.TestCase):
                             state["rx"] = iter(b"".join(state["saved"]))
                         elif line != b"GL6BS0\n":
                             state["saved"].append(line)
+            elif bank == 0x22 and cpu.pc == service["_mega_serial_calibrate"]:
+                cpu.de = 1
             elif bank == 0x22 and cpu.pc == service["_mega_serial_getchar"]:
                 cpu.de = next(state["rx"], 0xfffe) if state["loading"] else 6
             elif cpu.pc in addresses:
@@ -747,7 +798,7 @@ class CartridgeTest(unittest.TestCase):
         cpu.set_output_callback(output)
         cpu.set_input_callback(lambda port: 0xff)
         addresses = (basic["_platform_readline"], basic["_lcd_putchar"],
-                     service["_basic_send"], service["_mega_serial_getchar"])
+                     service["_basic_send"], service["_mega_serial_getchar"], service["_mega_serial_calibrate"])
         for address in addresses:
             cpu.set_breakpoint(address)
         for _ in range(30000):
@@ -766,7 +817,10 @@ class CartridgeTest(unittest.TestCase):
                 cpu.step_over_breakpoint()
                 continue
             elif bank == 0x22 and cpu.pc == service["_basic_send"]:
-                state["sent"].append(cpu.a)
+                if cpu.a != 6:
+                    state["sent"].append(cpu.a)
+            elif bank == 0x22 and cpu.pc == service["_mega_serial_calibrate"]:
+                cpu.de = 1
             elif bank == 0x22 and cpu.pc == service["_mega_serial_getchar"]:
                 cpu.de = 6
             elif cpu.pc in addresses:

@@ -4,7 +4,9 @@ Menü, eBASIC, Diagnose und ESP8266-Firmware für den **GL6000SL**. Die
 Software und das kombinierte Vier-Bank-Image wurden im Z80-Modell und mit
 Hosttests geprüft. Der Nutzer berichtet, dass die 64-KiB-Version auf seinem
 GL6000SL startet und eBASIC sowie der RAM-Test geöffnet werden können.
-Die Änderungen an Schrift und Baudrate sind noch nicht am Gerät geprüft.
+Die neue Schrift und die überarbeitete serielle Übertragung sind noch nicht
+am Gerät geprüft. Der Nutzer meldete bei der vorherigen Version weiterhin
+Übertragungsfehler.
 Vor dem Einsatz
 vorhandene Daten sichern. Nicht für andere Genius-Modelle vorgesehen.
 
@@ -42,17 +44,17 @@ Finale UTC-Builds vom 7. Dezember 2026:
 
 | Datei | Größe | SHA-256 |
 |---|---:|---|
-| `megacart-64k-20261207-214939Z.bin` | 65.536 B | `76f4c0579515752957c2fa93dc811d0bd209ca5b000af1dfede73a1a8c40a517` |
-| `diagnostic-32k-20261207-214939Z.bin` | 32.768 B | `80b137be3484f9a18a7d77e247ea05c120fbf92bd87d005dac4a7339bf525467` |
-| `megacart-esp8266-20261207-214950Z.bin` | 404.656 B | `4a4b0e8e168e3420d72e8d59c1867252690ab8f5120b230fff0df12c86ffd0d1` |
+| `megacart-64k-20261207-220916Z.bin` | 65.536 B | `f88cd817cae767887f61a850f4229a9a8045005ad17f83cad82fdb7531e5df54` |
+| `diagnostic-32k-20261207-220916Z.bin` | 32.768 B | `80b137be3484f9a18a7d77e247ea05c120fbf92bd87d005dac4a7339bf525467` |
+| `megacart-esp8266-20261207-220926Z.bin` | 404.912 B | `2952e493fdcd05d666a141a388ec2a0d6db37753d53657e7718ff05b8f53b1ab` |
 
 Die MegaCart startet im Hauptmenü:
 
-* **1:** eBASIC, 4×7-Schrift (60×14 Zeichen), mit `QUIT` zurück.
+* **1:** eBASIC, 6×8-Schrift (40×12 Zeichen), mit `QUIT` zurück.
 * **2:** Diagnose; in den Eingabemenüs **M** zurück, **OFF** schaltet aus.
 
-Auch Hauptmenü und Diagnose verwenden 4×7. Die Schrift ist höher als die
-bisherige 4×6-Diagnoseschrift, aber schmaler als die bisherige 6×8-eBASIC-Schrift.
+Auch Hauptmenü und MegaCart-Diagnose verwenden die größere 6×8-Schrift.
+Das separate 32-KiB-Rückfallimage behält seine bisherige Darstellung.
 
 Beim Wechsel gehen nicht gespeicherte BASIC-Daten verloren. Start und Tests
 benutzen bereits RAM; ein RAM-Snapshot ist daher nicht der ursprüngliche
@@ -166,10 +168,12 @@ Webkonsolenmodus ausgeschaltet sein.
 im ESP gespeicherte Baudrate bleibt beim Firmware-Update erhalten und muss
 gegebenenfalls im Menü **Seriell** auf 9600 geändert werden. Andere
 Diagnoseraten können weiterhin auf beiden Seiten gewählt werden.
-Die berichteten Fehler bei `LOAD` und beim Senden vom Web zur Cartridge
-werden mit Umschaltpausen nach Quittungen bzw. einer wiederholten
-Konsolen-Synchronisation adressiert. Die Korrekturen sind modell- und
-hostgetestet, aber noch nicht am echten Gerät bestätigt.
+Die berichteten Fehler bei `SAVE`/`LOAD` und beim Senden vom Web zur
+Cartridge sollen durch Messung eines ESP-Synchronisationszeichens und
+angepasstes Empfangstiming behoben werden. Die Korrekturen sind modell- und
+hostgetestet, aber noch nicht am echten Gerät bestätigt. **Beide neuen
+Images (64-KiB-MegaCart und ESP) zusammen flashen:** Das neue
+Synchronisationsprotokoll ist nicht mit der vorherigen Version kompatibel.
 
 Protokollblöcke sind mit CRC und Quittungen versehen; beim Laden wird erst
 nach Größen-, CRC- und Programmstrukturprüfung das bestehende Programm
@@ -253,7 +257,8 @@ angekommen sein. Vor dem Text werden bis zu zehn Synchronisationszeichen
 gesendet, bis der 6000er zum Empfang bereit ist; ohne Bestätigung wird kein
 Text gesendet. Eine unvollständige Empfangszeile wird nach einer
 Wartezeit verworfen; bis dahin reagiert die Konsole nicht auf ESC oder OFF.
-„Roh senden“ hat keine Quittung und kann Zeichen verlieren.
+„Roh senden (nicht MegaCart)“ ist für andere serielle Gegenstellen gedacht,
+hat keine Synchronisation und ist für die MegaCart nicht zuverlässig.
 Auf dem 6000er ESC zurück zur Diagnose; danach im Web die Konsole explizit
 ausschalten. Im Konsolenmodus sind Dump-Empfang und BASIC-Speicherung
 deaktiviert. Empfang und Senden nicht gleichzeitig beginnen.

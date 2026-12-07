@@ -1,6 +1,6 @@
 /* GL6000SL console adapter for BBCZ80; uses the VGLDK LCD and keyboard. */
 #include <basictypes.h>
-#define LCD_FONT_4x7
+#define LCD_FONT_6x8
 #define FONT_FULL_ASCII
 #define KEY_LEFT 136
 static byte confirm_release(byte scancode);
@@ -346,8 +346,8 @@ static void editor_draw(word length, word cursor, byte col, byte row, byte inver
 		pixel = (byte *)LCD_ADDR + (word)row * font_char_height * LCD_SCANLINE_SIZE
 			+ (pixel_x >> 3);
 		for (x = 0; x < font_char_height; x++, pixel += LCD_SCANLINE_SIZE) {
-			*pixel ^= 0xf0 >> shift;
-			if (shift > 4) *(pixel + 1) ^= 0xf0 << (8 - shift);
+			*pixel ^= 0xfc >> shift;
+			if (shift > 2) *(pixel + 1) ^= 0xfc << (8 - shift);
 		}
 	}
 	lcd_text_col = col + cursor - start;

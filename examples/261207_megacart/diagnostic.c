@@ -1,5 +1,5 @@
 #define VGLDK_NO_SOUND
-#define LCD_FONT_4x7
+#define LCD_FONT_6x8
 #include <vgldk.h>
 #include <arch/gl6000sl/softserial.h>
 
@@ -23,6 +23,7 @@ extern void full_test(void);
 extern void mega_menu(void);
 extern void cart_copy(void);
 extern int mega_serial_getchar(void);
+extern int mega_serial_calibrate(void);
 static void text(const char *s);
 static byte pressed(byte row, byte mask);
 byte wait_key(void);
@@ -454,8 +455,7 @@ static void show(void) {
 	byte bank, id, mask = 0, count = 0;
 	const char *hex = "0123456789ABCDEF";
 	lcd_clear();
-	text("RAM TEST: STICHPROBE DF00-DF0F\n");
-	text("PORT 53  MARKIERUNG\n");
+	text("RAM TEST DF00-DF0F (16 BYTES)\n");
 	for (bank = 0; bank < 4; bank++) {
 		id = identify(bank);
 		lcd_putchar('0' + bank);
@@ -477,16 +477,13 @@ static void show(void) {
 		lcd_putchar('0' + count);
 		lcd_putchar('\n');
 	}
-	text("\nNUR 16 BYTES JE BANK GEPRUEFT.\n");
-	text("FOTO MACHEN UND VERGLEICHEN!\n");
-	text("ENTER: MARKER SCHREIBEN\n");
-	text("F: RAM-VOLLTEST (ZERSTOERT!)\n");
+	text("ENTER: MARKER  F: VOLLTEST!\n");
 	text("B:BAUD ");
 	show_dump_baud();
 	text(" T: TEST\n");
-	text("K:KEY D:ROM I:INT R:RAM W:MONITOR\n");
-	text("X:CART S:SERIELLE KONSOLE\n");
-	text("M: HAUPTMENUE OFF: AUS");
+	text("K:KEY D:ROM I:INT R:RAM\n");
+	text("W:MONITOR X:CART S:KONSOLE\n");
+	text("M:MENUE OFF:AUS FOTO MACHEN");
 }
 
 static void write_markers(void) {
@@ -611,7 +608,14 @@ void serial_console(void) {
 	text("WEB: SENDEN MIT QUITTUNG\n");
 	text("ESC: DIAGNOSE OFF: AUS\n\n");
 	for (;;) {
-		received = mega_serial_getchar();
+		received = receiving ? mega_serial_getchar() : mega_serial_calibrate();
+		if (!receiving && received == 0) received = -1;
+		else if (!receiving && received == 1) {
+			receiving = 1;
+			idle = 0;
+			tx(6);
+			continue;
+		}
 		if (received == -2) {
 			used = 0;
 			receiving = 0;
@@ -619,10 +623,7 @@ void serial_console(void) {
 			text("\nEMPFANGSFEHLER\n");
 		} else if (received >= 0) {
 			idle = 0;
-			if (received == 5 && !used) {
-				receiving = 1;
-				tx(6);
-			} else if ((received >= 32 && received <= 126 && used < 128) || received == '\n') {
+			if ((received >= 32 && received <= 126 && used < 128) || received == '\n') {
 				if (received != '\n') incoming[used++] = (char)received;
 				tx(6);
 				if (received == '\n') {

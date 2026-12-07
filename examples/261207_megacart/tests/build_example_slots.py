@@ -39,7 +39,7 @@ def export_program(image, basic, service, slot, source):
     cpu.set_input_callback(lambda port: {0x04: 23, 0x05: 45, 0x21: 0x18}.get(port & 0xff, 0xff))
     breakpoints = (basic["_platform_readline"], basic["_lcd_putchar"],
                    basic["_platform_cli"], service["_basic_send"],
-                   service["_mega_serial_getchar"])
+                   service["_mega_serial_getchar"], service["_mega_serial_calibrate"])
     for address in breakpoints:
         cpu.set_breakpoint(address)
 
@@ -65,9 +65,12 @@ def export_program(image, basic, service, slot, source):
             cpu.step_over_breakpoint()
             continue
         elif state["bank"] == 0x22 and cpu.pc == service["_basic_send"]:
-            state["sent"].append(cpu.a)
+            if cpu.a != 6:
+                state["sent"].append(cpu.a)
         elif state["bank"] == 0x22 and cpu.pc == service["_mega_serial_getchar"]:
             cpu.de = 6
+        elif state["bank"] == 0x22 and cpu.pc == service["_mega_serial_calibrate"]:
+            cpu.de = 1
         elif state["bank"] == 0x21 and cpu.pc == basic["_platform_cli"]:
             pointer = basic["_platform_buffer"]
             address = cpu.memory[pointer] | cpu.memory[pointer + 1] << 8

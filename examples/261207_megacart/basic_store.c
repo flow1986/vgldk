@@ -2,6 +2,7 @@
 
 extern byte softserial_delay;
 extern int mega_serial_getchar(void);
+extern int mega_serial_calibrate(void);
 extern void basic_send(byte value);
 extern word crc_step(word crc, byte value);
 
@@ -38,6 +39,19 @@ static int receive(void) {
 
 static byte acknowledge(void) {
 	return receive() == 6;
+}
+
+static byte synchronize(void) {
+	word remaining = 40000;
+	int result;
+	do {
+		result = mega_serial_calibrate();
+		if (result == 1) {
+			basic_send(6);
+			return 1;
+		}
+	} while (--remaining);
+	return 0;
 }
 
 static byte slot(void) {
@@ -90,6 +104,7 @@ static byte save_program(byte number) {
 	if (FILE_ADDRESS < 0xc300 || FILE_ADDRESS >= 0xd000 ||
 	    length < 3 || length > MAX_PROGRAM || length > 0xd000 - FILE_ADDRESS) return 0;
 	request('S', number);
+	if (!synchronize()) return 0;
 	if (!acknowledge()) return 0;
 	basic_send('H'); send_hex(length, 4); basic_send('\n');
 	if (!acknowledge()) return 0;
@@ -125,6 +140,7 @@ static byte load_program(byte number) {
 	byte *destination = (byte *)FILE_ADDRESS;
 	if (FILE_ADDRESS < 0xc300 || FILE_ADDRESS >= 0xd000) return 0;
 	request('L', number);
+	if (!synchronize()) return 0;
 	if (!read_line()) return 0;
 	if (LINE_LENGTH != 6 || LINE[0] != 'H' || LINE[5] != '\n' ||
 	    !parse_hex(LINE + 1, 4, &length) || length < 3 || length > MAX_PROGRAM ||

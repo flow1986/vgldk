@@ -1,5 +1,5 @@
 #define VGLDK_NO_SOUND
-#define LCD_FONT_4x7
+#define LCD_FONT_6x8
 #include <vgldk.h>
 
 extern void mega_basic(void);

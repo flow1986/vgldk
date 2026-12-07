@@ -16,8 +16,10 @@ edited with GitHub Copilot.
   `SAVE`/`LOAD` remains fixed at 9600 baud, now also the diagnostic default.
   Existing saved ESP baud settings are retained. The web editor handles
   eBASIC binary slots; old VGL BASIC support was removed from this ESP.
-  LOAD turnaround timing and console synchronization were updated, but still
-  require testing on the physical device.
+  Menu, eBASIC and MegaCart diagnostics now use larger 40×12 text. SAVE/LOAD
+  and web-to-cartridge console reception use a new measured synchronization;
+  flash the new 64 KiB cartridge and ESP images together. The reported serial
+  failures are not yet confirmed fixed on physical hardware.
   Timestamped images, wiring and limits are in the detailed guide; the ESP8266
   build uses approximately 53% RAM, 92% IRAM and 34% of the application flash.
   [Session summary](info/2026-12-07_megacart_update.md).

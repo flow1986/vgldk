@@ -298,6 +298,22 @@ void sendBasicResponse(uint8_t response) {
 	Serial.write(response);
 }
 
+bool synchronizeReceiver() {
+	delay(20);
+	for (uint8_t attempt = 0; attempt < 10; attempt++) {
+		if (Serial.write((uint8_t)0x55) != 1) return false;
+		uint32_t start = millis();
+		while ((uint32_t)(millis() - start) < 150) {
+			if (Serial.available() && Serial.read() == 6) {
+				delay(20);
+				return true;
+			}
+			yield();
+		}
+	}
+	return false;
+}
+
 void abortBasicCapture(const String &reason) {
 	if (basicCaptureFile) basicCaptureFile.close();
 	if (LittleFS.exists(BASIC_TEMP_FILE) && !LittleFS.remove(BASIC_TEMP_FILE))
@@ -310,8 +326,18 @@ void abortBasicCapture(const String &reason) {
 }
 
 void beginBasicCapture(uint8_t slot) {
-	if (!filesystemReady || dumpSerialBaud != 9600 || !recoverBasicSlot(slot)) {
-		transferStatus = "eBASIC SAVE: Dateisystem oder 9600 Baud nicht bereit.";
+	if (dumpSerialBaud != 9600) {
+		transferStatus = "eBASIC SAVE: am ESP 9600 Baud einstellen.";
+		dumpCaptureCandidate = false;
+		return;
+	}
+	if (!synchronizeReceiver()) {
+		transferStatus = "eBASIC SAVE: keine Synchronisationsquittung vom 6000er.";
+		dumpCaptureCandidate = false;
+		return;
+	}
+	if (!filesystemReady || !recoverBasicSlot(slot)) {
+		transferStatus = "eBASIC SAVE: Dateisystem nicht bereit.";
 		sendBasicResponse(21);
 		return;
 	}
@@ -411,8 +437,16 @@ bool sendBasicLine(const char *line) {
 }
 
 void sendBasicSlot(uint8_t slot) {
-	if (!filesystemReady || dumpSerialBaud != 9600 || !recoverBasicSlot(slot)) {
-		transferStatus = "eBASIC LOAD: Dateisystem oder 9600 Baud nicht bereit.";
+	if (dumpSerialBaud != 9600) {
+		transferStatus = "eBASIC LOAD: am ESP 9600 Baud einstellen.";
+		return;
+	}
+	if (!synchronizeReceiver()) {
+		transferStatus = "eBASIC LOAD: keine Synchronisationsquittung vom 6000er.";
+		return;
+	}
+	if (!filesystemReady || !recoverBasicSlot(slot)) {
+		transferStatus = "eBASIC LOAD: Dateisystem nicht bereit.";
 		delay(20);
 		sendBasicLine("ERR\n");
 		return;
@@ -1355,7 +1389,7 @@ void handleConsole() {
 	if (serialConsoleActive) {
 		h += "<form method='POST' action='/console-send'><input name='text' maxlength='128'>"
 		     "<button name='mode' value='ack'>An MegaCart (Quittung)</button>"
-		     "<button name='mode' value='raw'>Roh senden</button></form>"
+		     "<button name='mode' value='raw'>Roh senden (nicht MegaCart)</button></form>"
 		     "<p>MegaCart-Konsole: 9600 Baud, auf dem 6000er zuerst S starten. "
 		     "Quittung bestaetigt ein empfangenes Zeichen, nicht dessen Inhalt.</p>";
 	}
@@ -1404,27 +1438,10 @@ void handleConsoleSend() {
 			return;
 		}
 		while (Serial.available()) appendConsoleByte((char)Serial.read());
-		bool ready = false;
-		for (uint8_t attempt = 0; attempt < 10 && !ready; attempt++) {
-			if (Serial.write((uint8_t)5) != 1) {
-				server.send(500, "text/plain", "Synchronisation konnte nicht gesendet werden.");
-				return;
-			}
-			uint32_t started = millis();
-			while ((uint32_t)(millis() - started) < 150) {
-				if (Serial.available()) {
-					int response = Serial.read();
-					if (response == 6) { ready = true; break; }
-					if (response != 21) appendConsoleByte((char)response);
-				}
-				yield();
-			}
-		}
-		if (!ready) {
+		if (!synchronizeReceiver()) {
 			server.send(504, "text/plain", "Keine Synchronisationsquittung vom 6000er; kein Text gesendet.");
 			return;
 		}
-		delay(20);
 		for (size_t i = 0; i <= text.length(); i++) {
 			uint8_t value = i == text.length() ? '\n' : (uint8_t)text[i];
 			if (Serial.write(value) != 1) {
