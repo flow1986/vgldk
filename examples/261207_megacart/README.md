@@ -4,9 +4,10 @@ Menü, eBASIC, Diagnose und ESP8266-Firmware für den **GL6000SL**. Die
 Software und das kombinierte Vier-Bank-Image wurden im Z80-Modell und mit
 Hosttests geprüft. Der Nutzer berichtet, dass die 64-KiB-Version auf seinem
 GL6000SL startet und eBASIC sowie der RAM-Test geöffnet werden können.
-Der Nutzer bestätigte am 7. Dezember 2026 mit der aktuellen Firmware auf
+Der Nutzer bestätigte am 7. Dezember 2026 mit der damaligen Firmware auf
 seinem Gerät die Konsole in beide Richtungen sowie eBASIC `SAVE` und `LOAD`.
-Die neue Schrift wurde dabei nicht ausdrücklich bestätigt.
+Die neue Tastatur-/Mausdiagnose vom 9. Dezember ist noch nicht auf dem Gerät
+getestet. Die neue Schrift wurde nicht ausdrücklich bestätigt.
 Vor dem Einsatz
 vorhandene Daten sichern. Nicht für andere Genius-Modelle vorgesehen.
 
@@ -40,12 +41,12 @@ Arduino-Bericht weist 92 % Instruktions-RAM einschließlich 32 KiB
 reserviertem Cachebereich aus. Diese Werte garantieren keinen Betrieb unter
 jeder WLAN-Last.
 
-Finale UTC-Builds vom 7. Dezember 2026:
+Aktuelle UTC-Builds:
 
 | Datei | Größe | SHA-256 |
 |---|---:|---|
-| `megacart-64k-20261207-220916Z.bin` | 65.536 B | `f88cd817cae767887f61a850f4229a9a8045005ad17f83cad82fdb7531e5df54` |
-| `diagnostic-32k-20261207-220916Z.bin` | 32.768 B | `80b137be3484f9a18a7d77e247ea05c120fbf92bd87d005dac4a7339bf525467` |
+| `megacart-64k-20261209-095715Z.bin` | 65.536 B | `cd7ace609e71513354dbd26b312268666725b8d8e5052fe3096e075722630ef8` |
+| `diagnostic-32k-20261209-095715Z.bin` | 32.768 B | `80b137be3484f9a18a7d77e247ea05c120fbf92bd87d005dac4a7339bf525467` |
 | `megacart-esp8266-20261207-220926Z.bin` | 404.912 B | `2952e493fdcd05d666a141a388ec2a0d6db37753d53657e7718ff05b8f53b1ab` |
 
 Die MegaCart startet im Hauptmenü:
@@ -203,10 +204,33 @@ Bildschirmmaße und `QUIT`-Einschränkung gelten für dieses Image nicht.
 | I | Experimenteller interner ROM-Dump der Bankauswahlen 0–63, je 16 KiB |
 | X | Eigene MegaCart über Bankauswahlen `20–23` dumpen, 64 KiB |
 | W | RAM-Monitor: Bank, Adresse und neues Byte hexadezimal eingeben |
-| K | Tastaturmatrix anzeigen |
+| K | Tastaturmatrix und Maus-Rohwerte anzeigen |
 | B / T | Dump-Baudrate umschalten / 128-Byte-Verbindungstest senden |
 | S | Serielle Konsole auf dem 6000er |
 | M / OFF | Hauptmenü / ausschalten |
+
+### Tastatur- und Mausdiagnose
+
+Im Diagnosemenü **K** drücken. Die Anzeige liest wie die eigenständige
+Tastaturtest-Cartridge alle acht Matrixzeilen an `41` und `42`. Pro Zeile
+stehen die Bits 0 bis 7 von links nach rechts: `X` bedeutet Eingang LOW,
+`.` bedeutet HIGH. Der Bildschirm wird nur einmal gelöscht; anschließend
+werden geänderte Zeilen aktualisiert. **Enter** oder **ESC** beendet den
+Test, **OFF** schaltet aus.
+
+`INT UDLR` zeigt die im MAME-Modell zugeordneten internen Richtungen
+(oben, unten, links, rechts); `INT LR` und `EXT LR` zeigen die vermuteten
+linken/rechten Tasten der internen bzw. externen Maus. Dies sind
+**Modellzuordnungen, keine bestätigte Hardwarebelegung**. `EXT X`, `Y` und
+`P21` zeigen die hexadezimalen Rohwerte der Ports `04`, `05` und `21`,
+nicht bereits interpretierte Positionen oder Tastenzustände.
+Für den Hardwareabgleich jede Taste bzw. Richtung einzeln gedrückt halten
+und Veränderungen in beiden Matrixspalten und den Mauswerten notieren;
+auch abweichende Zeilen sind wichtig.
+
+Der separate eBASIC-Maustest in Slot 8 und der `MOUSE`-Befehl wurden dabei
+nicht geändert; deren interne Maus und Tastenzuordnung sind weiterhin offen.
+Für diese reine Cartridge-Änderung ist kein neues ESP-Flashen nötig.
 
 Die Marker und der Volltest **überschreiben Daten**. Für Vorher/Nachher:
 zuerst R, danach Test ausführen, anschließend auf der Ergebnisseite erneut

@@ -20,7 +20,9 @@ edited with GitHub Copilot.
   and web-to-cartridge console reception use a new measured synchronization;
   flash the new 64 KiB cartridge and ESP images together. The user confirmed
   bidirectional console communication and eBASIC SAVE/LOAD on real hardware
-  with this version; other baud rates and long-term operation remain unverified.
+  with the previous version; other baud rates and long-term operation remain unverified.
+  The new keyboard/mouse matrix diagnostic updates changed rows without clearing
+  the screen; its mouse mappings still need physical verification.
   Timestamped images, wiring and limits are in the detailed guide; the ESP8266
   build uses approximately 53% RAM, 92% IRAM and 34% of the application flash.
   [Session summary](info/2026-12-07_megacart_update.md).

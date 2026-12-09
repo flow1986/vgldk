@@ -17,6 +17,81 @@ BUILD = os.environ.get("MEGACART_TEST_BUILD")
 
 @unittest.skipUnless(BUILD, "requires a freshly compiled MegaCart")
 class CartridgeTest(unittest.TestCase):
+    def test_keyboard_diagnostic_tracks_matrix_and_mouse_without_clearing(self):
+        root = Path(BUILD)
+        image = (root / "megacart.bin").read_bytes()
+        symbols = {key: int(value, 16) for value, key in re.findall(
+            r"\b([0-9A-F]{8})\s+([A-Za-z_][A-Za-z0-9_]*)\b",
+            (root / "diagnostic.map").read_text())}
+        cpu = Z80Machine()
+        cpu.set_memory_block(0x8000, image[0x8000:0xc000])
+        cpu.pc, cpu.sp = symbols["_keyboard_diagnostic"], 0xcffe
+        cpu.set_memory_block(cpu.sp, b"\x00\x40")
+        state = {"row": 0xff, "frame": 0, "screens": [], "clear": 0,
+                 "chars": {}, "row_writes": []}
+
+        def output(port, value):
+            if port & 0xff == 0x40:
+                state["row"] = value
+                state["row_writes"].append(value)
+                if value == 0xfe:
+                    state["screens"].append(dict(state["chars"]))
+                    state["frame"] += 1
+
+        def read(port):
+            port &= 0xff
+            row = next((i for i in range(8) if state["row"] == (0xff ^ (1 << i))), None)
+            if port == 0x41:
+                if state["frame"] == 2:
+                    return {0: 0xf6, 1: 0xfe, 2: 0xfe, 3: 0xfe,
+                            4: 0xfe, 5: 0xfe}.get(row, 0xff)
+                if state["frame"] == 4 and row == 5:
+                    return 0xfb
+            if port == 0x42 and state["frame"] == 2 and row in (6, 7):
+                return 0xfe
+            if port == 0x04:
+                return 23 if state["frame"] == 2 else 128
+            if port == 0x05:
+                return 45 if state["frame"] == 2 else 128
+            if port == 0x21:
+                return 0x18 if state["frame"] == 2 else 0xff
+            return 0xff
+
+        cpu.set_input_callback(read)
+        cpu.set_output_callback(output)
+        for address in (0x4000, symbols["_lcd_putchar"], symbols["_lcd_clear"]):
+            cpu.set_breakpoint(address)
+        for _ in range(10000):
+            cpu.ticks_to_stop = 1000000
+            cpu.run()
+            if cpu.pc == 0x4000:
+                break
+            if cpu.pc == symbols["_lcd_clear"]:
+                state["clear"] += 1
+            elif cpu.pc == symbols["_lcd_putchar"] and cpu.a >= 32:
+                col = cpu.memory[symbols["_lcd_text_col"]]
+                row = cpu.memory[symbols["_lcd_text_row"]]
+                state["chars"][row, col] = chr(cpu.a)
+            cpu.step_over_breakpoint()
+        else:
+            self.fail("keyboard diagnostic did not exit")
+
+        def line(screen, row):
+            return "".join(screen.get((row, col), " ") for col in range(40)).rstrip()
+
+        idle, pressed, released = state["screens"][1:4]
+        self.assertEqual(line(idle, 1), "0: ........  ........")
+        self.assertEqual(line(pressed, 1), "0: X..X....  ........")
+        self.assertEqual(line(pressed, 9), "INT UDLR:XXXX LR:XX EXT LR:XX")
+        self.assertEqual(line(pressed, 10), "EXT X:17 Y:2D P21:18")
+        self.assertEqual(line(released, 9), "INT UDLR:.... LR:.. EXT LR:..")
+        self.assertEqual(line(released, 10), "EXT X:80 Y:80 P21:FF")
+        self.assertEqual(line(released, 11), "ENTER/ESC: ZURUECK  OFF: AUS")
+        self.assertEqual(state["clear"], 1)
+        self.assertEqual(state["row"], 0xff)
+        self.assertEqual(state["row_writes"][:9],
+                         [0xfe, 0xfd, 0xfb, 0xf7, 0xef, 0xdf, 0xbf, 0x7f, 0xff])
+
     def test_boot_basic_bye_diagnostic_and_return(self):
         root = Path(BUILD)
         image = (root / "megacart.bin").read_bytes()

@@ -1,6 +1,7 @@
 #define VGLDK_NO_SOUND
 #define LCD_FONT_6x8
 #include <vgldk.h>
+#include <arch/gl6000sl/mouse.h>
 #include <arch/gl6000sl/softserial.h>
 
 byte probe_bank, probe_value;
@@ -157,30 +158,82 @@ static void dump_rom_window(void) {
 	wait_key();
 }
 
-static void show_keyboard_matrix(void) {
-	byte row, in1, in2;
+static void display_hex(byte value) {
 	const char *hex = "0123456789ABCDEF";
+	lcd_putchar(hex[value >> 4]);
+	lcd_putchar(hex[value & 15]);
+}
 
+static void display_matrix_bits(byte value) {
+	byte bit;
+	for (bit = 1; bit; bit <<= 1)
+		lcd_putchar(value & bit ? '.' : 'X');
+}
+
+void keyboard_diagnostic(void) {
+	byte row, first = 1;
+	byte in1[8], in2[8], old1[8], old2[8];
+	byte x, y, control, old_x = 0, old_y = 0, old_control = 0;
+	byte mouse_changed;
+
+	lcd_clear();
+	text("TASTATUR  IN1       IN2\n");
+	lcd_text_row = 11;
+	text("ENTER/ESC: ZURUECK  OFF: AUS");
 	for (;;) {
-		lcd_clear();
-		text("TASTATURMATRIX  IN1/IN2\n");
 		for (row = 0; row < 8; row++) {
-			keyboard_matrix_out((byte)~(1u << row));
-			in1 = keyboard_matrix_in1();
-			in2 = keyboard_matrix_in2();
-			lcd_putchar('0' + row);
-			text(": ");
-			lcd_putchar(hex[in1 >> 4]);
-			lcd_putchar(hex[in1 & 15]);
-			lcd_putchar(' ');
-			lcd_putchar(hex[in2 >> 4]);
-			lcd_putchar(hex[in2 & 15]);
-			lcd_putchar('\n');
+			keyboard_matrix_out(0xff - (1 << row));
+			in1[row] = keyboard_matrix_in1();
+			in2[row] = keyboard_matrix_in2();
 		}
 		keyboard_matrix_out(0xff);
-		text("ENTER/ESC: ZURUECK  OFF: AUS");
-		if (pressed(7, 1)) poweroff();
-		if (pressed(7, 0x20) || pressed(5, 4)) return;
+		if (!(in1[7] & 1)) poweroff();
+		if (!(in1[7] & 0x20) || !(in1[5] & 4)) return;
+
+		x = mouse_x;
+		y = mouse_y;
+		control = mouse_port_control;
+		mouse_changed = first;
+		for (row = 0; row < 8; row++) {
+			if (first || in1[row] != old1[row] || in2[row] != old2[row]) {
+				lcd_text_col = 0;
+				lcd_text_row = row + 1;
+				lcd_putchar('0' + row);
+				text(": ");
+				display_matrix_bits(in1[row]);
+				text("  ");
+				display_matrix_bits(in2[row]);
+				mouse_changed = 1;
+			}
+			old1[row] = in1[row];
+			old2[row] = in2[row];
+		}
+		if (mouse_changed) {
+			lcd_text_col = 0;
+			lcd_text_row = 9;
+			text("INT UDLR:");
+			lcd_putchar(in1[2] & 1 ? '.' : 'X');
+			lcd_putchar(in1[5] & 1 ? '.' : 'X');
+			lcd_putchar(in1[3] & 1 ? '.' : 'X');
+			lcd_putchar(in1[4] & 1 ? '.' : 'X');
+			text(" LR:");
+			lcd_putchar(in2[6] & 1 ? '.' : 'X');
+			lcd_putchar(in2[7] & 1 ? '.' : 'X');
+			text(" EXT LR:");
+			lcd_putchar(in1[0] & 1 ? '.' : 'X');
+			lcd_putchar(in1[1] & 1 ? '.' : 'X');
+		}
+		if (first || x != old_x || y != old_y || control != old_control) {
+			lcd_text_col = 0;
+			lcd_text_row = 10;
+			text("EXT X:"); display_hex(x);
+			text(" Y:"); display_hex(y);
+			text(" P21:"); display_hex(control);
+			old_x = x;
+			old_y = y;
+			old_control = control;
+		}
+		first = 0;
 	}
 }
 
@@ -740,7 +793,7 @@ void main(void) {
 		if (key == 2) {
 			start_full();
 		} else if (key == 3) {
-			show_keyboard_matrix();
+			keyboard_diagnostic();
 			sample();
 			show();
 		} else if (key == 4) {
