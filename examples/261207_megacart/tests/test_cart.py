@@ -17,6 +17,91 @@ BUILD = os.environ.get("MEGACART_TEST_BUILD")
 
 @unittest.skipUnless(BUILD, "requires a freshly compiled MegaCart")
 class CartridgeTest(unittest.TestCase):
+    def test_retention_fill_requires_choice_and_both_confirmations(self):
+        root = Path(BUILD)
+        image = (root / "megacart.bin").read_bytes()
+        symbols = {key: int(value, 16) for value, key in re.findall(
+            r"\b([0-9A-F]{8})\s+([A-Za-z_][A-Za-z0-9_]*)\b",
+            (root / "diagnostic.map").read_text())}
+        for key, answers, should_fill, expected in (
+            ("", [0], False, None),
+            ("0", [1, 0], False, None),
+            ("2", [1, 0], False, None),
+            ("3", [1, 1], True, 0xaa),
+        ):
+            cpu = Z80Machine()
+            cpu.set_memory_block(0x8000, image[0x8000:0xc000])
+            cpu.pc, cpu.sp = symbols["_fill_retention_ram"], 0xcffe
+            cpu.set_memory_block(cpu.sp, b"\x00\x40")
+            cpu.set_input_callback(lambda port: 0xff)
+            cpu.set_output_callback(lambda port, value: None)
+            key_iter, answer_iter = iter(key), iter(answers)
+            for name in ("_wait_key", "_keyboard_inkey", "_lcd_putchar", "_lcd_clear",
+                         "_retention_fill"):
+                cpu.set_breakpoint(symbols[name])
+            cpu.set_breakpoint(0x4000)
+            for _ in range(5000):
+                cpu.ticks_to_stop = 1000000
+                cpu.run()
+                if cpu.pc in (0x4000, symbols["_retention_fill"]):
+                    break
+                if cpu.pc == symbols["_wait_key"]:
+                    cpu.a = next(answer_iter)
+                elif cpu.pc == symbols["_keyboard_inkey"]:
+                    cpu.a = ord(next(key_iter))
+                else:
+                    cpu.pc = cpu.memory[cpu.sp] | cpu.memory[cpu.sp + 1] << 8
+                    cpu.sp += 2
+                    continue
+                cpu.pc = cpu.memory[cpu.sp] | cpu.memory[cpu.sp + 1] << 8
+                cpu.sp += 2
+            else:
+                self.fail("pattern confirmation did not complete")
+            self.assertEqual(cpu.pc == symbols["_retention_fill"], should_fill)
+            if should_fill:
+                self.assertEqual(cpu.memory[symbols["_retention_fill_pattern"]], expected)
+
+    def test_retention_fill_patterns_and_aliases(self):
+        root = Path(BUILD)
+        image = (root / "megacart.bin").read_bytes()
+        symbols = {key: int(value, 16) for value, key in re.findall(
+            r"\b([0-9A-F]{8})\s+([A-Za-z_][A-Za-z0-9_]*)\b",
+            (root / "diagnostic.map").read_text())}
+        for pattern in (0x00, 0x55, 0xaa):
+            for mapping in ((0, 1, 2, 3), (0, 1, 2, 2)):
+                banks = [bytearray(8192) for _ in range(4)]
+                cpu = Z80Machine()
+                cpu.set_memory_block(0x8000, image[0x8000:0xc000])
+                state = {"bank": 1}
+                cpu.set_memory_block(0xc000, banks[mapping[1]])
+                cpu.memory[symbols["_retention_fill_pattern"]] = pattern
+                cpu.pc, cpu.sp = symbols["_retention_fill"], 0xcffe
+
+                def output(port, value):
+                    if port & 0xff == 0x53:
+                        banks[mapping[state["bank"]]][:] = cpu.memory[0xc000:0xe000]
+                        state["bank"] = value
+                        cpu.set_memory_block(0xc000, banks[mapping[value]])
+
+                cpu.set_output_callback(output)
+                cpu.set_input_callback(lambda port: state["bank"] if port & 0xff == 0x53 else 0xff)
+                cpu.set_breakpoint(0x8004)
+                for _ in range(100):
+                    cpu.ticks_to_stop = 1000000
+                    cpu.run()
+                    if cpu.pc == 0x8004:
+                        break
+                else:
+                    self.fail("retention fill did not restart")
+                banks[mapping[state["bank"]]][:] = cpu.memory[0xc000:0xe000]
+                self.assertEqual(state["bank"], 1)
+                self.assertEqual(cpu.sp, 0xcffe)
+                for bank in range(4):
+                    final_writer = max(i for i in range(4) if mapping[i] == mapping[bank])
+                    self.assertEqual(banks[mapping[bank]], bytes(
+                        (((address >> 8) ^ address ^ final_writer ^ pattern) & 0xff)
+                        for address in range(0xc000, 0xe000)))
+
     def run_retention(self, banks, selected_bank, keys, answers, mapping=(0, 1, 2, 3)):
         root = Path(BUILD)
         image = (root / "megacart.bin").read_bytes()

@@ -13,6 +13,7 @@ byte original_bank;
 static byte sequence;
 static byte markers_written;
 byte full_mask, full_fail;
+byte retention_fill_pattern;
 static byte tx_byte;
 static byte dump_baud_index;
 
@@ -21,6 +22,7 @@ static const word dump_bauds[] = {9600, 14400, 19200, 23040};
 static const byte dump_delays[] = {25, 11, 4, 1};
 
 extern void full_test(void);
+extern void retention_fill(void);
 extern void mega_menu(void);
 extern void cart_copy(void);
 extern int mega_serial_getchar(void);
@@ -470,6 +472,7 @@ byte wait_key(void) {
 			if (key == 'x' || key == 'X') return 10;
 			if (key == 's' || key == 'S') return 11;
 			if (key == 'p' || key == 'P') return 12;
+			if (key == 'g' || key == 'G') return 13;
 		}
 	}
 }
@@ -537,7 +540,7 @@ static void show(void) {
 	text(" T: TEST\n");
 	text("K:KEY D:ROM I:INT R:RAM\n");
 	text("W:MONITOR X:CART S:KONSOLE\n");
-	text("P:RAM-ERHALTUNG\n");
+	text("P:MARKER G:MUSTERTEST\n");
 	text("M:MENUE OFF:AUS FOTO MACHEN");
 }
 
@@ -580,7 +583,7 @@ static void show_full_result(void) {
 	text("W:MONITOR X:CART S:KONSOLE\n");
 	text("BAUD: ");
 	show_dump_baud();
-	text("\nP:ERHALTUNG M:MENUE OFF:AUS");
+	text("\nP:MARKER G:MUSTER M:MENUE OFF");
 }
 
 static byte read_hex(word *value, byte digits) {
@@ -600,6 +603,31 @@ static byte read_hex(word *value, byte digits) {
 		i++;
 	}
 	return 1;
+}
+
+void fill_retention_ram(void) {
+	word choice;
+	lcd_clear();
+	text("ALLE BANKEN WERDEN GELOESCHT!\n");
+	text("AUCH DATEIEN UND SYSTEMDATEN.\n");
+	text("KEINE WIEDERHERSTELLUNG.\n");
+	text("ENTER: WEITER ESC: ABBRUCH");
+	if (wait_key() != 1) return;
+	lcd_clear();
+	text("MUSTER 1, 2 ODER 3: ");
+	if (!read_hex(&choice, 1) || choice < 1 || choice > 3) {
+		text("\nUNGUELTIG / ABBRUCH");
+		wait_key();
+		return;
+	}
+	retention_fill_pattern = choice == 1 ? 0x00 : choice == 2 ? 0x55 : 0xaa;
+	lcd_clear();
+	text("LETZTE WARNUNG: ALLES LOESCHEN\n");
+	text("MUSTER "); lcd_putchar('0' + choice);
+	text(" BANK 0-3, C000-DFFF.\n");
+	text("DANACH SOFORT DUMP MIT R.\n");
+	text("ENTER: LOESCHEN ESC: ABBRUCH");
+	if (wait_key() == 1) retention_fill();
 }
 
 static const word retention_addresses[] = {
@@ -818,6 +846,8 @@ void full_done(void) {
 			serial_console();
 		} else if (key == 12) {
 			retention_test();
+		} else if (key == 13) {
+			fill_retention_ram();
 		}
 	}
 }
@@ -908,6 +938,10 @@ void main(void) {
 			show();
 		} else if (key == 12) {
 			retention_test();
+			sample();
+			show();
+		} else if (key == 13) {
+			fill_retention_ram();
 			sample();
 			show();
 		} else if (key == 1) {

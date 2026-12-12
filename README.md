@@ -26,8 +26,11 @@ edited with GitHub Copilot.
   The experimental `P` RAM-retention probe writes selected 8-byte markers
   only after confirmation; back up data first, as its locations and bank
   aliasing are not known to be safe. See the guide for the OFF/ON procedure.
+  The experimental `G` pattern test overwrites all four RAM selections;
+  the ESP can evaluate six baseline/after pairs and save a candidate report.
+  Results do not prove free or battery-backed RAM, and real hardware testing is pending.
   Timestamped images, wiring and limits are in the detailed guide; the ESP8266
-  build uses approximately 53% RAM, 92% IRAM and 34% of the application flash.
+  build uses approximately 55% RAM, 92% IRAM and 34% of the application flash.
   [Session summary](info/2026-12-07_megacart_update.md).
 * **[eBASIC6000](ebasic6000/README.md):** a separate BBC BASIC-based
   cartridge port with a German keyboard editor, `LIST /P`, graphics and

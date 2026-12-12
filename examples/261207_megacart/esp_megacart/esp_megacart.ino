@@ -670,7 +670,7 @@ String htmlHeader(const String &title) {
 	     "textarea{width:100%;font-family:monospace}table{border-collapse:collapse}"
 	     "td,th{border:1px solid #888;padding:.4em}code,pre{background:#eee}</style></head><body>";
 	h += "<h2>" + title + "</h2>";
-	h += "<nav><a href='/'>Start</a> | <a href='/ebasic'>eBASIC</a> | <a href='/dumps'>Dumps</a> | <a href='/compare'>Vergleichen</a> | <a href='/console'>Konsole</a> | <a href='/serial'>Seriell</a> | <a href='/wifi'>WLAN</a> | "
+	h += "<nav><a href='/'>Start</a> | <a href='/ebasic'>eBASIC</a> | <a href='/dumps'>Dumps</a> | <a href='/compare'>Vergleichen</a> | <a href='/retention'>RAM-Erhalt</a> | <a href='/console'>Konsole</a> | <a href='/serial'>Seriell</a> | <a href='/wifi'>WLAN</a> | "
 	     "<a href='/hilfe'>BASIC und Anschluss</a></nav>";
 	return h;
 }
@@ -1273,6 +1273,202 @@ void handleDeleteDump() {
 	server.send(303);
 }
 
+static const char *RETENTION_TEMP = "/retention.tmp";
+static const uint32_t RETENTION_BYTES = 4UL * 8192;
+
+bool validRetentionReportName(const String &name) {
+	if (!name.startsWith("ret-") || !name.endsWith(".txt") || name.length() > 31)
+		return false;
+	for (size_t i = 4; i < name.length() - 4; i++)
+		if (!((name[i] >= '0' && name[i] <= '9') || name[i] == '-')) return false;
+	return name.length() > 8;
+}
+
+void appendRetentionReport(String &html, String name) {
+	if (name.startsWith("/")) name.remove(0, 1);
+	if (validRetentionReportName(name))
+		html += "<li><a href='/retention-report?name=" + escapeHtml(name) + "'>" +
+		        escapeHtml(name) + "</a></li>";
+}
+
+void handleRetentionForm() {
+	String h = htmlHeader("RAM-Erhaltung auswerten");
+	h += "<p>Je Durchlauf den unmittelbar nach dem Schreiben empfangenen Referenz-Dump "
+	     "und den danach aufgenommenen Dump auswaehlen. Fuer jeden Lauf neu schreiben. "
+	     "Alle 12 Dateien muessen verschieden und vollstaendig sein.</p>"
+	     "<p>Nur Bytes, die in allen sechs Referenzen und Folgedumps zum jeweiligen "
+	     "Muster passen, werden aufgefuehrt. Das sind Kandidaten, kein Nachweis fuer "
+	     "freie oder batteriegepufferte Speicherbereiche.</p>"
+	     "<form method='POST' action='/retention'>";
+	for (uint8_t i = 0; i < 6; i++) {
+		h += "<h3>Muster " + String(i / 2 + 1) + (i % 2 ? ": interne Programme" : ": OFF/ON") + "</h3>";
+		h += "Referenz: ";
+		String first = "first" + String(i);
+		appendDumpOptions(h, first.c_str());
+		h += " Danach: ";
+		String second = "second" + String(i);
+		appendDumpOptions(h, second.c_str());
+	}
+	h += "<p><button>Auswerten und Bericht speichern</button></p></form><h3>Gespeicherte Berichte</h3><ul>";
+	#if defined(ESP8266)
+		Dir dir = LittleFS.openDir("/");
+		while (dir.next()) appendRetentionReport(h, dir.fileName());
+	#else
+		File root = LittleFS.open("/");
+		if (root) {
+			File entry = root.openNextFile();
+			while (entry) {
+				appendRetentionReport(h, String(entry.name()));
+				entry = root.openNextFile();
+			}
+		}
+	#endif
+	h += "</ul></body></html>";
+	server.send(200, "text/html; charset=utf-8", h);
+}
+
+uint8_t retentionExpected(uint32_t offset, uint8_t run) {
+	const uint8_t patterns[] = {0x00, 0x55, 0xaa};
+	uint16_t address = 0xc000 + offset % 8192;
+	return (uint8_t)((address >> 8) ^ address ^ (offset / 8192) ^ patterns[run / 2]);
+}
+
+bool retentionReportLine(File &file, const String &line) {
+	return file.print(line) == line.length();
+}
+
+void handleRetentionAnalysis() {
+	if (!filesystemReady || dumpCaptureActive || dumpCaptureCandidate || basicCaptureActive ||
+	    serialTestPending || serialConsoleActive) {
+		server.send(409, "text/plain", "Dateisystem nicht bereit oder serielle Funktion aktiv.");
+		return;
+	}
+	String names[12];
+	for (uint8_t i = 0; i < 6; i++) {
+		names[2 * i] = server.arg("first" + String(i));
+		names[2 * i + 1] = server.arg("second" + String(i));
+	}
+	for (uint8_t i = 0; i < 12; i++) {
+		if (!validDumpName(names[i]) || dumpKindFromName(names[i]) != DUMP_RAM) {
+			server.send(400, "text/plain", "Bitte fuer jeden Durchlauf zwei gueltige RAM-Dumps auswaehlen.");
+			return;
+		}
+		for (uint8_t j = 0; j < i; j++) {
+			if (names[i] == names[j]) {
+				server.send(400, "text/plain", "Alle 12 RAM-Dumps muessen verschieden sein.");
+				return;
+			}
+		}
+	}
+	uint8_t *matches = (uint8_t *)malloc(RETENTION_BYTES / 8);
+	if (!matches) {
+		server.send(500, "text/plain", "Nicht genug ESP-Arbeitsspeicher fuer die Auswertung.");
+		return;
+	}
+	memset(matches, 0xff, RETENTION_BYTES / 8);
+	uint32_t beforeCounts[6] = {}, afterCounts[6] = {};
+	bool ok = true;
+	for (uint8_t run = 0; run < 6 && ok; run++) {
+		File before = LittleFS.open("/" + names[2 * run], "r");
+		File after = LittleFS.open("/" + names[2 * run + 1], "r");
+		if (!before || !after || before.size() != RETENTION_BYTES || after.size() != RETENTION_BYTES) {
+			ok = false;
+		} else {
+			for (uint32_t pos = 0; pos < RETENTION_BYTES; pos++) {
+				int a = before.read(), b = after.read();
+				if (a < 0 || b < 0) { ok = false; break; }
+				uint8_t expected = retentionExpected(pos, run);
+				if (a == expected) beforeCounts[run]++;
+				if (a == expected && b == expected) afterCounts[run]++;
+				else matches[pos / 8] &= ~(1u << (pos % 8));
+				if ((pos & 1023) == 0) yield();
+			}
+		}
+		if (before) before.close();
+		if (after) after.close();
+	}
+	if (!ok) {
+		free(matches);
+		server.send(400, "text/plain", "RAM-Dump fehlt, ist unvollstaendig oder konnte nicht gelesen werden.");
+		return;
+	}
+	String report;
+	for (uint8_t i = 0; i < 100; i++) {
+		report = "/ret-" + String(millis()) + "-" + String(i) + ".txt";
+		if (!LittleFS.exists(report)) break;
+		report = "";
+	}
+	if (!report.length() || (LittleFS.exists(RETENTION_TEMP) && !LittleFS.remove(RETENTION_TEMP))) {
+		free(matches);
+		server.send(500, "text/plain", "Bericht konnte nicht vorbereitet werden.");
+		return;
+	}
+	File out = LittleFS.open(RETENTION_TEMP, "w");
+	if (!out) {
+		free(matches);
+		server.send(500, "text/plain", "Temporaerer Bericht konnte nicht angelegt werden.");
+		return;
+	}
+	ok = retentionReportLine(out, "RAM-ERHALTUNG: EXPERIMENTELLE KANDIDATEN\n"
+		"Kein Nachweis fuer freie, unabhaengige oder batteriegepufferte Bereiche.\n"
+		"Cartridge-Start, Aliase und interne Programme beeinflussen die Messung.\n\n");
+	for (uint8_t run = 0; run < 6 && ok; run++) {
+		ok = retentionReportLine(out, "Muster " + String(run / 2 + 1) +
+			(run % 2 ? " intern: " : " OFF/ON: ") + names[2 * run] + " -> " +
+			names[2 * run + 1] + "\nReferenz passend: " + String(beforeCounts[run]) +
+			"; danach weiterhin passend: " + String(afterCounts[run]) + " von 32768\n");
+	}
+	uint32_t total = 0;
+	for (uint8_t bank = 0; bank < 4 && ok; bank++) {
+		uint32_t begin = (uint32_t)bank * 8192, end = begin + 8192, count = 0;
+		for (uint32_t pos = begin; pos < end; pos++)
+			if (matches[pos / 8] & (1u << (pos % 8))) count++;
+		total += count;
+		ok = retentionReportLine(out, "\nBank " + String(bank) + ": " + String(count) +
+			" / 8192 Bytes in allen sechs Laeufen passend\n");
+		for (uint32_t pos = begin; pos < end && ok;) {
+			if (!(matches[pos / 8] & (1u << (pos % 8)))) { pos++; continue; }
+			uint32_t start = pos++;
+			while (pos < end && (matches[pos / 8] & (1u << (pos % 8)))) pos++;
+			char range[48];
+			snprintf(range, sizeof(range), "  %04lX-%04lX (%lu Bytes)\n",
+			         (unsigned long)(0xc000 + start - begin),
+			         (unsigned long)(0xc000 + pos - 1 - begin),
+			         (unsigned long)(pos - start));
+			ok = retentionReportLine(out, String(range));
+			yield();
+		}
+	}
+	if (ok) ok = retentionReportLine(out, "\nGesamt: " + String(total) + " / 32768 Bytes\n");
+	out.close();
+	free(matches);
+	if (!ok || !LittleFS.rename(RETENTION_TEMP, report)) {
+		bool removed = !LittleFS.exists(RETENTION_TEMP) || LittleFS.remove(RETENTION_TEMP);
+		server.send(500, "text/plain", removed ? "Bericht konnte nicht gespeichert werden." :
+		            "Bericht konnte nicht gespeichert und Tempdatei nicht entfernt werden.");
+		return;
+	}
+	String h = htmlHeader("RAM-Erhaltung: Ergebnis");
+	h += "<p>In allen sechs Laeufen passend: " + String(total) +
+	     " / 32768 Bytes. Nur experimentelle Kandidaten; Bankspiegelungen moeglich.</p>"
+	     "<p><a href='/retention-report?name=" + escapeHtml(report.substring(1)) +
+	     "'>Gespeicherten Bericht mit allen Bereichen herunterladen</a></p>"
+	     "<p><a href='/retention'>Weitere Auswertung</a></p></body></html>";
+	server.send(200, "text/html; charset=utf-8", h);
+}
+
+void handleRetentionReport() {
+	String name = server.arg("name");
+	if (!validRetentionReportName(name)) {
+		server.send(400, "text/plain", "Ungueltiger Berichtsname.");
+		return;
+	}
+	File f = LittleFS.open("/" + name, "r");
+	if (!f) { server.send(404, "text/plain", "Bericht nicht gefunden."); return; }
+	server.streamFile(f, "text/plain; charset=utf-8");
+	f.close();
+}
+
 void handleWifiForm() {
 	String h = htmlHeader("WLAN einrichten");
 	h += "<p>Ein Netzwerk auswaehlen oder SSID manuell eingeben. Scan dauert einige Sekunden.</p>";
@@ -1532,6 +1728,9 @@ void setupWeb() {
 	server.on("/compare", HTTP_GET, handleCompareForm);
 	server.on("/compare", HTTP_POST, handleCompare);
 	server.on("/compare-view", HTTP_GET, handleCompareView);
+	server.on("/retention", HTTP_GET, handleRetentionForm);
+	server.on("/retention", HTTP_POST, handleRetentionAnalysis);
+	server.on("/retention-report", HTTP_GET, handleRetentionReport);
 	server.on("/console", HTTP_GET, handleConsole);
 	server.on("/console-mode", HTTP_POST, handleConsoleMode);
 	server.on("/console-send", HTTP_POST, handleConsoleSend);

@@ -67,6 +67,7 @@ def build(directory):
         "_CODE": (0xbc00, 0xc000), "_PLATFORM": (0xd000, 0xd800)})
     run("sdasz80", "-o", out / "crt0.rel", ROOT / "examples/27c512_test_cart/crt0.s")
     run("sdasz80", "-o", out / "full_test.rel", ROOT / "examples/ram_test_gl6000sl/full_test.s")
+    run("sdasz80", "-o", out / "retention_fill.rel", HERE / "retention_fill.s")
     run("sdasz80", "-o", out / "switch.rel", HERE / "switch.s")
     run("sdasz80", "-o", out / "cart_copy.rel", HERE / "cart_copy.s")
     run("sdasz80", "-o", out / "serial_bridge.rel", HERE / "serial_bridge.s")
@@ -80,7 +81,7 @@ def build(directory):
         objects = [out / "crt0.rel"]
         if name == "diagnostic":
             objects.extend((out / "basic_vectors.rel", out / "switch.rel",
-                            out / "full_test.rel", out / "cart_copy.rel", out / "serial_bridge.rel",
+                            out / "full_test.rel", out / "retention_fill.rel", out / "cart_copy.rel", out / "serial_bridge.rel",
                             out / "basic_send.rel", out / "basic_store.rel"))
         else:
             objects.append(out / "switch.rel")

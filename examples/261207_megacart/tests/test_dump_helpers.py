@@ -42,6 +42,8 @@ class DumpHelpersTest(unittest.TestCase):
             section("uint8_t dumpKindFromName(", "void appendDumpLink("),
             section("String dumpAddress(", "void handleCompare("),
             section("void handleCompare(", "void handleDeleteDump("),
+            section("static const char *RETENTION_TEMP", "void appendRetentionReport("),
+            section("uint8_t retentionExpected(", "void handleRetentionReport()"),
             section("void appendConsoleByte(", "void handleHelp("),
             section("void handleSerialProtocol()", "void setup() {"),
         ))
@@ -110,6 +112,7 @@ struct File {
         data->append(reinterpret_cast<const char *>(buffer), n);
         return n;
     }
+    size_t print(const String &text) { data->append(text); return text.size(); }
     bool seek(size_t at, int) {
         if (at > data->size()) return false;
         pos = at;
@@ -221,6 +224,7 @@ struct FakeServer {
     int status = 0;
     String body;
     String arg(const char *key) { return args[key]; }
+    String arg(const String &key) { return args[key]; }
     bool hasArg(const char *key) { return args.count(key) != 0; }
     void send(int code, const char *, const String &text) { status = code; body = text; }
     void send_P(int code, const char *type, const char *text) { send(code, type, text); }
@@ -517,6 +521,44 @@ int main() {
     assert(server.status == 200);
     assert(server.body.find("Erster Unterschied") == String::npos);
     assert(server.body.find("Unterschiede auf dieser Seite: 0") != String::npos);
+
+    LittleFS.files.clear();
+    server.args.clear();
+    for (unsigned run = 0; run < 6; run++) {
+        std::string bytes;
+        for (unsigned pos = 0; pos < RETENTION_BYTES; pos++)
+            bytes.push_back((char)retentionExpected(pos, run));
+        String firstName = "ram-before-" + String(run) + ".bin";
+        String secondName = "ram-after-" + String(run) + ".bin";
+        server.args["first" + String(run)] = firstName;
+        server.args["second" + String(run)] = secondName;
+        LittleFS.files["/" + firstName] = bytes;
+        LittleFS.files["/" + secondName] = bytes;
+    }
+    LittleFS.files["/ram-after-2.bin"][0] ^= 1;
+    LittleFS.files["/ram-before-4.bin"][8192] ^= 1;
+    handleRetentionAnalysis();
+    assert(server.status == 200);
+    assert(server.body.find("32766 / 32768") != String::npos);
+    std::string report;
+    for (const auto &item : LittleFS.files)
+        if (item.first.find("/ret-") == 0) report = item.second;
+    assert(report.find("C001-DFFF (8191 Bytes)") != std::string::npos);
+    assert(report.find("Bank 1: 8191 / 8192") != std::string::npos);
+    assert(report.find("Gesamt: 32766 / 32768") != std::string::npos);
+    server.args["second0"] = server.args["first0"];
+    handleRetentionAnalysis();
+    assert(server.status == 400);
+    server.args["second0"] = "ram-after-0.bin";
+    LittleFS.renameFails = true;
+    handleRetentionAnalysis();
+    assert(server.status == 500 && !LittleFS.exists(RETENTION_TEMP));
+    LittleFS.renameFails = false;
+    LittleFS.files["/ram-after-0.bin"].resize(10);
+    handleRetentionAnalysis();
+    assert(server.status == 400);
+    assert(validRetentionReportName("ret-123-0.txt"));
+    assert(!validRetentionReportName("ret-../x.txt"));
 
     server.args["mode"] = "on";
     dumpCaptureActive = true;

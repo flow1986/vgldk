@@ -7,8 +7,9 @@ GL6000SL startet und eBASIC sowie der RAM-Test geöffnet werden können.
 Der Nutzer bestätigte am 7. Dezember 2026 mit der damaligen Firmware auf
 seinem Gerät die Konsole in beide Richtungen sowie eBASIC `SAVE` und `LOAD`.
 Die neue Tastatur-/Mausdiagnose vom 9. Dezember ist noch nicht auf dem Gerät
-getestet. Der RAM-Erhaltungstest vom 12. Dezember ist ebenfalls noch nicht
-auf dem Gerät getestet. Die neue Schrift wurde nicht ausdrücklich bestätigt.
+getestet. Die RAM-Erhaltungstests vom 12. Dezember und insbesondere der
+neue destruktive Mustertest sind ebenfalls noch nicht auf dem Gerät getestet.
+Die neue Schrift wurde nicht ausdrücklich bestätigt.
 Vor dem Einsatz
 vorhandene Daten sichern. Nicht für andere Genius-Modelle vorgesehen.
 
@@ -34,7 +35,7 @@ am Port `52` voraus. Ein früherer Marker-Test erkannte diese vier Werte auf
 dem konkreten OneROM, aber nicht das Timing und alle Bankwechsel dieses
 Images. Ein älteres 32-KiB-Diagnoseimage kann noch im Repository liegen;
 es wird nicht mehr neu gebaut und enthält den neuen Test nicht. Der
-ESP8266-Build nutzt ungefähr 53 % globales RAM, 85 % IRAM-Code und 34 %
+ESP8266-Build nutzt ungefähr 55 % globales RAM, 85 % IRAM-Code und 34 %
 Code-Flash. Der
 Arduino-Bericht weist 92 % Instruktions-RAM einschließlich 32 KiB
 reserviertem Cachebereich aus. Diese Werte garantieren keinen Betrieb unter
@@ -44,8 +45,8 @@ Aktuelle UTC-Builds:
 
 | Datei | Größe | SHA-256 |
 |---|---:|---|
-| `megacart-64k-20261212-103409Z.bin` | 65.536 B | `48eb4ea2b33490317f12e20bb7de7731755e818a1225e566d634707be7510af4` |
-| `megacart-esp8266-20261207-220926Z.bin` | 404.912 B | `2952e493fdcd05d666a141a388ec2a0d6db37753d53657e7718ff05b8f53b1ab` |
+| `megacart-64k-20261212-121035Z.bin` | 65.536 B | `57427567d82fe08b5b5cab832e5a7c84bef8926b53f7031e60950481ec20d2e3` |
+| `megacart-esp8266-20261212-120816Z.bin` | 410.960 B | `8e940f51626acd32f9c9296f91c64bd5de31ce1ad1812047276021986125f0cf` |
 
 Die MegaCart startet im Hauptmenü:
 
@@ -204,9 +205,76 @@ Bildschirmmaße und `QUIT`-Einschränkung gelten für dieses Image nicht.
 | W | RAM-Monitor: Bank, Adresse und neues Byte hexadezimal eingeben |
 | K | Tastaturmatrix und Maus-Rohwerte anzeigen |
 | P | RAM-Erhaltung: sechs Stellen einer Bank vergleichen oder nach Warnung beschreiben |
+| G | Destruktiver RAM-Mustertest für die ESP-Auswertung |
 | B / T | Dump-Baudrate umschalten / 128-Byte-Verbindungstest senden |
 | S | Serielle Konsole auf dem 6000er |
 | M / OFF | Hauptmenü / ausschalten |
+
+### Experiment: RAM-Muster und ESP-Auswertung
+
+**Achtung: G überschreibt alle vier Bankauswahlen `0–3` im Fenster
+`C000–DFFF` vollständig**, einschließlich möglicher Dateien, Systemdaten,
+Bildschirm- und Arbeitsbereiche. Alle Daten können verloren gehen; die
+interne Firmware kann anschließend Dateien nicht mehr erkennen, eine
+Initialisierung verlangen oder abstürzen. Ein ESP-Dump ist keine
+Wiederherstellung. Nur auf einem Gerät verwenden, dessen Daten verzichtbar
+sind. NMI-Verhalten, Bankauswahl und Spiegelungen sind auf diesem Gerät
+nicht ausreichend verifiziert. Bei Fehlverhalten ausschalten; kein Hot-Swap.
+
+G fragt nach Muster `1`, `2` oder `3` und verlangt zwei Bestätigungen.
+Die Cartridge beschreibt die vier Auswahlen ohne Stackzugriff und startet
+danach ihre Diagnose neu. Ein Wert wird aus Adresse, Bankauswahl und
+Muster gebildet: `(Adress-High XOR Adress-Low XOR Bank XOR Maske) & FF`;
+die Masken für Muster 1–3 sind `00`, `55`, `AA`. Spiegelnde Auswahlen
+überschreiben sich dabei gegenseitig. Nach dem Neustart verändern
+Bildschirm, Stack und Programm bereits wieder einen Teil des RAM.
+
+**Pro Durchlauf einen eigenen Referenz-Dump und einen eigenen Folgedump**
+erstellen; insgesamt also zwölf vollständige RAM-Dumps. Nach jedem `R`
+die erfolgreiche Übertragung auf der ESP-Webseite abwarten und Dateinamen
+mit Muster, Durchlauf und Phase notieren. Keine Webseite während einer
+Übertragung aufrufen. Bei fehlgeschlagenem Dump den Durchlauf wiederholen.
+
+| Durchlauf | Schreiben | Nach Referenz-Dump |
+|---|---|---|
+| 1 | Muster 1 | OFF, wieder einschalten |
+| 2 | Muster 1 erneut | internes BASIC und Textverarbeitung ausprobieren |
+| 3 | Muster 2 | OFF, wieder einschalten |
+| 4 | Muster 2 erneut | internes BASIC und Textverarbeitung ausprobieren |
+| 5 | Muster 3 | OFF, wieder einschalten |
+| 6 | Muster 3 erneut | internes BASIC und Textverarbeitung ausprobieren |
+
+1. MegaCart starten, Diagnose und `G` wählen, die Warnung bestätigen,
+   Muster eingeben und das Überschreiben bestätigen. Nach dem automatischen
+   Diagnoseneustart die Warnung bestätigen und **sofort `R`** wählen.
+   Auf dem ESP den vollständigen Empfang kontrollieren und den Namen als
+   Referenz für diesen Durchlauf notieren.
+2. Für OFF/ON mit OFF ausschalten und mit eingesetzter Cartridge wieder
+   starten. Für den internen Durchlauf ausschalten, Cartridge entfernen,
+   einschalten und in BASIC bzw. Textverarbeitung mit verzichtbaren
+   Testdaten arbeiten und speichern. Danach ausschalten, Cartridge
+   einsetzen und wieder starten. Cartridge niemals unter Spannung wechseln;
+   Hauptversorgung und Batterien unverändert lassen.
+3. Im Diagnosemenü **`R`, nicht `G`** wählen, auf vollständigen Empfang
+   warten und diesen Namen als Folgedump notieren. Für den nächsten
+   Durchlauf wieder bei Schritt 1 beginnen.
+4. Im ESP-Webinterface **RAM-Erhalt** öffnen und die zwölf unterschiedlichen
+   Dateien in der richtigen Reihenfolge auswählen. Der ESP speichert einen
+   Textbericht; er bleibt über die Berichtsseite abrufbar. Er enthält pro
+   Lauf die Trefferzahlen und die zusammenhängenden Adressbereiche, die
+   in **allen sechs Referenz- und Folgedumps** zum jeweiligen Muster passen.
+   Der Bericht darf erst nach erfolgreicher Auswertung als Ergebnis gelten.
+
+Das Ergebnis identifiziert nur **Kandidaten unter genau diesen Abläufen**.
+Die interne Messung umfasst auch OFF/ON und Cartridge-Starts; sie isoliert
+deren jeweilige Auswirkungen nicht. Ein nicht zum Muster passendes Byte
+ist nicht notwendigerweise defekt; ein passendes Byte ist nicht automatisch
+frei, unabhängig oder batteriegepuffert. Bankspiegelungen und zufällige
+Übereinstimmungen sind möglich. Wiederholungen und gezielte Prüfungen der
+gewählten Region sind vor einer Nutzung erforderlich. OFF/ON bei unveränderter
+Versorgung beweist keine Datenerhaltung nach Ausfall der Hauptversorgung.
+Textverarbeitung und BASIC bei Bedarf in zusätzlichen, getrennten
+Versuchsreihen prüfen.
 
 ### RAM-Erhaltung über OFF/ON und interne Programme
 
