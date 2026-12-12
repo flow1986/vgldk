@@ -7,7 +7,8 @@ GL6000SL startet und eBASIC sowie der RAM-Test geöffnet werden können.
 Der Nutzer bestätigte am 7. Dezember 2026 mit der damaligen Firmware auf
 seinem Gerät die Konsole in beide Richtungen sowie eBASIC `SAVE` und `LOAD`.
 Die neue Tastatur-/Mausdiagnose vom 9. Dezember ist noch nicht auf dem Gerät
-getestet. Die neue Schrift wurde nicht ausdrücklich bestätigt.
+getestet. Der RAM-Erhaltungstest vom 12. Dezember ist ebenfalls noch nicht
+auf dem Gerät getestet. Die neue Schrift wurde nicht ausdrücklich bestätigt.
 Vor dem Einsatz
 vorhandene Daten sichern. Nicht für andere Genius-Modelle vorgesehen.
 
@@ -19,22 +20,20 @@ Beim Ein-Cartridge-Aufbau würde ein Wechsel im Betrieb zudem die laufende
 Firmware entfernen. **Keine Cartridge unter Spannung wechseln.** Ein
 Mausmenü gibt es nicht.
 
-## Drei Images
+## Images
 
 Die Dateinamen enthalten die UTC-Buildzeit `YYYYMMDD-HHMMSSZ`:
 
 | Datei in `out/` | Inhalt und Ziel |
 |---|---|
 | `megacart-64k-…Z.bin` | 64 KiB, MegaCart für OneROM in **27C512-Modus** |
-| `diagnostic-32k-…Z.bin` | 32 KiB, bisherige eigenständige Multi-Test-Cartridge als Rückfallimage für **27C256-Modus**; ohne MegaCart-Menü, eBASIC oder neue Funktionen |
 | `megacart-esp8266-…Z.bin` | Firmware für Wemos D1 mini, ESP8266 mit 4 MB Flash und 3 MB LittleFS |
 
-Die beiden Cartridge-Images sind **Alternativen**, nicht zusammen auf einen
-Chip schreiben. Das 64-KiB-Image setzt die Cartridge-Banken `20` bis `23`
+Das 64-KiB-Image setzt die Cartridge-Banken `20` bis `23`
 am Port `52` voraus. Ein früherer Marker-Test erkannte diese vier Werte auf
 dem konkreten OneROM, aber nicht das Timing und alle Bankwechsel dieses
-Images. Das 32-KiB-Rückfallimage nutzt nur seine erste 16-KiB-Bank und
-behält seine eigene 19200-Baud-Diagnosevoreinstellung. Der
+Images. Ein älteres 32-KiB-Diagnoseimage kann noch im Repository liegen;
+es wird nicht mehr neu gebaut und enthält den neuen Test nicht. Der
 ESP8266-Build nutzt ungefähr 53 % globales RAM, 85 % IRAM-Code und 34 %
 Code-Flash. Der
 Arduino-Bericht weist 92 % Instruktions-RAM einschließlich 32 KiB
@@ -45,8 +44,7 @@ Aktuelle UTC-Builds:
 
 | Datei | Größe | SHA-256 |
 |---|---:|---|
-| `megacart-64k-20261209-095715Z.bin` | 65.536 B | `cd7ace609e71513354dbd26b312268666725b8d8e5052fe3096e075722630ef8` |
-| `diagnostic-32k-20261209-095715Z.bin` | 32.768 B | `80b137be3484f9a18a7d77e247ea05c120fbf92bd87d005dac4a7339bf525467` |
+| `megacart-64k-20261212-103409Z.bin` | 65.536 B | `48eb4ea2b33490317f12e20bb7de7731755e818a1225e566d634707be7510af4` |
 | `megacart-esp8266-20261207-220926Z.bin` | 404.912 B | `2952e493fdcd05d666a141a388ec2a0d6db37753d53657e7718ff05b8f53b1ab` |
 
 Die MegaCart startet im Hauptmenü:
@@ -205,9 +203,61 @@ Bildschirmmaße und `QUIT`-Einschränkung gelten für dieses Image nicht.
 | X | Eigene MegaCart über Bankauswahlen `20–23` dumpen, 64 KiB |
 | W | RAM-Monitor: Bank, Adresse und neues Byte hexadezimal eingeben |
 | K | Tastaturmatrix und Maus-Rohwerte anzeigen |
+| P | RAM-Erhaltung: sechs Stellen einer Bank vergleichen oder nach Warnung beschreiben |
 | B / T | Dump-Baudrate umschalten / 128-Byte-Verbindungstest senden |
 | S | Serielle Konsole auf dem 6000er |
 | M / OFF | Hauptmenü / ausschalten |
+
+### RAM-Erhaltung über OFF/ON und interne Programme
+
+**Destruktiver Versuch:** Beim Schreiben werden sechs Blöcke von je acht
+Bytes in der gewählten Bank überschrieben: `C800–C807`, `CD00–CD07`,
+`D200–D207`, `D500–D507`, `D900–D907` und `DD00–DD07`. **Keiner dieser
+Bereiche ist als frei oder sicher nachgewiesen.** Sie können interne
+Dateien, BASIC, Programme oder Systemzustand enthalten. Bisherige Dumps
+zeigten BASIC-Daten insbesondere in Bank 2 bei `C800` und `D5E8`. Vorher
+alle wichtigen Daten sichern und den Versuch nur mit verzichtbaren
+Testdaten durchführen. Auch der Cartridge-Start selbst verändert RAM.
+
+Die aktuelle Arbeitsbank wird beim Schreiben gesperrt. Andere Banknummern
+können aber auf denselben physischen Speicher spiegeln und so trotzdem
+Arbeits-RAM, Stack oder Daten zerstören und das Gerät zum Absturz bringen.
+Der Test schaltet Port `53` kurz um; das verwendete Bankmodell und die
+Adressauswahl sind für diesen Versuch hardwareseitig nicht abgesichert.
+**Keine Batterie oder Stromversorgung entfernen.** Ein OFF/ON-Erfolg
+beweist keine Funktion der Pufferbatterie bei fehlender Hauptversorgung.
+
+1. MegaCart starten, Diagnose wählen und die Startwarnung bestätigen.
+   `P` wählen; vor dem Versuch erscheint eine weitere Warnung.
+2. Bank `0`–`3` und eine **zweistellige hexadezimale Laufkennung**,
+   z. B. `5A`, eingeben und beides notieren. `R` liest nur, `W` schreibt
+   nach einer weiteren Enter-Bestätigung; `ESC` bricht ab. Für einen
+   frischen Versuch eine andere Kennung wählen.
+3. Nach `W` das unmittelbare Ergebnis fotografieren: Je Adresse steht
+   die Zahl der zur Bank, Stelle und Kennung passenden Bytes von acht.
+   Nur `8/8` ist eine vollständige Übereinstimmung. Für weitere Banken
+   `P` wiederholen; bei Spiegelung können spätere Schreibvorgänge
+   frühere Marker überschreiben. Anschließend jede beschriebene Bank mit
+   `P`, gleicher Bank/Kennung und `R` erneut lesen und fotografieren.
+4. Mit **OFF** ausschalten, Stromversorgung unverändert lassen, wieder
+   einschalten und die Marker nur mit `P` / `R` lesen. Nicht `W`, den
+   Marker-Schreibtest Enter oder den Volltest `F` wählen. Ergebnisse
+   fotografieren und mit dem Ausgangszustand vergleichen.
+5. Für die eingebaute Textverarbeitung oder das eingebaute BASIC wieder
+   ausschalten und die Cartridge **nur ausgeschaltet** entfernen; kein
+   Hot-Swap. Erst die interne Anwendung starten, dann nur eigens angelegte,
+   verzichtbare Testdaten unter neuem Namen speichern. Ausschalten,
+   MegaCart wieder einsetzen, einschalten und `P` / `R` für dieselben
+   Banken/Kennungen lesen. Texteditor und BASIC getrennt durchführen und
+   nach jedem Schritt fotografieren; optional zusätzlich `R` im
+   Diagnose-Hauptmenü für vollständige RAM-Snapshots zum ESP verwenden.
+
+Ein `8/8` belegt nur, dass diese acht Bytes den **gesamten jeweiligen
+Ablauf** überstanden haben. Abweichungen können durch OFF, internes
+Programm, Bankspiegelung oder den erneuten Cartridge-Start entstehen.
+Weder eine freie Speicherregion noch eine batteriegepufferte Kapazität
+oder die Erhaltung benachbarter Bytes ist damit bewiesen. Nach dem Versuch
+interne Testdateien und Gerätefunktionen kontrollieren.
 
 ### Tastatur- und Mausdiagnose
 
@@ -326,9 +376,10 @@ make -C examples/261207_megacart firmware ARDUINO_CLI=/pfad/zu/arduino-cli
 ```
 
 `cart` prüft Linker-Layouts, Bankwechsel, eBASIC, seriellen Empfänger,
-RAM-Monitor, kompletten Eigen-Dump und das 32-KiB-Rückfallimage im
-Z80-Modell, bevor es beide Cartridge-Dateien veröffentlicht. `check`
+RAM-Monitor, RAM-Erhaltung und kompletten Eigen-Dump im Z80-Modell, bevor
+es die 64-KiB-Cartridge-Datei veröffentlicht. `check`
 testet zusätzlich die ESP-Logik auf dem Host. Hardware- und Langzeittests
 ersetzen diese Tests nicht. Pro Image-Typ wird nur die neueste
-zeitgestempelte BIN behalten; nach `firmware` liegen genau drei Release-
-Images in `out/`. Gleichnamige Zeitstempel werden nicht überschrieben.
+zeitgestempelte BIN behalten. Ein vorhandenes älteres 32-KiB-Image bleibt
+unverändert; ein neues wird nicht erstellt. Gleichnamige Zeitstempel werden
+nicht überschrieben.

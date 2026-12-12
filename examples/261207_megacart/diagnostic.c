@@ -9,7 +9,7 @@ word probe_address;
 word cart_address;
 byte selected_rom_bank;
 static byte results[4][16];
-static byte original_bank;
+byte original_bank;
 static byte sequence;
 static byte markers_written;
 byte full_mask, full_fail;
@@ -469,6 +469,7 @@ byte wait_key(void) {
 			if (key == 'w' || key == 'W') return 9;
 			if (key == 'x' || key == 'X') return 10;
 			if (key == 's' || key == 'S') return 11;
+			if (key == 'p' || key == 'P') return 12;
 		}
 	}
 }
@@ -536,6 +537,7 @@ static void show(void) {
 	text(" T: TEST\n");
 	text("K:KEY D:ROM I:INT R:RAM\n");
 	text("W:MONITOR X:CART S:KONSOLE\n");
+	text("P:RAM-ERHALTUNG\n");
 	text("M:MENUE OFF:AUS FOTO MACHEN");
 }
 
@@ -578,7 +580,7 @@ static void show_full_result(void) {
 	text("W:MONITOR X:CART S:KONSOLE\n");
 	text("BAUD: ");
 	show_dump_baud();
-	text("\nM: HAUPTMENUE  OFF: AUS");
+	text("\nP:ERHALTUNG M:MENUE OFF:AUS");
 }
 
 static byte read_hex(word *value, byte digits) {
@@ -598,6 +600,80 @@ static byte read_hex(word *value, byte digits) {
 		i++;
 	}
 	return 1;
+}
+
+static const word retention_addresses[] = {
+	0xc800, 0xcd00, 0xd200, 0xd500, 0xd900, 0xdd00
+};
+
+static byte retention_pattern(byte bank, byte site, byte offset, byte run) {
+	if (offset == 0) return 0x52;
+	if (offset == 1) return 0x50;
+	if (offset == 2) return bank;
+	if (offset == 3) return site;
+	if (offset == 4) return run;
+	return (byte)(0xa5 ^ (bank * 0x31) ^ (site * 0x47) ^ (offset * 0x17) ^ run);
+}
+
+void retention_test(void) {
+	word bank, run;
+	byte site, offset, matches, key;
+	lcd_clear();
+	text("RAM-ERHALTUNG - EXPERIMENT\n");
+	text("SCHREIBEN ZERSTOERT DATEN!\n");
+	text("BANKEN KOENNEN SICH SPIEGELN.\n");
+	text("VORHER ALLES SICHERN!\n");
+	text("ENTER: WEITER  ESC: ABBRUCH");
+	if (wait_key() != 1) return;
+	lcd_clear();
+	text("BANK 0-3 (HEX): ");
+	if (!read_hex(&bank, 1) || bank > 3) {
+		text("\nUNGUELTIG / ABBRUCH"); wait_key(); return;
+	}
+	text("\nLAUFKENNUNG 00-FF (HEX): ");
+	if (!read_hex(&run, 2)) return;
+	text("\nR: LESEN   W: SCHREIBEN\nESC: ABBRUCH");
+	key = wait_key();
+	if (key != 6 && key != 9) return;
+	if (key == 9) {
+		if (bank == original_bank) {
+			text("\nAKTIVE BANK: NICHT SCHREIBBAR.");
+			wait_key(); return;
+		}
+		lcd_clear();
+		text("WARNUNG: 6 X 8 BYTES\n");
+		text("IN BANK "); lcd_putchar('0' + bank);
+		text(" WERDEN UEBERSCHRIEBEN!\n");
+		text("AUCH DATEIEN / ALIAS-RAM!\n");
+		text("ENTER: SCHREIBEN ESC: ABBRUCH");
+		if (wait_key() != 1) return;
+		for (site = 0; site < 6; site++) {
+			probe_bank = (byte)bank;
+			for (offset = 0; offset < 8; offset++) {
+				probe_address = retention_addresses[site] + offset;
+				probe_value = retention_pattern((byte)bank, site, offset, (byte)run);
+				probe_write();
+			}
+		}
+	}
+	lcd_clear();
+	text("BANK "); lcd_putchar('0' + bank);
+	text(" LAUF "); display_hex((byte)run); text("  TREFFER/8\n");
+	for (site = 0; site < 6; site++) {
+		matches = 0;
+		probe_bank = (byte)bank;
+		for (offset = 0; offset < 8; offset++) {
+			probe_address = retention_addresses[site] + offset;
+			probe_read();
+			if (probe_value == retention_pattern((byte)bank, site, offset, (byte)run))
+				matches++;
+		}
+		display_hex((byte)(retention_addresses[site] >> 8));
+		display_hex((byte)retention_addresses[site]);
+		text(": "); lcd_putchar('0' + matches); text("/8\n");
+	}
+	text("FOTO! ENTER/ESC: ZURUECK");
+	wait_key();
 }
 
 void ram_monitor(void) {
@@ -740,6 +816,8 @@ void full_done(void) {
 			dump_own_cartridge();
 		} else if (key == 11) {
 			serial_console();
+		} else if (key == 12) {
+			retention_test();
 		}
 	}
 }
@@ -826,6 +904,10 @@ void main(void) {
 			show();
 		} else if (key == 11) {
 			serial_console();
+			sample();
+			show();
+		} else if (key == 12) {
+			retention_test();
 			sample();
 			show();
 		} else if (key == 1) {

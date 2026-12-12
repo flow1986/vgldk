@@ -99,21 +99,7 @@ def build(directory):
     env = os.environ.copy()
     env["MEGACART_TEST_BUILD"] = str(out)
     run("python3", HERE / "tests/test_cart.py", env=env)
-    run("sdcc", "-mz80", "--std-c99", "--opt-code-size", "-DVGLDK_SERIES=6000",
-        f"-I{ROOT / 'include'}", "-c", ROOT / "examples/ram_test_gl6000sl/ram_test.c",
-        "-o", out / "legacy.rel")
-    run("sdcc", "-mz80", "--no-std-crt0", "--code-loc", "0x8020", "--data-loc", "0xc000",
-        "-o", out / "legacy.ihx", out / "crt0.rel", out / "full_test.rel", out / "legacy.rel")
-    check_single_map(out / "legacy.map")
-    fallback = build_single(out / "legacy.ihx")
-    legacy = directory / "legacy"
-    (legacy / "tests").mkdir(parents=True)
-    (legacy / "out").mkdir()
-    shutil.copyfile(ROOT / "examples/ram_test_gl6000sl/tests/test_ram.py", legacy / "tests/test_ram.py")
-    shutil.copyfile(out / "legacy.map", legacy / "out/ram_test.map")
-    (legacy / "out/multi-test.bin").write_bytes(fallback)
-    run("python3", legacy / "tests/test_ram.py")
-    return image, fallback
+    return image
 
 
 def main():
@@ -121,7 +107,7 @@ def main():
     parser.add_argument("--publish", action="store_true")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory(prefix="megacart-cart-") as work:
-        image, fallback = build(Path(work))
+        image = build(Path(work))
     if args.publish:
         output = HERE / "out"
         output.mkdir(exist_ok=True)
@@ -130,12 +116,7 @@ def main():
         with destination.open("xb") as file:
             file.write(image)
         print(f"Cartridge: {destination} ({len(image)} bytes)")
-        recovery = output / f"diagnostic-32k-{stamp}.bin"
-        with recovery.open("xb") as file:
-            file.write(fallback)
         prune_timestamped_bins(output, "megacart-64k", destination)
-        prune_timestamped_bins(output, "diagnostic-32k", recovery)
-        print(f"Diagnostic fallback: {recovery} ({len(fallback)} bytes)")
 
 
 if __name__ == "__main__":

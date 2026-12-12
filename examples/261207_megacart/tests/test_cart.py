@@ -17,6 +17,91 @@ BUILD = os.environ.get("MEGACART_TEST_BUILD")
 
 @unittest.skipUnless(BUILD, "requires a freshly compiled MegaCart")
 class CartridgeTest(unittest.TestCase):
+    def run_retention(self, banks, selected_bank, keys, answers, mapping=(0, 1, 2, 3)):
+        root = Path(BUILD)
+        image = (root / "megacart.bin").read_bytes()
+        symbols = {key: int(value, 16) for value, key in re.findall(
+            r"\b([0-9A-F]{8})\s+([A-Za-z_][A-Za-z0-9_]*)\b",
+            (root / "diagnostic.map").read_text())}
+        cpu = Z80Machine()
+        cpu.set_memory_block(0x8000, image[0x8000:0xc000])
+        cpu.set_memory_block(0xc000, banks[mapping[selected_bank]])
+        cpu.memory[symbols["_original_bank"]] = selected_bank
+        cpu.pc, cpu.sp = symbols["_retention_test"], 0xcffe
+        cpu.set_memory_block(cpu.sp, b"\x00\x40")
+        state = {"bank": selected_bank, "output": "", "switches": []}
+        key_iter, answer_iter = iter(keys), iter(answers)
+
+        def output(port, value):
+            if port & 0xff == 0x53:
+                banks[mapping[state["bank"]]][:] = cpu.memory[0xc000:0xe000]
+                state["switches"].append(value)
+                state["bank"] = value
+                cpu.set_memory_block(0xc000, banks[mapping[value]])
+
+        cpu.set_output_callback(output)
+        cpu.set_input_callback(lambda port: state["bank"] if port & 0xff == 0x53 else 0xff)
+        for address in (0x4000, symbols["_wait_key"], symbols["_keyboard_inkey"], symbols["_lcd_putchar"]):
+            cpu.set_breakpoint(address)
+        for _ in range(50000):
+            cpu.ticks_to_stop = 1000000
+            cpu.run()
+            if cpu.pc == 0x4000:
+                break
+            if cpu.pc == symbols["_wait_key"]:
+                cpu.a = next(answer_iter)
+            elif cpu.pc == symbols["_keyboard_inkey"]:
+                cpu.a = ord(next(key_iter))
+            elif cpu.pc == symbols["_lcd_putchar"]:
+                state["output"] += chr(cpu.a)
+                cpu.step_over_breakpoint()
+                continue
+            else:
+                continue
+            cpu.pc = cpu.memory[cpu.sp] | cpu.memory[cpu.sp + 1] << 8
+            cpu.sp += 2
+        else:
+            self.fail("retention test did not return")
+        self.assertEqual(state["bank"], selected_bank)
+        banks[mapping[selected_bank]][:] = cpu.memory[0xc000:0xe000]
+        return state["output"]
+
+    def test_retention_read_write_cancel_corruption_and_wrong_run(self):
+        banks = [bytearray([0] * 8192) for _ in range(4)]
+        original = bytes(banks[2])
+        output = self.run_retention(banks, 1, "25a", [1, 9, 0])
+        self.assertIn("6 X 8 BYTES", output)
+        self.assertEqual(bytes(banks[2]), original)
+        output = self.run_retention(banks, 1, "25a", [1, 9, 1, 1])
+        for addr in ("C800", "CD00", "D200", "D500", "D900", "DD00"):
+            self.assertIn(f"{addr}: 8/8", output)
+        addresses = (0x0800, 0x0d00, 0x1200, 0x1500, 0x1900, 0x1d00)
+        for site, start in enumerate(addresses):
+            expected = bytes((0x52, 0x50, 2, site, 0x5a)) + bytes(
+                (0xa5 ^ (2 * 0x31) ^ (site * 0x47) ^ (offset * 0x17) ^ 0x5a) & 255
+                for offset in range(5, 8))
+            self.assertEqual(banks[2][start:start + 8], expected)
+        self.assertTrue(all(banks[2][i] == 0 for i in range(8192)
+                            if not any(start <= i < start + 8 for start in addresses)))
+        banks[2][0x0800] ^= 1
+        output = self.run_retention(banks, 1, "25a", [1, 6, 1])
+        self.assertIn("C800: 7/8", output)
+        self.assertIn("DD00: 8/8", output)
+        output = self.run_retention(banks, 1, "25b", [1, 6, 1])
+        self.assertNotIn(": 8/8", output)
+        output = self.run_retention(banks, 1, "15a", [1, 9, 1])
+        self.assertIn("AKTIVE BANK: NICHT SCHREIBBAR", output)
+
+    def test_retention_reports_aliased_banks(self):
+        banks = [bytearray(8192) for _ in range(4)]
+        mapping = (0, 1, 2, 2)
+        self.run_retention(banks, 1, "211", [1, 9, 1, 1], mapping)
+        self.run_retention(banks, 1, "311", [1, 9, 1, 1], mapping)
+        output = self.run_retention(banks, 1, "211", [1, 6, 1], mapping)
+        self.assertNotIn(": 8/8", output)
+        output = self.run_retention(banks, 1, "311", [1, 6, 1], mapping)
+        self.assertEqual(output.count(": 8/8"), 6)
+
     def test_keyboard_diagnostic_tracks_matrix_and_mouse_without_clearing(self):
         root = Path(BUILD)
         image = (root / "megacart.bin").read_bytes()
