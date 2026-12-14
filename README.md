@@ -2,6 +2,10 @@ edited with GitHub Copilot.
 
 ## Latest GL6000SL work
 
+* **[Cyber-Abwehr Dorf-Rallye](examples/cyber_rally_gl6000sl/README.md):**
+  offline 27C512 cartridge with terminal commands, seven station games,
+  finale and portable save codes. Z80 model-tested; real hardware timing and
+  controls still need verification.
 * **[GL6000SL/Prestige ROM analysis](info/gl6000sl_rom_analyse/README.md):**
   local firmware identification, cartridge and RAM mapping, NMI/sound findings
   and reproducible MAME probes. ROM archives are not included.

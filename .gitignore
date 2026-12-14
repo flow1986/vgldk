@@ -3,6 +3,9 @@
 
 # Build output dirs
 **/out
+!/examples/cyber_rally_gl6000sl/out/
+/examples/cyber_rally_gl6000sl/out/*
+!/examples/cyber_rally_gl6000sl/out/cyber-rally-64k-????????-??????-??????Z.bin
 !/examples/261207_megacart/out/
 /examples/261207_megacart/out/*
 !/examples/261207_megacart/out/megacart-esp8266-????????-??????Z.bin
