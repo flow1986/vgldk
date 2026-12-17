@@ -1,0 +1,290 @@
+#!/usr/bin/env python3
+"""Exercise the actual cartridge image against modeled RAM bank mappings."""
+import binascii
+import re
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT / "rom_dumper_gl6000"))
+from build_image import build, check_map
+from z80 import Z80Machine
+
+ihx, map_file = map(Path, sys.argv[1:3])
+sys.argv = sys.argv[:1]
+check_map(map_file)
+IMAGE = build(ihx)
+SYMBOLS = {
+    name: int(value, 16)
+    for value, name in re.findall(
+        r"\b([0-9A-F]{8})\s+([A-Za-z_][A-Za-z0-9_]*)\b", map_file.read_text()
+    )
+}
+
+
+class Banks:
+    def __init__(self, cpu, mapping, initial=1):
+        self.cpu = cpu
+        self.mapping = mapping
+        self.selected = initial
+        self.banks = [
+            bytearray((i * 13 + bank * 29) & 255 for i in range(8192))
+            for bank in range(4)
+        ]
+        cpu.set_memory_block(0xc000, self.banks[mapping[initial]])
+        cpu.set_input_callback(self.read_port)
+        cpu.set_output_callback(self.write_port)
+
+    def read_port(self, port):
+        return self.selected if port & 255 == 0x53 else 0xff
+
+    def write_port(self, port, value):
+        if port & 255 == 0x53:
+            self.banks[self.mapping[self.selected]][:] = self.cpu.memory[0xc000:0xe000]
+            self.selected = value
+            self.cpu.set_memory_block(0xc000, self.banks[self.mapping[value]])
+
+    def flush(self):
+        self.banks[self.mapping[self.selected]][:] = self.cpu.memory[0xc000:0xe000]
+
+
+def new_cpu():
+    cpu = Z80Machine()
+    cpu.set_memory_block(0x8000, IMAGE[:0x4000])
+    return cpu
+
+
+def expected(address, bank, mask):
+    if mask == 0:
+        return (address & 255) ^ bank
+    if mask == 0x55:
+        return (address >> 8) ^ bank ^ mask
+    return ((address >> 8) ^ address ^ bank ^ mask) & 255
+
+
+class CartridgeTest(unittest.TestCase):
+    def test_serial_output_uses_uart_bits_at_default_delay(self):
+        cpu = new_cpu()
+        cpu.memory[SYMBOLS["_softserial_delay"]] = 25
+        cpu.memory[0xc100] = 0x55
+        cpu.set_memory_block(0xcff0, b"\x00\x70\x00\xc1\x01")
+        cpu.pc, cpu.sp = SYMBOLS["_serial_put"], 0xcff0
+        cpu.set_breakpoint(0x7000)
+        output, levels = [0], []
+
+        def write(port, value):
+            if port & 255 == 0x20:
+                output[0] = value
+            elif port & 255 == 0x23 and value == 0x60:
+                levels.append((cpu.frame_tick, output[0] & 1))
+
+        cpu.set_output_callback(write)
+        cpu.ticks_to_stop = 100000
+        cpu.run()
+        self.assertEqual(cpu.pc, 0x7000)
+        self.assertEqual([level for _, level in levels], [1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 1])
+        periods = [levels[i + 1][0] - levels[i][0] for i in range(2, 10)]
+        self.assertTrue(all(0 < period < 1000 for period in periods))
+
+    def test_patterns_distinguish_every_banked_address(self):
+        signatures = {
+            tuple(expected(address, bank, mask) for mask in (0x00, 0x55, 0xaa))
+            for bank in range(4) for address in range(0xc000, 0xe000)
+        }
+        self.assertEqual(len(signatures), 4 * 8192)
+
+    def test_invalid_initial_bank_blocks_writer(self):
+        cpu = new_cpu()
+        cpu.pc, cpu.sp = SYMBOLS["_main"], 0xcffe
+        ports, display = [], []
+        cpu.set_input_callback(lambda port: 7 if port & 255 == 0x53 else 0xff)
+        cpu.set_output_callback(lambda port, value: ports.append((port & 255, value)))
+        cpu.set_breakpoint(SYMBOLS["_lcd_putchar"])
+        cpu.set_breakpoint(SYMBOLS["_retention_fill"])
+        for _ in range(500):
+            cpu.ticks_to_stop = 1000000
+            cpu.run()
+            if cpu.pc == SYMBOLS["_retention_fill"]:
+                self.fail("unsafe bank unexpectedly reached writer")
+            if cpu.pc == SYMBOLS["_lcd_putchar"]:
+                display.append(chr(cpu.a))
+                if "TEST GESPERRT" in "".join(display):
+                    break
+                cpu.pc = cpu.memory[cpu.sp] | cpu.memory[cpu.sp + 1] << 8
+                cpu.sp += 2
+        else:
+            self.fail("bank guard did not report an error")
+        self.assertNotIn(0x53, [port for port, _ in ports])
+
+    def test_fill_requires_confirmation(self):
+        for keys, expected in (
+            (b"1\x1b", None), (b"1\r", 0x00), (b"2\r", 0x55), (b"3\r", 0xaa),
+        ):
+            cpu = new_cpu()
+            banks = Banks(cpu, (0, 1, 2, 3))
+            cpu.pc, cpu.sp = SYMBOLS["_main"], 0xcffe
+            cpu.set_memory_block(cpu.sp, b"\x00\x40")
+            inputs = iter(keys)
+            for name in ("_keyboard_inkey", "_lcd_putchar", "_lcd_clear", "_retention_fill"):
+                cpu.set_breakpoint(SYMBOLS[name])
+            cpu.set_breakpoint(0x4000)
+            saw_fill = False
+            for _ in range(5000):
+                cpu.ticks_to_stop = 1000000
+                cpu.run()
+                if cpu.pc == SYMBOLS["_retention_fill"]:
+                    saw_fill = True
+                    break
+                if cpu.pc == SYMBOLS["_keyboard_inkey"]:
+                    try:
+                        cpu.a = next(inputs)
+                    except StopIteration:
+                        break
+                elif cpu.pc not in (SYMBOLS["_lcd_putchar"], SYMBOLS["_lcd_clear"]):
+                    continue
+                cpu.pc = cpu.memory[cpu.sp] | cpu.memory[cpu.sp + 1] << 8
+                cpu.sp += 2
+            else:
+                self.fail("menu did not process keys")
+            self.assertEqual(saw_fill, expected is not None)
+            if saw_fill:
+                self.assertEqual(cpu.memory[SYMBOLS["_retention_fill_pattern"]], expected)
+            self.assertEqual(banks.selected, 1)
+
+    def test_fill_writes_all_patterns_without_stack_and_restores_selection(self):
+        for mask in (0x00, 0x55, 0xaa):
+            for mapping in ((0, 1, 2, 3), (0, 1, 2, 2)):
+                cpu = new_cpu()
+                banks = Banks(cpu, mapping)
+                cpu.memory[SYMBOLS["_retention_fill_pattern"]] = mask
+                cpu.sp = 0xc800
+                cpu.pc = SYMBOLS["_retention_fill"]
+                cpu.set_breakpoint(SYMBOLS["_after_fill"])
+                for _ in range(100):
+                    cpu.ticks_to_stop = 1000000
+                    cpu.run()
+                    if cpu.pc == SYMBOLS["_after_fill"]:
+                        break
+                else:
+                    self.fail("fill did not reach after_fill")
+                self.assertEqual(banks.selected, 1)
+                self.assertEqual(cpu.sp, 0xd000)
+                banks.flush()
+                for bank in range(4):
+                    writer = max(i for i in range(4) if mapping[i] == mapping[bank])
+                    self.assertEqual(
+                        banks.banks[mapping[bank]],
+                        bytes(expected(address, writer, mask)
+                              for address in range(0xc000, 0xe000)),
+                    )
+
+    def test_fill_starts_reference_dump_automatically(self):
+        cpu = new_cpu()
+        banks = Banks(cpu, (0, 1, 2, 3))
+        cpu.memory[SYMBOLS["_retention_fill_pattern"]] = 0x55
+        cpu.pc = SYMBOLS["_retention_fill"]
+        cpu.sp = 0xc800
+        cpu.set_breakpoint(SYMBOLS["_dump_ram"])
+        for _ in range(100):
+            cpu.ticks_to_stop = 1000000
+            cpu.run()
+            if cpu.pc == SYMBOLS["_dump_ram"]:
+                break
+        else:
+            self.fail("reference dump did not start")
+        self.assertEqual(banks.selected, 1)
+        self.assertEqual(cpu.memory[SYMBOLS["_softserial_delay"]], 25)
+
+    def test_dump_protocol_full_capture_crc_and_bank_order(self):
+        cpu = new_cpu()
+        banks = Banks(cpu, (0, 1, 2, 3))
+        cpu.pc = SYMBOLS["_dump_ram"]
+        cpu.sp = 0xcffe
+        cpu.set_memory_block(cpu.sp, b"\x00\x40")
+        for name in ("_serial_put", "_lcd_putchar", "_lcd_clear"):
+            cpu.set_breakpoint(SYMBOLS[name])
+        cpu.set_breakpoint(0x4000)
+        wire = bytearray()
+        for _ in range(300000):
+            cpu.ticks_to_stop = 1000000
+            cpu.run()
+            if cpu.pc == 0x4000:
+                break
+            if cpu.pc == SYMBOLS["_serial_put"]:
+                pointer = cpu.memory[cpu.sp + 2] | cpu.memory[cpu.sp + 3] << 8
+                length = cpu.memory[cpu.sp + 4]
+                wire.extend(cpu.memory[pointer:pointer + length])
+                if wire.endswith(b"END\n"):
+                    break
+            elif cpu.pc not in (SYMBOLS["_lcd_putchar"], SYMBOLS["_lcd_clear"]):
+                continue
+            cpu.pc = cpu.memory[cpu.sp] | cpu.memory[cpu.sp + 1] << 8
+            cpu.sp += 2
+        else:
+            self.fail("dump did not finish")
+        lines = wire.splitlines()
+        self.assertEqual(lines[0], b"GL6ACT1")
+        self.assertEqual(lines[1], b"GL6RAM1")
+        self.assertEqual(lines[-1], b"END")
+        self.assertEqual(len(lines), 259)
+        for index, line in enumerate(lines[2:-1]):
+            self.assertEqual(line[:1], b"B")
+            self.assertEqual(int(line[1:3], 16), index // 64)
+            self.assertEqual(int(line[3:7], 16), index % 64 * 128)
+            payload = bytes.fromhex(line[7:263].decode())
+            checksum = binascii.crc_hqx(payload, 0xffff)
+            self.assertEqual(int(line[263:267], 16), checksum)
+            self.assertEqual(int(line[267:271], 16), checksum)
+            if index // 64 != 1:
+                start = index % 64 * 128
+                self.assertEqual(payload, banks.banks[index // 64][start:start + 128])
+        self.assertEqual(banks.selected, 1)
+        harness = r"""
+#include "core.h"
+#include <iostream>
+#include <string>
+int main(int argc, char **) {
+    if (argc > 1) {
+        for (unsigned pattern = 0; pattern < 3; ++pattern)
+            for (unsigned bank = 0; bank < 4; ++bank)
+                for (unsigned offset = 0; offset < 8192; ++offset)
+                    std::cout.put(persistence::expected(bank, offset, pattern));
+        return 0;
+    }
+    persistence::FrameState frame;
+    uint8_t block[persistence::BLOCK];
+    std::string line;
+    int completed = 0;
+    while (std::getline(std::cin, line)) {
+        line += '\n';
+        auto result = frame.accept(line.data(), line.size(), block);
+        if (result == persistence::FRAME_ERROR) return 1;
+        if (result == persistence::FRAME_DONE) ++completed;
+    }
+    return completed == 1 && frame.active == 1 && frame.blocks == 256 ? 0 : 2;
+}
+"""
+        with tempfile.TemporaryDirectory(prefix="ram-persistence-test-") as tmp:
+            executable = Path(tmp) / "receiver"
+            subprocess.run(
+                ["g++", "-std=c++11", "-Wall", "-Wextra", "-Werror",
+                 "-I", str(ROOT / "examples/ram_persistence_gl6000sl/esp_ram_persistence"),
+                 "-x", "c++", "-", "-o", str(executable)],
+                input=harness.encode(), check=True,
+            )
+            subprocess.run([str(executable)], input=wire, check=True)
+            analyzer_patterns = subprocess.check_output([str(executable), "patterns"])
+            cartridge_patterns = bytes(
+                expected(address, bank, mask)
+                for mask in (0x00, 0x55, 0xaa)
+                for bank in range(4)
+                for address in range(0xc000, 0xe000)
+            )
+            self.assertEqual(analyzer_patterns, cartridge_patterns)
+
+
+if __name__ == "__main__":
+    unittest.main()
