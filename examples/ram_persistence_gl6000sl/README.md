@@ -6,9 +6,10 @@ die Bankauswahlen `0–3` im CPU-Fenster `C000–DFFF`, jeweils 8 KiB. Ob
 diese Auswahlen physisch unabhängige RAM-Bänke darstellen, ist ungeklärt.
 Andere RAM-Bereiche werden nicht vollständig erfasst.
 
-**Status:** Experimentell. Cartridge und ESP müssen noch auf dem echten
-GL6000SL gemeinsam getestet werden. Die Software liefert nur **Kandidaten**;
-eine sichere freie Speicherregion oder Batteriepufferung ist nicht bewiesen.
+**Status:** Experimentell. Erste Dumps von einem echten GL6000SL liegen vor;
+weitere Muster und der vollständige Ablauf sind noch nicht ausgewertet. Die
+Software liefert nur **Kandidaten**; eine sichere freie Speicherregion oder
+Batteriepufferung ist nicht bewiesen.
 
 ## Fertige Images
 
@@ -158,6 +159,42 @@ Ein Dump überträgt etwa 70 KiB ASCII inklusive Prüfwerten. Bei 9600 Baud
 benötigen 18 Dumps bereits theoretisch mindestens 22 Minuten reine
 Übertragungszeit; in der Praxis kann es länger dauern. Während einer
 Übertragung keine WLAN-Scans oder sonstige parallele Bedienung starten.
+
+## Erste Hardware-Dumps vom 17.12.2026
+
+Für Experiment 3 liegen je ein Referenz- und ein Folgedump für Muster 1
+und die Szenarien OFF/ON, internes BASIC und Textverarbeitung vor. Der
+Nutzer schrieb das Muster für jedes Szenario neu. Für BASIC und
+Textverarbeitung wurde nach dem Ausschalten die Cartridge entfernt, das
+interne Programm gestartet und Text eingegeben; anschließend wurde nach
+erneutem Ausschalten die Cartridge eingesetzt und der Folgedump erstellt.
+
+Alle sechs Dateien sind 32.768 Bytes groß; die drei Referenzdumps sind
+bytegleich. Die Dateigröße allein belegt keine fehlerfreie Übertragung.
+Die Dateinamen weisen Bankauswahl 1 als aktive Bank aus. Beim Vergleich
+wurden Bytes berücksichtigt, die in allen drei Referenz-/Folgepaaren dem
+erwarteten Muster 1 entsprachen; auffällige mögliche Spiegelungen wurden
+ausgeschlossen:
+
+| Bankauswahl | Vorläufige Beobachtung |
+|---|---|
+| 0 | 833 passende Bytes; längste zusammenhängende Bereiche `DC02–DD73` (370 Bytes), `D771–D837` (199 Bytes) und `DDC0–DE72` (179 Bytes). |
+| 1 | `C09C–CFD4` entsprach in allen drei Paaren dem Muster. Da die Bank aktiv war, ist sie konservativ nicht als sicherer Kandidat zu behandeln. |
+| 2 und 3 | Kein längerer passender Bereich. Nach dem OFF/ON-Szenario enthielten beide Folgedumps ausschließlich Nullbytes; die Ursache ist ungeklärt. |
+
+Im BASIC-Folgedump ist in Bankauswahl 2 ab `C800` ein tokenisiertes
+Programm mit den Zeilennummern 10, 20 und 30 sowie den Texten
+`"hello world"` und `"test1"` erkennbar. Vermutlich entspricht es
+`10 PRINT "hello world"`, `20 PRINT "test1"` und `30 GOTO 10`;
+die Tokeninterpretation ist nicht vollständig gesichert. Im
+Textverarbeitungs-Folgedump steht in Bankauswahl 3 ab `C008` und `DCA0`
+der Text `Textverarbeitung 1`.
+
+Die Daten belegen, dass die Inhalte nach den beschriebenen Schritten
+lesbar waren, nicht jedoch, ob oder wie sie dauerhaft gespeichert wurden.
+Muster 2 und 3 sowie weitere Wiederholungen stehen aus. Keiner der
+gefundenen Bereiche ist damit als frei, unabhängig oder batteriegepuffert
+bewiesen. Die Rohdumps werden nicht veröffentlicht.
 
 ## Build und Modelltests
 
