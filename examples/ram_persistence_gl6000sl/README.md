@@ -421,6 +421,33 @@ Spielstandsspeicher. Bevor ein Spiel so etwas benutzt, müssen Schreibzugriff,
 Format, freie Kapazität, Überschneidungen und Erhalt über relevante
 Anwendungswechsel und Ausschaltzyklen gesondert geprüft werden.
 
+### Erster Dump des langen Editor-Texts
+
+Der Nutzer hat den Testtext eingegeben und einen 32.768-Byte-Dump der vier
+Bankauswahlen bereitgestellt. Beobachtungen in **Bankauswahl 3**:
+
+* Der zusammenhängende Text liegt ab `C008` bis einschließlich `C1C2`:
+  **443 Bytes**, darunter 23 Zeilenenden `0D`. Groß- und Kleinbuchstaben,
+  die eingegebenen Sonderzeichen, mehrere Leerzeichen und die Leerzeile
+  sind im Dump sichtbar.
+* Bei `C004–C005` steht der Little-Endian-Wert `C008`, bei `C006–C007`
+  der Wert `C1C3`, also die Adresse unmittelbar nach dem letzten `0D`.
+  Im früheren kurzen Dump waren es `C008` und `C01B`, ebenfalls passend
+  zu Anfang und Ende des Texts. **Mögliche Textzeiger**, noch nicht
+  unabhängig als solche bestätigt.
+* Ab `DCA0` stimmen 167 Bytes mit dem Textende ab `C11C` überein, bis
+  einschließlich des letzten Zeilenendes. Zweck und Aktualisierung dieser
+  Teilkopie sind noch unbekannt; sie ist keine vollständige zweite Kopie.
+* Auf Zeile `13` folgen `15` und `16`. Der Nutzer bestätigte, die `14`
+  beim Eingeben vergessen zu haben; daraus folgt kein Editorfehler.
+
+Als nächster Vergleich kann nur das letzte Zeichen von `ENDE` zu `F`
+geändert werden, sodass `ENDF` entsteht. Den veränderten Stand wie oben
+über einen freien, passend vorbereiteten ESP-Empfangsplatz mit `R` dumpen
+und beide Rohdumps vergleichen. So lässt sich eine gleich lange Änderung
+untersuchen; zusätzliche Änderungen durch Neustart und Cartridge bleiben
+möglich. Die Rohdumps gehören nicht ins öffentliche Repository.
+
 ## Testkonzept: BASIC- und Editor-Daten selbst schreiben
 
 **Das folgende allgemeine Testkonzept ist noch nicht implementiert oder
