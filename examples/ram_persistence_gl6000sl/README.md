@@ -282,6 +282,34 @@ Beispiel für ein selbst definiertes Format, nicht der Speicherbedarf von
 Variablen im internen BASIC. Die 787 Bytes liegen nicht zusammenhängend
 und dürfen nicht ungeprüft als ein Block genutzt werden.
 
+### Vergleich mit dem Super-Speicher-Dateisystem
+
+Kresp0 dokumentiert für den **Genio 2000** das
+[Dateisystem der Original-Firmware auf der Super Memoria](https://github.com/kresp0/vtech-genio2000/blob/03c39dd1f4d21cd1545df3ea340c399f32ca3028/docs/firmware/SUPER_MEMORIA.md):
+Es verwendet unter anderem Dateinamen, Dateitypen, Längen und 256-Byte-Blöcke.
+Ein Textdokument enthält dort laut Firmwareanalyse und Emulation Zeichen in
+LCD-Codierung; Zeilen enden mit `0D`. Das separate
+[SMFS](https://github.com/kresp0/vtech-genio2000/blob/03c39dd1f4d21cd1545df3ea340c399f32ca3028/docs/SMFS.md)
+ist dagegen ein eigenes Format für Cartridge-Programme und **nicht** das
+Dateisystem der Original-Firmware.
+
+Im internen 6000SL-Dump aus Experiment 4 steht `Textverarbeitung 3` in
+Bankauswahl 3 zweimal, jeweils gefolgt von `0D`. Das passt zum beschriebenen
+Zeilenende, beweist aber weder dieselbe Zeichencodierung für alle Zeichen noch
+ein gleiches Dateisystem. Die Genio-Kennung `55 AA EE` findet sich in keiner
+der vier aufgenommenen 8-KiB-Auswahlen dieses Dumps. Das schließt ein
+Dateisystem oder Verwaltungsdaten anderswo nicht aus: Der Dump erfasst nicht
+den gesamten RAM, und der interne Editor-Arbeitsbereich muss kein
+Dateisystem sein.
+
+Die folgenden langen Testtexte und Zwischenstände sollen insbesondere
+Zeilenenden, Sonderzeichen, Textkopien und mögliche Längenfelder vergleichbar
+machen. Erst danach lässt sich untersuchen, ob und wie ein eigener Spielstand
+dort sicher abgelegt werden kann. Kresp0 berichtet zudem, dass die
+**Genio-Firmware** ein nicht erkanntes beschreibbares Modul ohne Rückfrage
+formatieren kann; daraus folgt keine bestätigte Aussage über den 6000SL.
+Wichtige Super-Speicher-Daten vor Experimenten anderweitig sichern.
+
 ## Langer Editor-Text: Format und Kapazität untersuchen
 
 Der Editor und BASIC zeigen auf dem getesteten 6000SL keinen freien Speicher
