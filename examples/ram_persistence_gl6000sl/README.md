@@ -282,6 +282,117 @@ Beispiel für ein selbst definiertes Format, nicht der Speicherbedarf von
 Variablen im internen BASIC. Die 787 Bytes liegen nicht zusammenhängend
 und dürfen nicht ungeprüft als ein Block genutzt werden.
 
+## Langer Editor-Text: Format und Kapazität untersuchen
+
+Der Editor und BASIC zeigen auf dem getesteten 6000SL keinen freien Speicher
+an. Deshalb erfassen wir stattdessen den tatsächlich eingegebenen Text und
+vergleichen mehrere RAM-Dumps. **Nur entbehrliche Daten verwenden:** Ein
+neues oder geleertes Dokument kann bisherigen Editor-Text überschreiben.
+Ein Dump ist keine Rücksicherung. Das Gerät zum Wechseln der Cartridge immer
+ausschalten; Batterien und Versorgung nicht entfernen.
+
+### Text eingeben
+
+Ein leeres Dokument öffnen oder den vorhandenen Testtext entfernen. Zunächst
+folgende 16 Zeilen exakt eingeben, jeweils mit ENTER am Ende. Die zweistellige
+Zeilennummer gehört zum Text; die übrigen 20 Zeichen sind immer dieselben:
+
+```text
+0001234567890123456789
+0101234567890123456789
+0201234567890123456789
+0301234567890123456789
+0401234567890123456789
+0501234567890123456789
+0601234567890123456789
+0701234567890123456789
+0801234567890123456789
+0901234567890123456789
+1001234567890123456789
+1101234567890123456789
+1201234567890123456789
+1301234567890123456789
+1401234567890123456789
+1501234567890123456789
+```
+
+Das sind **352 sichtbare Zeichen**, zuzüglich 16 eingegebener Zeilenumbrüche.
+Sie helfen, Kopien und ihre Grenzen im Dump zu finden; Bildschirmumbrüche
+müssen nicht dieselbe Darstellung im RAM haben wie ENTER.
+
+Danach diese zusätzlichen Zeilen eingeben. Zwischen `LEER` und `A` stehen
+**zwei**, vor `B` **drei** Leerzeichen; zwischen den beiden `LEER`-Zeilen
+und `ENDE` eine vollständig leere Zeile lassen:
+
+```text
+ABC abc 123
+PUNKT . , : ; ! ?
+ZEICHEN + - * / = ( )
+LEER  A
+LEER   B
+
+ENDE
+```
+
+Nur tatsächlich erreichbare Zeichen eingeben. Falls ein Zeichen nicht
+verfügbar ist oder die Tastatur etwas anderes erzeugt, weglassen bzw. den
+tatsächlich angezeigten Text notieren; keine unbekannte Tastenkombination
+erzwingen. Groß-/Kleinschreibung und Leerzeilen möglichst genau notieren.
+
+Für einen längeren Test unter `ENDE` genauso mit `16` bis `31` und bei
+Bedarf weiter fortfahren, also beispielsweise `1601234567890123456789`.
+Pro weiteren 16 vollständigen Zeilen kommen **352 sichtbare Zeichen** hinzu.
+In Etappen vorgehen, solange Eingabe und Kontrolle praktikabel bleiben; bis
+zur tatsächlichen Eingabegrenze fortzufahren ist optional. Bei einer
+Fehlermeldung nicht weiter experimentieren, sondern Meldung, letzte
+vollständige Zeile und sichtbares Verhalten notieren. Das ist dann eine
+beobachtete Eingabegrenze, nicht automatisch der freie Speicher in Bytes.
+
+### Dumps aufnehmen
+
+Das vorhandene ESP-Programm und die aktuelle Testcartridge reichen; nichts
+neu flashen. Auf dem ESP ein **neues Experiment** anlegen. Die folgenden
+Plätze sind lediglich eindeutige Speicherplätze: Ihre Muster- und
+Szenarionamen beschreiben hier **keinen** ausgeführten Mustertest.
+
+| Zustand | ESP-Platz | Inhalt / Änderung |
+|---|---|---|
+| A0 | Muster 1, Aus/Ein, Referenz | leeres Dokument |
+| A1 | Muster 1, Aus/Ein, Danach | nochmals leer, ohne Bearbeitung |
+| B | Muster 1, Editor, Referenz | Zeilen `00`–`15` |
+| C | Muster 1, Editor, Danach | zusätzlich Sonderzeichen und Leerzeile |
+| D | Muster 2, Editor, Referenz | zusätzlich Zeilen `16`–`31` |
+| E | Muster 2, Editor, Danach | wie D, nur erste `7` in Zeile `07` durch `8` ersetzen (`07` wird zu `08`) |
+| F | Muster 3, Editor, Referenz | wie E, nochmals ohne Bearbeitung |
+| G, optional | Muster 3, Editor, Danach | weiterer langer Text bzw. letzter erreichter Stand |
+
+Für **jeden** Zustand: Inhalt im Editor kontrollieren und den Cursor möglichst
+an dieselbe Stelle setzen, beispielsweise ans Dokumentende. Ausschalten,
+Cartridge einsetzen und starten. Im Webinterface den **genannten freien
+Referenz- bzw. Danach-Empfang vorbereiten**, dann an der Cartridge **`R`**
+drücken. Warten und im Webinterface den erfolgreichen Empfang samt
+Downloadlink prüfen. Dann ausschalten, Cartridge entfernen und den Editor
+für den nächsten Zustand öffnen. Bei A1 und F nichts bearbeiten. Ein
+Danach-Platz ist erst nach der zugehörigen Referenz auswählbar.
+
+**Keine Tasten `1`, `2`, `3` oder `T` auf der Cartridge drücken.** Die
+Ziffern überschreiben RAM großflächig, `T` ist ein anderer Schreibversuch.
+Ein fehlgeschlagener Empfang kann auf demselben freien Platz mit `R`
+wiederholt werden; zusätzliche Versuche notieren. Die Rohdateien und die
+Zuordnung A0–G herunterladen und bereitstellen, nicht den Musterbericht:
+Ohne Musterschreiben ist dessen Auswertung hier nicht aussagekräftig.
+Die Dumps können persönliche Daten enthalten und sollten nicht öffentlich
+hochgeladen werden.
+
+Der Vergleich A0/A1 und E/F zeigt Änderungen durch den wiederholten Ablauf;
+B/C/D zeigen Textwachstum, E eine gleich lange Einzelzeichenänderung.
+Zusätzliche Änderungen durch Cursor, Bildschirm, Neustart und Cartridge
+bleiben möglich. Aus Textkopien und Änderungen lassen sich Kandidaten für
+Format, Länge und Verwaltungsdaten ableiten, aber noch kein sicherer
+Spielstandsspeicher. Bevor ein Spiel so etwas benutzt, müssen Schreibzugriff,
+Format, freie Kapazität, Überschneidungen und Erhalt über relevante
+Anwendungswechsel und Ausschaltzyklen gesondert geprüft werden.
+
 ## Testkonzept: BASIC- und Editor-Daten selbst schreiben
 
 **Das folgende allgemeine Testkonzept ist noch nicht implementiert oder
