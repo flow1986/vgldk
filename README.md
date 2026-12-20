@@ -96,6 +96,155 @@ edited with GitHub Copilot.
 Detailed decisions, tests and open questions are in the
 [GL6000SL session notes](info/2026-11-30_gl6000sl_basic_cartridge_portierung.md).
 
+## GL6000SL: ROM/RAM-Breadboard-Versuch
+
+**Status: Schaltungskonzept, kein erprobter oder anschlussfertiger
+Schaltplan.** ROM und RAM dürfen niemals gleichzeitig den Datenbus treiben.
+Falsche Belegung, Pegel oder Buskonflikte können Gerät und Module beschädigen.
+Die folgenden Steckerkontakte sind Kandidaten aus einer Netzliste, nicht
+für diesen 6000SL bestätigte Messwerte. Vor einem gemeinsamen Test fehlen
+insbesondere die geprüfte Cartridge-Freigabe `/C`, die Signaltimings und
+die genaue OneROM-Steuerung. Wenn sie nicht geklärt sind: nicht verbinden.
+
+Der eigene Super-Speicher konnte laut Nutzertest am 6000SL bereits mit
+BASIC und Textverarbeitung speichern und laden. Er enthält einen
+`KM62256BLG-10`, also 32 KiB SRAM. Das belegt einen funktionierenden
+Schreibpfad mit diesem Originalmodul, nicht die hier vorgeschlagene
+Kombination. Die vier ROM-Banken `20–23` wurden auf dem OneROM anhand
+von Markierungen erkannt; ihre tatsächlichen Steckerpegel und weitere
+RAM-Bankwerte sind damit nicht bestimmt.
+
+### Teile für den Versuch
+
+| Teil | Vorschlag |
+|---|---|
+| ROM | Vorhandenes OneROM im funktionierenden 27C512-Modus, 64 KiB Inhalt. |
+| RAM | **Alliance AS6C62256-55PCN**, 32K × 8, 2,7–5,5 V, 55 ns, **PDIP-28 mit 600 mil**: direkt breadboard-tauglich, sofern erhältlich. [Herstellerdatenblatt](https://www.alliancememory.com/wp-content/uploads/AS6C62256-23-March-2016-rev1.2.pdf), Bestellangaben Seite 11. Die 55 ns allein beweisen nicht das gesamte Bustiming. |
+| Decoder | [TI SN74HCT139N](https://www.ti.com/product/SN74HCT139), DIP-16, 4,5–5,5 V, zwei Decoder mit aktiv niedrigen Ausgängen. |
+| Zusätzliche Logik | [TI SN74HCT32N](https://www.ti.com/product/SN74HCT32), DIP-14, vier ODER-Gatter, als Kandidat für die unten gezeigten aktiven Low-Signale. |
+| Aufbau | Passender 36-Kontakt-Cartridgeadapter mit eindeutiger Orientierung, Breadboard, kurze Jumper, Multimeter; möglichst 5-V-geeigneter Logikanalysator/Oszilloskop. Je IC ein 100-nF-Keramikkondensator nahe VCC/GND. |
+
+Die Verfügbarkeit des DIP-Typs ist nicht geprüft. Alternative:
+[AS6C62256B-45SIN](https://www.alliancememory.com/AS6C62256B/) mit
+passendem **SOP-28-330-mil-auf-DIP-28-Adapter**; das ist ein SMD-Chip und
+muss für das Breadboard aufgelötet werden. Vor Bestellung Pinout und
+Versorgung des tatsächlich gelieferten Bauteils prüfen. Ohne Pufferung
+ist der SRAM flüchtig; eine Batterie oder F-RAM ist für diesen ersten
+Versuch nicht vorgesehen.
+
+### Prinzip und Bankaufteilung
+
+```text
+GL6000SL 36 Kontakte ── passender Adapter ──┬─ A0–A15, D0–D7 ── OneROM
+                                            ├─ A0–A14, D0–D7 ── SRAM
+                                            └─ Steuersignale ─── Decoder/Logik
+                                                                   │
+                                      getrennte ROM- und RAM-Freigabe
+```
+
+**Hypothese:** Falls die als A16 bezeichnete Leitung verfügbar und passend
+geschaltet ist, könnte `A16=0` bis zu 64 KiB ROM und `A16=1` bis zu
+32 KiB RAM auswählen. RAM-A14 wählt innerhalb des RAM zwei 16-KiB-Seiten;
+RAM spiegelte sich bei dieser einfachen Dekodierung über A15. Dazu muss
+man zuerst prüfen, welche Port-52-Werte tatsächlich A14–A16 erzeugen.
+**Nicht annehmen**, dass `20–23` A16=0 oder dass `24–27` RAM auswählen:
+das ist nicht gemessen. Der Decoder schaltet Chipfreigaben, er ersetzt
+keine Adressleitungen und erhöht die adressierbare Kapazität nicht selbst.
+
+Ein mögliches *logisches* Beispiel, nur bei nachgewiesenem aktiv niedrigem
+`/C` für gültige Cartridge-**Lese- und Schreibzyklen**, gültigen `/RD`
+und `/WR` und stabiler Bankauswahl:
+
+| Bedingung | `/Y0` | `/Y1` | Beabsichtigt |
+|---|---:|---:|---|
+| `/C=1` | 1 | 1 | beide inaktiv |
+| `/C=0`, `A16=0` | 0 | 1 | ROM-Bereich |
+| `/C=0`, `A16=1` | 1 | 0 | RAM-Bereich |
+
+Der 74HCT139N kann dafür prinzipiell `/C` an Pin 1 (`/1G`), A16 an
+Pin 2 (`1A`) und GND an Pin 3 (`1B`) erhalten; `/Y0` ist Pin 4 und
+`/Y1` Pin 5. Versorgung: Pin 16 VCC, Pin 8 GND. Unbenutzte zweite
+Decoderhälfte: Pin 15 an VCC, Pins 13 und 14 an GND; deren Ausgänge
+bleiben offen. Das sind **IC-Pins**, keine Cartridge-Kontakte.
+
+Ein logischer Ansatz für zusätzliche Freigaben wäre
+`/ROM_CE = /Y0 OR /RD`, `/RAM_CE = /Y1`, `/RAM_OE = /RD` und
+`/RAM_WE = /WR OR NOT_WRITE_OK`. Die ODER-Funktionen könnte der
+74HCT32N bereitstellen; `NOT_WRITE_OK=1` sperrt Schreiben. Dessen Versorgung
+und unbenutzte Eingänge müssen nach Datenblatt definiert sein. Damit ist
+die konkrete Schaltung aber **noch nicht fertig**: Die OneROM-Pin-20/22-
+Steuerung muss zur tatsächlich verwendeten 27C512-Konfiguration und zur
+Originalfreigabe passen. Die Steuerung darf insbesondere beim Schreiben
+keinen ROM-Ausgang aktivieren. `/C` muss außerhalb des Moduls ungültig
+sein und beim Schreiben ebenso wie beim Lesen funktionieren – ein reines
+Lese-Enable genügt nicht. Den RAM-Schreibschutz anfangs fest sperren;
+ein Handschalter allein ist kein geprüfter Reset-/Brownout-Schutz.
+
+Auch die Wahrheitstabelle garantiert keine kurzzeitige Treibertrennung:
+Bankwechsel nur außerhalb aktiver Zugriffe und Freigabe-/Abschaltzeiten
+von OneROM, SRAM und Logik prüfen. Falls das nicht gewährleistet ist,
+ist zusätzliche Verriegelung nötig. Die existierende RAM-Testcartridge
+testet **internes** RAM; für externes Cartridge-RAM brauchen wir erst
+eine passende, separat geprüfte Testsoftware.
+
+### Kandidaten für die Verdrahtung
+
+[Hotkey-/Kresp0-Kontaktliste](https://github.com/kresp0/vtech-genio2000-rom-dumper/blob/99db5f49ed798b205073a70fba7ac2e80bc40e89/hardware/PINOUT_36.md):
+Kontakt 5 `/WR`, 12 A16, 33 `/RD`, 34 Versorgung, 18/32 GND.
+Kontakt 35 ist ungeklärt; weder seine Funktion noch ein geeignetes `/C`
+einfach voraussetzen. Zählrichtung, Ober-/Unterseite, Durchgang und
+Versorgung für den eigenen Adapter prüfen. Die folgenden Verbindungen
+sind **ebenfalls Kandidaten**, kein verifizierter GL6000SL-Pinplan:
+
+| Signal | Kontakt | SRAM-Pin | Signal | Kontakt | SRAM-Pin |
+|---|---:|---:|---|---:|---:|
+| A0 | 9 | 10 | A8 | 15 | 25 |
+| A1 | 10 | 9 | A9 | 14 | 24 |
+| A2 | 26 | 8 | A10 | 11 | 21 |
+| A3 | 25 | 7 | A11 | 13 | 23 |
+| A4 | 24 | 6 | A12 | 20 | 2 |
+| A5 | 23 | 5 | A13 | 16 | 26 |
+| A6 | 22 | 4 | A14 | 17 | 1 |
+| A7 | 21 | 3 | | | |
+| D0 | 8 | 11 | D4 | 30 | 16 |
+| D1 | 7 | 12 | D5 | 29 | 17 |
+| D2 | 6 | 13 | D6 | 28 | 18 |
+| D3 | 31 | 15 | D7 | 27 | 19 |
+
+SRAM-PDIP-Pins nach [Herstellerdatenblatt](https://www.alliancememory.com/wp-content/uploads/AS6C62256-23-March-2016-rev1.2.pdf):
+VCC 28, GND 14, `/CE` 20, `/OE` 22, `/WE` 27. Der Adapter muss diese
+Pinfolge bei Verwendung der SOP-Alternative tatsächlich 1:1 auf seine
+DIP-Stifte führen. Nicht mit einem
+27C512-Sockel gleichsetzen: Ein SRAM hat andere Steuer-/Adressfunktionen.
+OneROM nach seiner eigenen geprüften 27C512-Pinbelegung verbinden.
+
+### Vorgehen
+
+1. Daten sichern; nur stromlos und ohne eingestecktes USB umverdrahten,
+   keine Cartridge im Betrieb einsetzen. Vor Durchgangsmessungen auch
+   Pufferbatterien trennen: Dabei können Daten verloren gehen.
+2. Adapterorientierung und Verbindungen messen, auf Kurzschluss prüfen;
+   zuerst nur den bisherigen OneROM-Pfad ohne SRAM/Decoder nachbauen und
+   testen. Versorgung und zulässige Last prüfen; keine externe 5-V-Quelle
+   parallel zum Gerät und keine Rückspeisung über USB.
+3. Decoder zunächst **getrennt vom 6000SL** mit geeigneter strombegrenzter
+   5-V-Versorgung prüfen: alle Zeilen der Wahrheitstabelle messen. Danach
+   Signale und Bankwerte am Gerät passiv prüfen; unbekannte Kontakte nicht
+   aktiv treiben. Ohne geeignetes `/C`, `/RD`, `/WR` und Zeitnachweis
+   nicht zum gemeinsamen Aufbau übergehen.
+4. Erst mit verifizierter Freigabe SRAM verbinden und `/WE` gesperrt
+   halten. ROM-Start, Buskonfliktfreiheit und RAM-Leseauswahl prüfen;
+   anschließend mit geeigneter Testsoftware gezielt schreiben, zurücklesen
+   und beide RAM-Hälften auf Spiegelungen testen. Bei unerwartetem Verhalten
+   ausschalten und Verdrahtung/Messwerte prüfen.
+5. Für persistente Spielstände später separat eine geprüfte Puffer- und
+   Unterspannungsschutzschaltung oder geeignetes nichtflüchtiges RAM
+   entwickeln. Der Breadboard-Versuch allein beweist weder Datenerhalt
+   noch sicheres Verhalten beim Ein-/Ausschalten.
+
+Weitere Hintergründe: [Multimodul-Sitzung](info/2026-12-07_multimodul_session.md)
+und [Genio Super Memoria](https://github.com/kresp0/vtech-genio2000/blob/85d45b3c5fa1c5858021c58f48600e9034e781f1/docs/firmware/SUPER_MEMORIA.md).
+
 ## Changes in this fork
 
 Compared with [hotkeymuc/vgldk](https://github.com/hotkeymuc/vgldk):
