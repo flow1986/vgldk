@@ -7,15 +7,17 @@ diese Auswahlen physisch unabhängige RAM-Bänke darstellen, ist ungeklärt.
 Andere RAM-Bereiche werden nicht vollständig erfasst.
 
 **Status:** Experimentell. Alle neun Muster-/Szenariopaare eines echten
-GL6000SL wurden ausgewertet; weitere Wiederholungen und gezielte
-Schreibversuche stehen aus. Die Software liefert nur **Kandidaten**; eine
-sichere freie Speicherregion oder Batteriepufferung ist nicht bewiesen.
+GL6000SL wurden ausgewertet. Der gezielte Editor-Schreibversuch unten
+funktionierte laut Nutzerrückmeldung auf dem echten Gerät. Die Software
+liefert nur **Kandidaten**; eine sichere freie Speicherregion oder
+Batteriepufferung ist nicht bewiesen.
 
 ## Fertige Images
 
 | Datei | Größe | SHA-256 |
 |---|---:|---|
-| [`ram-persistence-64k-20261217-144412-041319Z.bin`](out/ram-persistence-64k-20261217-144412-041319Z.bin) | 65.536 B | `e3dd86d31a110a207c49f1b4f5df88101411c54e42ff10a3f3f7665eb0cca948` |
+| **Aktuell:** [`ram-persistence-64k-20261220-214330-619848Z.bin`](out/ram-persistence-64k-20261220-214330-619848Z.bin) | 65.536 B | `37d75c5fcc055248394909ac445331f28068ccbca244c3eec71a1d979e45c874` |
+| Ältere Cartridge ohne `T`: [`ram-persistence-64k-20261217-144412-041319Z.bin`](out/ram-persistence-64k-20261217-144412-041319Z.bin) | 65.536 B | `e3dd86d31a110a207c49f1b4f5df88101411c54e42ff10a3f3f7665eb0cca948` |
 | [`ram-persistence-esp8266-20261217-145730-842371Z.bin`](out/ram-persistence-esp8266-20261217-145730-842371Z.bin) | 381.072 B | `38b5a8d3a0cda304a3eba41aad2e8d0f81f0729807242d717d8df27ac299b70d` |
 
 OneROM auf **27C512** einstellen und die gesamte Datei als Cartridge-Inhalt
@@ -32,7 +34,7 @@ verfügbar; die Firmware formatiert bei einem Einbindungsfehler nicht selbst.
 
 ## Sicherheit und Grenzen
 
-* Das Schreiben überschreibt alle vier ausgewählten RAM-Bereiche vollständig:
+* Das Musterschreiben `1–3` überschreibt alle vier ausgewählten RAM-Bereiche vollständig:
   auch Dateien, Firmware-Arbeitsdaten und eventuell Bildschirmdaten. Die
   interne Firmware kann anschließend eine Neuinitialisierung benötigen oder
   nicht normal starten. Ein Dump ist kein Wiederherstellungsverfahren.
@@ -58,6 +60,58 @@ verfügbar; die Firmware formatiert bei einem Einbindungsfehler nicht selbst.
   RAM-Inhalt. Der Block wird einmal gelesen, nicht unabhängig doppelt.
   NMI-Verhalten, Bankzuordnung, Hardwaretiming und Stromversorgung sind
   nicht ausreichend verifiziert.
+
+## Gezielter Editor-Test: 3 zu 4
+
+**Achtung: experimenteller Schreibzugriff, Datenverlust möglich!** Das ist
+kein allgemeiner Textimport. Er ist ausschließlich für den bestätigten
+Testinhalt `Textverarbeitung 3` ausgelegt. Wichtige BASIC- und Editordaten
+vorher anderweitig sichern; ein RAM-Dump lässt sich mit dieser Cartridge
+nicht wiederherstellen. Der Start der Cartridge und ihre Arbeitsdaten können
+bereits RAM verändern, auch wenn der Test abbricht. Die Funktion wurde im
+Z80-Modell und für den konkreten Fall auch am echten Gerät geprüft.
+
+**Hardware-Ergebnis vom 20.12.2026:** Der Nutzer bestätigt den Erfolg:
+Die Änderung von `Textverarbeitung 3` zu `Textverarbeitung 4` wurde von
+der internen Textverarbeitung übernommen. Beide im Dump gefundenen Kopien
+wurden für diesen Versuch geändert; welche Kopie tatsächlich verwendet
+wird, bleibt offen. Der Erfolg beweist weder ein vollständiges Verständnis
+des Editorformats noch, dass sich beliebige oder längere Texte oder
+BASIC-Programme auf dieselbe Weise schreiben lassen.
+
+1. In der internen Textverarbeitung kontrollieren, dass der Testtext exakt
+   `Textverarbeitung 3` lautet. Das entspricht dem bestätigten Inhalt des
+   bisherigen Dumps. Gerät ausschalten.
+2. Die **aktuelle** 64-KiB-BIN oben auf das OneROM flashen, OneROM als
+   27C512 einstellen und bei ausgeschaltetem 6000SL einsetzen. Einschalten.
+   Den ESP muss man für diesen Test weder anschließen noch neu flashen.
+3. Im Cartridge-Menü **`T`** drücken und die Warnung mit **ENTER** bestätigen
+   oder mit **ESC** abbrechen. **Niemals `1`, `2` oder `3` drücken:** Diese
+   starten die großflächigen destruktiven Mustertests.
+4. Bei `BEIDE BYTES GELESEN: 4` mit **OFF** ausschalten, Cartridge bei
+   ausgeschaltetem Gerät entfernen und intern die Textverarbeitung öffnen.
+   Prüfen, ob dort `Textverarbeitung 4` steht und BASIC weiterhin intakt ist.
+   Bitte auch melden, wenn der Text unverändert bleibt oder etwas anderes
+   erscheint. Die Erfolgsmeldung bestätigt nur das unmittelbare Rücklesen,
+   nicht die spätere Übernahme durch die interne Textverarbeitung.
+
+Im letzten Dump stand die vollständige Zeichenfolge inklusive abschließendem
+Carriage Return zweimal in Bankauswahl 3, ab `C008` und `DCA0`. Der Test
+prüft beide vollständigen Kopien und ändert jeweils nur die Ziffer an `C019`
+und `DCB1` von `3` auf `4`; beide werden einzeln zurückgelesen. Deshalb
+zeigt ein Erfolg nicht, welche Kopie die Textverarbeitung verwendet.
+Bei abweichendem Text, aktiver oder unbekannter Bank 3 oder einem möglichen
+Alias wird kein gezielter Schreibversuch ausgeführt. Die Alias-Prüfung ist
+konservativ, aber nur punktuell: teilweise Spiegelungen oder sonstige
+Hardwarebesonderheiten kann sie nicht ausschließen.
+
+Bei `SCHREIBFEHLER / TEILAENDERUNG MOEGLICH` kann bereits eine Kopie
+geändert sein. Kein automatisches Zurückschreiben erfolgt. Auch
+`KEIN ZIELSCHREIBEN` bedeutet nicht, dass die Cartridge keinerlei sonstige
+RAM-Arbeitsdaten verändert hat. Optional lassen sich vor und nach dem Test
+mit `R` Dumps an den ESP senden, jeweils nach Vorbereitung eines passenden
+freien Empfangsplatzes; das ist für den Schreibtest nicht erforderlich.
+Ein solcher Dump ohne Musterschreiben ist kein gültiger Muster-Testbericht.
 
 ## Verdrahtung
 
@@ -230,7 +284,9 @@ und dürfen nicht ungeprüft als ein Block genutzt werden.
 
 ## Testkonzept: BASIC- und Editor-Daten selbst schreiben
 
-**Nur ein Plan, noch nicht implementiert oder auf Hardware erprobt.**
+**Das folgende allgemeine Testkonzept ist noch nicht implementiert oder
+auf Hardware erprobt.** Der spezielle Editor-Test `3` zu `4` oben wurde
+inzwischen erfolgreich auf Hardware durchgeführt.
 Ein Versuch kann Arbeitsdaten und Systemstrukturen zerstören. Keine
 anderen wichtigen Daten verwenden; die Cartridge nur ausgeschaltet
 einsetzen oder entfernen. Ein RAM-Dump ist keine Wiederherstellung.
@@ -288,7 +344,9 @@ Nach ausgeschaltetem Cartridge-Wechsel prüfen, ob die Anwendung
 `RTEST B1` anzeigt, und erneut dumpen. BASIC und Editor einzeln testen;
 Kopien nicht gleichzeitig ändern, bevor ihre Bedeutung bekannt ist.
 
-Die aktuelle RAM-Erhaltungscartridge kann dies nicht schreiben. Die
+Die aktuelle RAM-Erhaltungscartridge kann den speziellen Editor-Test
+`3` zu `4`, aber nicht den hier vorgeschlagenen allgemeinen `RTEST`-Test
+schreiben. Die
 [MegaCart](../261207_megacart/README.md) besitzt einen Byte-Monitor; eine
 gezielte Testfunktion mit Vorherwertprüfung und Rücklesen wäre noch zu
 entwickeln und zu prüfen. Die ESP-Aufnahme der RAM-Erhaltungscartridge

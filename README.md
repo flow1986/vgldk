@@ -6,9 +6,9 @@ edited with GitHub Copilot.
   dedicated destructive RAM-pattern cartridge and ESP8266-guided capture and
   analysis. All nine hardware test pairs identify 787 candidate bytes, with a
   longest contiguous range of 370 bytes in bank selection 0. BASIC and editor
-  data appear in selections 2 and 3. The guide documents the results and a
-  proposed application-data injection experiment; no region is proven free
-  or battery-backed.
+  data appear in selections 2 and 3. The guide documents the results and an
+  experimental editor `3`-to-`4` RAM write test, confirmed successful by the
+  user on real hardware; no region is proven free or battery-backed.
 * **[Cyber-Abwehr Dorf-Rallye](examples/cyber_rally_gl6000sl/README.md):**
   offline 27C512 cartridge with terminal commands, seven station games,
   finale and portable save codes. Z80 model-tested; real hardware timing and

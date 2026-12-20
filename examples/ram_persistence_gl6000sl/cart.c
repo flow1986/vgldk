@@ -65,6 +65,77 @@ void probe_read(void) __naked {
 	__endasm;
 }
 
+void probe_write(void) __naked {
+	__asm
+	ld a, (_probe_bank)
+	ld c, a
+	ld hl, (_probe_address)
+	ld a, (_probe_value)
+	ld d, a
+	in a, (0x53)
+	ld b, a
+	ld a, c
+	out (0x53), a
+	ld (hl), d
+	ld a, b
+	out (0x53), a
+	ret
+	__endasm;
+}
+
+void editor_test(void) {
+	static const char expected[] = "Textverarbeitung 3\r";
+	static const word copies[] = {0xc008, 0xdca0};
+	byte active, i, copy;
+	lcd_clear();
+	text("EDITOR: 3 -> 4\n");
+	text("2 BYTES IN BANK 3!\n");
+	text("KANN DATEN ZERSTOEREN!\n");
+	text("ENTER: SCHREIBEN ESC: ABBRUCH");
+	if (wait_key() != 13) return;
+
+	active = bank_register();
+	if (active > 3 || active == 3) {
+		text("\nBANK 3 AKTIV/UNBEKANNT.\nKEIN ZIELSCHREIBEN. TASTE.");
+		wait_key();
+		return;
+	}
+	probe_bank = 3;
+	for (copy = 0; copy < 2; copy++) {
+		for (i = 0; i < sizeof(expected) - 1; i++) {
+			probe_address = copies[copy] + i;
+			probe_read();
+			if (probe_value != (byte)expected[i]) {
+				text("\nTEXT PASST NICHT.\nKEIN ZIELSCHREIBEN. TASTE.");
+				wait_key();
+				return;
+			}
+		}
+	}
+	probe_bank = active;
+	probe_address = copies[1] + 17;
+	probe_read();
+	if (probe_value == '3' || bank_register() != active) {
+		text("\nBANK ALIAS MOEGLICH.\nKEIN ZIELSCHREIBEN. TASTE.");
+		wait_key();
+		return;
+	}
+	probe_bank = 3;
+	for (copy = 0; copy < 2; copy++) {
+		probe_address = copies[copy] + 17;
+		probe_value = '4';
+		probe_write();
+		probe_read();
+		if (probe_value != '4') {
+			text("\nSCHREIBFEHLER!\nTEILAENDERUNG MOEGLICH. TASTE.");
+			wait_key();
+			return;
+		}
+	}
+	text("\nBEIDE BYTES GELESEN: 4.\nOFF: AUS UND EDITOR PRUEFEN.");
+	wait_key();
+}
+
 static void send_byte(void) __naked {
 	__asm
 	dec sp
@@ -145,11 +216,13 @@ static void menu(void) {
 		text("RAM-ERHALTUNG 6000SL\n");
 		text("1-3: MUSTER SCHREIBEN!\n");
 		text("R: RAM AN ESP SENDEN\n");
+		text("T: EDITOR 3 -> 4\n");
 		text("OFF: AUSSCHALTEN\n\n");
 		text("ACHTUNG: 1-3 LOESCHEN RAM!\n");
 		text("ESP ZUERST VORBEREITEN.");
 		key = wait_key();
 		if (key == 'r' || key == 'R') dump_ram();
+		else if (key == 't' || key == 'T') editor_test();
 		else if (key >= '1' && key <= '3') {
 			pattern = key;
 			lcd_clear();

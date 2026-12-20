@@ -66,6 +66,117 @@ def expected(address, bank, mask):
 
 
 class CartridgeTest(unittest.TestCase):
+    def run_editor_test(self, keys, initial=1, mismatch=False, reject_second=False,
+                        ambiguous_bank=False, aliased=False):
+        cpu = new_cpu()
+
+        class EditorBanks(Banks):
+            def write_port(self, port, value):
+                old = self.selected
+                super().write_port(port, value)
+                if reject_second and port & 255 == 0x53 and old == 3 and value != 3:
+                    self.banks[3][0x1cb1] = ord("3")
+
+        banks = EditorBanks(cpu, (0, 1, 2, 1) if aliased else (0, 1, 2, 3), initial)
+        original = b"Textverarbeitung 3\r"
+        target = banks.banks[banks.mapping[3]]
+        target[0x0008:0x0008 + len(original)] = original
+        target[0x1ca0:0x1ca0 + len(original)] = original
+        if mismatch:
+            target[0x1ca0] = ord("X")
+        if initial == 3 or aliased:
+            cpu.set_memory_block(0xc000, target)
+        elif ambiguous_bank:
+            cpu.memory[0xdcb1] = ord("3")
+        before = bytes(target)
+        cpu.pc, cpu.sp = SYMBOLS["_editor_test"], 0xcffe
+        cpu.set_memory_block(cpu.sp, b"\x00\x40")
+        inputs, display = iter(keys), []
+        for name in ("_keyboard_inkey", "_lcd_putchar", "_lcd_clear"):
+            cpu.set_breakpoint(SYMBOLS[name])
+        if aliased:
+            cpu.set_breakpoint(SYMBOLS["_probe_write"])
+        cpu.set_breakpoint(0x4000)
+        for _ in range(5000):
+            cpu.ticks_to_stop = 1000000
+            cpu.run()
+            if cpu.pc == 0x4000:
+                break
+            if aliased and cpu.pc == SYMBOLS["_probe_write"]:
+                self.fail("attempted a targeted write on an aliased bank")
+            if cpu.pc == SYMBOLS["_keyboard_inkey"]:
+                try:
+                    cpu.a = next(inputs)
+                except StopIteration:
+                    self.fail("editor test requested an unexpected key")
+            elif cpu.pc == SYMBOLS["_lcd_putchar"]:
+                display.append(chr(cpu.a))
+            elif cpu.pc != SYMBOLS["_lcd_clear"]:
+                continue
+            cpu.pc = cpu.memory[cpu.sp] | cpu.memory[cpu.sp + 1] << 8
+            cpu.sp += 2
+        else:
+            self.fail("editor test did not return")
+        self.assertEqual(banks.selected, initial)
+        banks.flush()
+        return before, bytes(target), "".join(display)
+
+    def test_editor_test_writes_only_the_two_expected_digits(self):
+        before, after, display = self.run_editor_test(b"\r\r")
+        self.assertEqual([i for i in range(8192) if before[i] != after[i]],
+                         [0x0019, 0x1cb1])
+        self.assertEqual((after[0x0019], after[0x1cb1]), (ord("4"), ord("4")))
+        self.assertIn("BEIDE BYTES GELESEN: 4", display)
+
+    def test_editor_test_cancel_or_mismatch_never_writes(self):
+        for keys, mismatch in ((b"\x1b", False), (b"\r\r", True)):
+            before, after, display = self.run_editor_test(keys, mismatch=mismatch)
+            self.assertEqual(before, after)
+            if mismatch:
+                self.assertIn("TEXT PASST NICHT", display)
+
+    def test_editor_test_refuses_active_bank(self):
+        _, _, display = self.run_editor_test(b"\r\r", initial=3)
+        self.assertIn("BANK 3 AKTIV/UNBEKANNT", display)
+
+    def test_editor_test_refuses_possible_active_bank_alias(self):
+        before, after, display = self.run_editor_test(b"\r\r", ambiguous_bank=True)
+        self.assertEqual(before, after)
+        self.assertIn("BANK ALIAS MOEGLICH", display)
+
+    def test_editor_test_does_not_target_write_when_bank_is_aliased(self):
+        _, _, display = self.run_editor_test(b"\r\r", aliased=True)
+        self.assertIn("TEXT PASST NICHT", display)
+
+    def test_editor_test_reports_partial_write_failure(self):
+        before, after, display = self.run_editor_test(b"\r\r", reject_second=True)
+        self.assertEqual(before[0x0019], ord("3"))
+        self.assertEqual(after[0x0019], ord("4"))
+        self.assertEqual(after[0x1cb1], ord("3"))
+        self.assertIn("TEILAENDERUNG MOEGLICH", display)
+        self.assertNotIn("BEIDE BYTES GELESEN: 4", display)
+
+    def test_menu_opens_editor_test(self):
+        cpu = new_cpu()
+        banks = Banks(cpu, (0, 1, 2, 3))
+        cpu.pc, cpu.sp = SYMBOLS["_main"], 0xcffe
+        for name in ("_keyboard_inkey", "_lcd_putchar", "_lcd_clear", "_editor_test"):
+            cpu.set_breakpoint(SYMBOLS[name])
+        for _ in range(5000):
+            cpu.ticks_to_stop = 1000000
+            cpu.run()
+            if cpu.pc == SYMBOLS["_editor_test"]:
+                break
+            if cpu.pc == SYMBOLS["_keyboard_inkey"]:
+                cpu.a = ord("T")
+            elif cpu.pc not in (SYMBOLS["_lcd_putchar"], SYMBOLS["_lcd_clear"]):
+                continue
+            cpu.pc = cpu.memory[cpu.sp] | cpu.memory[cpu.sp + 1] << 8
+            cpu.sp += 2
+        else:
+            self.fail("menu did not open editor test")
+        self.assertEqual(banks.selected, 1)
+
     def test_serial_output_uses_uart_bits_at_default_delay(self):
         cpu = new_cpu()
         cpu.memory[SYMBOLS["_softserial_delay"]] = 25
