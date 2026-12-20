@@ -4,10 +4,11 @@ edited with GitHub Copilot.
 
 * **[GL6000SL RAM persistence experiment](examples/ram_persistence_gl6000sl/README.md):**
   dedicated destructive RAM-pattern cartridge and ESP8266-guided capture and
-  analysis. First hardware dumps show BASIC data in bank selection 2 and
-  editor text in bank selection 3; initial pattern-1 comparisons are documented
-  in the guide. Further patterns and long-term retention remain unverified;
-  results are candidate regions, not a guarantee of safe or battery-backed RAM.
+  analysis. All nine hardware test pairs identify 787 candidate bytes, with a
+  longest contiguous range of 370 bytes in bank selection 0. BASIC and editor
+  data appear in selections 2 and 3. The guide documents the results and a
+  proposed application-data injection experiment; no region is proven free
+  or battery-backed.
 * **[Cyber-Abwehr Dorf-Rallye](examples/cyber_rally_gl6000sl/README.md):**
   offline 27C512 cartridge with terminal commands, seven station games,
   finale and portable save codes. Z80 model-tested; real hardware timing and

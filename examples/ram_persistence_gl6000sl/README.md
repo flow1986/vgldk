@@ -6,10 +6,10 @@ die Bankauswahlen `0–3` im CPU-Fenster `C000–DFFF`, jeweils 8 KiB. Ob
 diese Auswahlen physisch unabhängige RAM-Bänke darstellen, ist ungeklärt.
 Andere RAM-Bereiche werden nicht vollständig erfasst.
 
-**Status:** Experimentell. Erste Dumps von einem echten GL6000SL liegen vor;
-weitere Muster und der vollständige Ablauf sind noch nicht ausgewertet. Die
-Software liefert nur **Kandidaten**; eine sichere freie Speicherregion oder
-Batteriepufferung ist nicht bewiesen.
+**Status:** Experimentell. Alle neun Muster-/Szenariopaare eines echten
+GL6000SL wurden ausgewertet; weitere Wiederholungen und gezielte
+Schreibversuche stehen aus. Die Software liefert nur **Kandidaten**; eine
+sichere freie Speicherregion oder Batteriepufferung ist nicht bewiesen.
 
 ## Fertige Images
 
@@ -160,41 +160,161 @@ benötigen 18 Dumps bereits theoretisch mindestens 22 Minuten reine
 Übertragungszeit; in der Praxis kann es länger dauern. Während einer
 Übertragung keine WLAN-Scans oder sonstige parallele Bedienung starten.
 
-## Erste Hardware-Dumps vom 17.12.2026
+## Hardware-Dumps: Experiment 3
 
-Für Experiment 3 liegen je ein Referenz- und ein Folgedump für Muster 1
-und die Szenarien OFF/ON, internes BASIC und Textverarbeitung vor. Der
-Nutzer schrieb das Muster für jedes Szenario neu. Für BASIC und
-Textverarbeitung wurde nach dem Ausschalten die Cartridge entfernt, das
-interne Programm gestartet und Text eingegeben; anschließend wurde nach
-erneutem Ausschalten die Cartridge eingesetzt und der Folgedump erstellt.
+Für jedes der drei Muster liegen Referenz- und Folgedumps für OFF/ON,
+internes BASIC und Textverarbeitung vor: **neun Paare, 18 Dateien**. Laut
+Nutzer wurde vor jedem Szenario das jeweilige Muster neu geschrieben.
+Für BASIC und Textverarbeitung wurde die Cartridge nach dem Ausschalten
+entfernt, das interne Programm gestartet und Text eingegeben; nach erneutem
+Ausschalten wurde die Cartridge eingesetzt und der Folgedump erstellt.
 
-Alle sechs Dateien sind 32.768 Bytes groß; die drei Referenzdumps sind
-bytegleich. Die Dateigröße allein belegt keine fehlerfreie Übertragung.
-Die Dateinamen weisen Bankauswahl 1 als aktive Bank aus. Beim Vergleich
-wurden Bytes berücksichtigt, die in allen drei Referenz-/Folgepaaren dem
-erwarteten Muster 1 entsprachen; auffällige mögliche Spiegelungen wurden
-ausgeschlossen:
+Alle Dumps sind 32.768 Bytes groß; die Referenzen desselben Musters sind
+jeweils bytegleich. Die Dateigröße allein belegt keine fehlerfreie
+Übertragung. Eine unabhängige Auswertung der Rohdumps reproduzierte die
+Summen des ESP-Berichts. Die Dateinamen weisen in allen Dumps Bankauswahl 1
+als aktiv aus; sie wurde daher konservativ ausgeschlossen. Ebenso wurden
+186 Auswahl-/Adresspositionen als möglicherweise gespiegelt oder sonst
+unklar markiert. Das beweist weder eine Spiegelung noch deren Abwesenheit.
 
-| Bankauswahl | Vorläufige Beobachtung |
-|---|---|
-| 0 | 833 passende Bytes; längste zusammenhängende Bereiche `DC02–DD73` (370 Bytes), `D771–D837` (199 Bytes) und `DDC0–DE72` (179 Bytes). |
-| 1 | `C09C–CFD4` entsprach in allen drei Paaren dem Muster. Da die Bank aktiv war, ist sie konservativ nicht als sicherer Kandidat zu behandeln. |
-| 2 und 3 | Kein längerer passender Bereich. Nach dem OFF/ON-Szenario enthielten beide Folgedumps ausschließlich Nullbytes; die Ursache ist ungeklärt. |
+| Auswertung | Kandidaten nach Ausschlüssen |
+|---|---:|
+| OFF/ON, alle drei Muster | 4.211 Bytes |
+| BASIC, alle drei Muster | 806 Bytes |
+| Textverarbeitung, alle drei Muster | 863 Bytes |
+| **Alle neun Paare gemeinsam** | **787 Bytes** |
 
-Im BASIC-Folgedump ist in Bankauswahl 2 ab `C800` ein tokenisiertes
-Programm mit den Zeilennummern 10, 20 und 30 sowie den Texten
-`"hello world"` und `"test1"` erkennbar. Vermutlich entspricht es
-`10 PRINT "hello world"`, `20 PRINT "test1"` und `30 GOTO 10`;
-die Tokeninterpretation ist nicht vollständig gesichert. Im
-Textverarbeitungs-Folgedump steht in Bankauswahl 3 ab `C008` und `DCA0`
-der Text `Textverarbeitung 1`.
+Alle 787 gemeinsamen Kandidaten liegen in Bankauswahl 0, verteilt auf
+mehrere Bereiche. Die größten zusammenhängenden Bereiche:
 
-Die Daten belegen, dass die Inhalte nach den beschriebenen Schritten
-lesbar waren, nicht jedoch, ob oder wie sie dauerhaft gespeichert wurden.
-Muster 2 und 3 sowie weitere Wiederholungen stehen aus. Keiner der
-gefundenen Bereiche ist damit als frei, unabhängig oder batteriegepuffert
-bewiesen. Die Rohdumps werden nicht veröffentlicht.
+| Bank | Bereich | Größe |
+|---|---|---:|
+| 0 | `DC02–DD73` | 370 Bytes |
+| 0 | `D771–D837` | 199 Bytes |
+| 0 | `DDC0–DE5F` | 160 Bytes |
+
+In Bank 1 passte auch der lange Bereich `C09C–CFD4` in allen neun Paaren
+zum Muster; die aktive Bank ist jedoch kein sicherer Kandidat. In Bank 2
+und 3 passte **kein Byte in allen neun Paaren**. Die beiden Folgedumps des
+reinen OFF/ON-Szenarios enthielten dort jeweils nur Nullbytes; ob das
+Initialisierung oder eine andere Ursache ist, bleibt offen.
+
+Im BASIC-Folgedump finden sich in Bankauswahl 2 ab `C800` unter anderem
+Zeilennummern und Text eines vermutlich tokenisierten Programms. Für den
+ersten Lauf wurde es als `10 PRINT "hello world"`, `20 PRINT "test1"`
+und `30 GOTO 10` interpretiert; die Tokeninterpretation ist nicht
+vollständig gesichert. Im Textverarbeitungs-Folgedump ist in Bankauswahl 3
+ab `C008` und `DCA0` der Text `Textverarbeitung 1` sichtbar. Das beweist
+weder vollständige Kenntnis des Formats noch, ob die Daten später ohne
+erneutes Laden verwendet werden.
+Die Rohdumps und der ESP-Bericht bleiben lokal und werden nicht
+veröffentlicht.
+
+**Bewertung:** `DC02–DD73` ist der beste bisherige zusammenhängende
+Testkandidat, kein garantiert freier oder unabhängiger Speicher.
+Ausschalten bei unveränderter Versorgung beweist keine Batteriepufferung;
+Firmware-, Bildschirm- und Cartridge-Zugriffe können RAM verändern.
+Wiederholungen, längere Ausschaltzeiten und ein gezielter Spielstandstest
+stehen noch aus.
+
+### Was wäre für Variablen möglich?
+
+Derzeit sind **0 Bytes als frei und dauerhaft bestätigt**. Falls sich der
+370-Byte-Kandidat bewährt, könnte ein eigenes Spiel beispielsweise
+8 Bytes für Kennung, Version und Prüfdaten, 8 Bytes für vier 16-Bit-Zähler,
+24 Bytes für 24 Inventarplätze und 8 Bytes für 64 Ja/Nein-Ereignisse
+verwenden. Das wären 48 Bytes; rechnerisch blieben 322 Bytes. Das ist ein
+Beispiel für ein selbst definiertes Format, nicht der Speicherbedarf von
+Variablen im internen BASIC. Die 787 Bytes liegen nicht zusammenhängend
+und dürfen nicht ungeprüft als ein Block genutzt werden.
+
+## Testkonzept: BASIC- und Editor-Daten selbst schreiben
+
+**Nur ein Plan, noch nicht implementiert oder auf Hardware erprobt.**
+Ein Versuch kann Arbeitsdaten und Systemstrukturen zerstören. Keine
+anderen wichtigen Daten verwenden; die Cartridge nur ausgeschaltet
+einsetzen oder entfernen. Ein RAM-Dump ist keine Wiederherstellung.
+Alle Abweichungen und die genaue Reihenfolge dokumentieren.
+
+### 1. Kontrolle ohne Schreibversuch
+
+Für BASIC und Textverarbeitung getrennt:
+
+1. Ohne Cartridge im internen BASIC das folgende Testprogramm eingeben
+   und mit `LIST` kontrollieren:
+
+   ```basic
+   10 PRINT "RTEST A1"
+   20 END
+   ```
+
+2. Ausschalten, RAM-Erhaltungscartridge einsetzen und mit `R` einen Dump
+   senden. **Keine Mustertaste `1–3` drücken.**
+3. Ausschalten, Cartridge entfernen und internes BASIC wieder starten.
+   Ohne vorheriges `LOAD` mit `LIST` prüfen, ob `RTEST A1` noch erscheint.
+4. Den Ablauf getrennt in der Textverarbeitung mit dem Text `RTEST A1`
+   wiederholen. Beobachten, ob der Text ohne erneutes Laden erscheint.
+
+Damit testen wir, ob der Übergang ohne Eingriff funktioniert. Falls nicht,
+zunächst den Übergang untersuchen; ein späterer Fehlschlag würde sonst
+nichts über das Schreiben aussagen. Separat kann man denselben Versuch mit
+ausdrücklichem Speichern und Laden durchführen: Arbeitskopie und
+gespeicherte Datei sind nicht automatisch dasselbe.
+
+Für solche Dumps im ESP jeweils einen freien Empfangsplatz vorbereiten und
+`R` drücken. Ein Danach-Platz benötigt vorher eine Referenz im selben
+Paar. Die Muster-/Szenarionamen sind dabei nur Ablageplätze: Da kein
+Muster geschrieben wird, ist der automatische Musterbericht für diese
+Aufnahmen **nicht aussagekräftig**. Dateiname, Zeitpunkt und Schritt
+notieren; bei Bedarf ein neues Experiment anlegen.
+
+### 2. Gleiche Länge, ein anderes Zeichen
+
+Bei erfolgreicher Kontrolle je Anwendung zwei getrennte Durchläufe
+aufnehmen: einmal `RTEST A1`, einmal `RTEST B1`. Beide Texte sind gleich
+lang und unterscheiden sich nur bei `A`/`B`. Zusätzliche unveränderte
+Kontrolldumps zeigen einen Teil der Änderungen durch Neustart und
+Cartridge selbst. Bank 2 um `C800` sowie Bank 3 um `C008` und `DCA0`
+sind Suchstellen; Textkopien, Zeiger und Längen müssen anhand der aktuellen
+Dumps geprüft werden, statt ein Format vorauszusetzen.
+
+### 3. Ein einzelnes Byte gezielt ändern
+
+Nach bestätigtem Kontrollablauf ein neues `RTEST A1` eingeben und dumpen.
+Eine geeignete Cartridge soll dann genau das untersuchte `A` von `41` auf
+`42` hex ändern – **nur wenn** die aktuelle Bank/Adresse zuvor `41`
+enthält – und Bank, Adresse, Vorherwert und Rücklesewert protokollieren.
+Nach ausgeschaltetem Cartridge-Wechsel prüfen, ob die Anwendung
+`RTEST B1` anzeigt, und erneut dumpen. BASIC und Editor einzeln testen;
+Kopien nicht gleichzeitig ändern, bevor ihre Bedeutung bekannt ist.
+
+Die aktuelle RAM-Erhaltungscartridge kann dies nicht schreiben. Die
+[MegaCart](../261207_megacart/README.md) besitzt einen Byte-Monitor; eine
+gezielte Testfunktion mit Vorherwertprüfung und Rücklesen wäre noch zu
+entwickeln und zu prüfen. Die ESP-Aufnahme der RAM-Erhaltungscartridge
+darf nicht ohne Protokollprüfung als kompatibel zur MegaCart vorausgesetzt
+werden. Ein Fehlschlag beweist nicht, dass die Injektion grundsätzlich
+unmöglich ist: Neustart, andere Kopien oder Verwaltungsdaten können das
+Ergebnis beeinflussen. Längere Texte und veränderte Längen folgen erst
+nach einem erfolgreichen Einzelbyte-Test.
+
+### 4. Praktische Kapazität bestimmen
+
+Getrennt ein neues BASIC-Programm bzw. Textdokument anlegen und den
+angezeigten freien Speicher notieren, **falls vorhanden**. Dann
+schrittweise Text hinzufügen, beispielsweise wiederholt:
+
+```text
+0123456789ABCDEF
+```
+
+Das sind 16 sichtbare Zeichen; acht solche Zeilen ergeben 128 sichtbare
+Zeichen. Zeilenenden, BASIC-Zeilennummern, Tokens und Verwaltungsdaten
+benötigen eventuell zusätzlichen Speicher. Nach jedem Schritt Stand
+notieren und bei Bedarf dumpen; bis zur Eingabe- oder Speichergrenze
+fortfahren. Im BASIC tatsächliche nummerierte Programmzeilen eingeben,
+nicht nur Text ausgeben. Die gemessene Eingabegrenze ist nicht automatisch
+freier Speicher für eine andere Anwendung.
 
 ## Build und Modelltests
 
