@@ -13,15 +13,19 @@ auf echter Hardware. Von den BASIC-Injektionsproben `B` laufen die Stufen 1
 bis 3 laut Nutzerrückmeldung; Stufen 4 und 5 lassen sich listen, enden bei
 `RUN` aber mit `BASIC OUT OF MEMORY`. Die Software liefert nur
 **Kandidaten**; eine sichere freie Speicherregion oder Batteriepufferung ist
-nicht bewiesen.
+nicht bewiesen. Die neue Tokenprobe `V` injiziert jeweils einen einzelnen
+Tokenwert von `0x80` bis `0xFF` in einer eigenen BASIC-Zeile. Die neue
+Vollscan-Version ist gebaut, aber noch nicht auf Hardware getestet. Im
+vorherigen Drei-Token-Test endeten alle drei Versuche mit `SYNTAX ERROR`;
+`LIST` zeigte danach jeweils nur Zeilennummer 10, ohne Token-/Befehlstext.
 
 ## Fertige Images
 
 | Datei | Größe | SHA-256 |
 |---|---:|---|
-| **Aktuell:** [`ram-persistence-64k-20261221-215644-817751Z.bin`](out/ram-persistence-64k-20261221-215644-817751Z.bin) | 65.536 B | `86e2f93b02774a5daf9277d2d64f716b6bbdc45c610952216151c14b52b1ad8f` |
-| Vorherige Version: [`ram-persistence-64k-20261220-214330-619848Z.bin`](out/ram-persistence-64k-20261220-214330-619848Z.bin) | 65.536 B | `37d75c5fcc055248394909ac445331f28068ccbca244c3eec71a1d979e45c874` |
-| Ältere Cartridge ohne `T`: [`ram-persistence-64k-20261217-144412-041319Z.bin`](out/ram-persistence-64k-20261217-144412-041319Z.bin) | 65.536 B | `e3dd86d31a110a207c49f1b4f5df88101411c54e42ff10a3f3f7665eb0cca948` |
+| **Aktuell:** [`ram-persistence-64k-20261221-223906-509613Z.bin`](out/ram-persistence-64k-20261221-223906-509613Z.bin) | 65.536 B | `f3e85ff4545ec2ea65195d185704e6afb633c9911040f94994dc47825a8d1dbd` |
+| Vorherige Version: [`ram-persistence-64k-20261221-222646-512298Z.bin`](out/ram-persistence-64k-20261221-222646-512298Z.bin) | 65.536 B | `bd4f453fb2b53edd1869ca9c931fa1c0ef62d1854106742778c042b03e4c53c1` |
+| Ältere Version: [`ram-persistence-64k-20261221-215644-817751Z.bin`](out/ram-persistence-64k-20261221-215644-817751Z.bin) | 65.536 B | `86e2f93b02774a5daf9277d2d64f716b6bbdc45c610952216151c14b52b1ad8f` |
 | [`ram-persistence-esp8266-20261217-145730-842371Z.bin`](out/ram-persistence-esp8266-20261217-145730-842371Z.bin) | 381.072 B | `38b5a8d3a0cda304a3eba41aad2e8d0f81f0729807242d717d8df27ac299b70d` |
 
 OneROM auf **27C512** einstellen und die gesamte Datei als Cartridge-Inhalt
@@ -60,6 +64,11 @@ verfügbar; die Firmware formatiert bei einem Einbindungsfehler nicht selbst.
   fehlgeschlagene oder unterbrochene Schreibvorgänge können Daten teilweise
   überschreiben. Hardwaretests bestätigen bisher die Ausführung der Stufen
   1 und 2; bei 4 und 5 erscheint `BASIC OUT OF MEMORY`.
+* Die BASIC-Tokenprobe `V` überschreibt das aktuelle Programm mit 128
+  unbekannten Tokenbytes. Die Probe ist zum Anzeigen mit `LIST` gedacht;
+  **nicht `RUN` ausführen**. Ein Token könnte einen unerwarteten Befehl
+  auslösen, abstürzen oder RAM/Dateien verändern. Nur an einem entbehrlichen
+  Gerät und mit gesicherten BASIC- und Dateidaten testen.
 * Cartridge ausschließlich bei ausgeschaltetem 6000SL einsetzen/entfernen.
   Keine Spannung im laufenden Betrieb umstecken, keine Batterien entfernen.
   Ggf. das Gerät zurücksetzen, wenn die interne Firmware das anbietet.
@@ -521,7 +530,12 @@ solange das Dokument nicht gelöscht wurde. Damit ist für diesen Ablauf
 belegt, dass der Editor den ab `C008` geschriebenen Text mit dem Endzeiger
 bei `C006–C007` übernimmt. Es ist kein Beweis für einen allgemeinen
 Dateiimport, UTF-8-Kodierung, beliebige Zeichen oder einen sicheren
-Speicherbereich außerhalb dieser Probe.
+Speicherbereich außerhalb dieser Probe. Als zusätzliche, nicht kontrollierte
+Beobachtung blieb der 7-KiB-Text laut Nutzerrückmeldung auch nach mehreren
+Neustarts und BASIC-RAM-Injektionstests erhalten; danach wurde die interne
+Textverarbeitung geöffnet. Das stärkt den Hinweis auf Persistenz über diese
+Abläufe, ersetzt aber keinen gezielten Aus-/Einschalttest mit dokumentierten
+Bedingungen.
 
 | Taste | Textlänge | Inhalt |
 |---|---:|---|
@@ -634,6 +648,43 @@ Listing beweist weder Ausführbarkeit noch Pufferung nach Neustart oder
 Speicherung. Ergebnisse und eventuelle Fehlermeldungen dokumentieren. Die
 Rohdumps nicht ins Repository übernehmen.
 
+## BASIC-Tokenprobe `V`
+
+Die Cartridge injiziert alle 128 Bytewerte `0x80–0xFF`, jeweils allein als
+Token in einer eigenen BASIC-Zeile. Das ergibt Zeile `10` mit Token `0x80`,
+Zeile `20` mit `0x81`, bis Zeile `1280` mit `0xFF`. Werte unter `0x80` sind
+in diesem Format normale ASCII-/Steuerbytes und keine Ein-Byte-Token aus
+dem untersuchten Bereich. Das Programm belegt 777 Bytes inklusive Header
+und Linkwörtern und endet bei `CB09`.
+
+Die aktuelle Cartridge-Version schreibt den Scan im Hauptmenü über `V`,
+danach Auswahl `1` und zwei ENTER-Bestätigungen. Wie bei `B` prüft sie
+`JOHN`-Signatur, aktive Bank und einen punktuellen Aliasvergleich. Sie
+überschreibt das bestehende BASIC-Programm in Bankauswahl 2; vorher sichern.
+Nach `TOKENSCAN OK` ausschalten, Cartridge bei ausgeschaltetem Gerät
+entfernen und das interne BASIC starten. **Nur `LIST` verwenden, nicht
+`RUN`.** Das Listing soll zeigen, ob zu einzelnen Tokenbytes ein Text
+erscheint oder nur die Zeilennummer sichtbar ist. Die Cartridge selbst
+prüft nur, ob die geschriebenen RAM-Bytes zurückgelesen werden konnten.
+
+Die Probe dient der Anzeige, nicht der Ausführung unbekannter Befehle.
+Sollte `LIST` hängen oder abstürzen, abbrechen und das Ergebnis notieren.
+Jeder Token steht in einer eigenen Zeile, damit ein problematischer Eintrag
+die übrigen nicht schon durch `RUN` ausführt; ungewöhnliches Verhalten im
+`LIST` ist trotzdem möglich. Die Probe stellt das vorherige BASIC-Programm
+nicht wieder her.
+
+**Ergebnis der vorherigen Drei-Token-Version:** `0x85`, `0xA2` und `0xA3`
+wurden jeweils als `TOKEN(10)` injiziert. Laut Nutzerrückmeldung ergaben
+alle drei beim `RUN` einen Syntaxfehler; `LIST` zeigte danach nur Zeile
+`10`, ohne Token-/Befehlstext. Diese Werte stammen aus leeren bzw. RAM-Stub-
+Einträgen der verwandten
+[Genio-2000-Tokentabelle](https://github.com/kresp0/vtech-genio2000/blob/12516c27af713c46a26823e3719ee0313334cd29/docs/firmware/BASIC_TOKENS.md).
+Der 6000SL-Test hat damit keinen dieser drei als ausführbaren Befehl
+bestätigt. Er beweist weder, dass die gesamte Tokenliste inkompatibel ist,
+noch liefert er eine `VOICE`-Token-ID; `VOICE(10)` wurde bei direkter
+Eingabe mit einem Fehler abgewiesen.
+
 ## Build und Modelltests
 
 Benötigt werden SDCC/`sdasz80`, ein C++-Compiler, Python 3 mit `z80`
@@ -648,7 +699,8 @@ make -C examples/ram_persistence_gl6000sl firmware
 
 `check` prüft den tatsächlichen Z80-Code unter anderem auf vollständige
 Musterschreibvorgänge, Bankspiegelungen im Modell, Abbruch/Bestätigung,
-das vollständige RAM-Übertragungsformat, den ESP-Aufnahmeworkflow und die
+die BASIC-Testprogramme einschließlich aller 128 Tokenzeilen, das
+vollständige RAM-Übertragungsformat, den ESP-Aufnahmeworkflow und die
 ESP-Auswertungslogik.
 Dabei werden die tatsächlichen Z80-Sendedaten auch mit dem ESP-Empfänger
 geprüft. `cart` erzeugt nach diesen Tests eine 64-KiB-BIN; `firmware`

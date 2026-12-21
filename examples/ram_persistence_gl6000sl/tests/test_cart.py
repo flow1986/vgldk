@@ -114,6 +114,51 @@ class CartridgeTest(unittest.TestCase):
         banks.flush()
         return before, bytes(target), "".join(display)
 
+    def run_basic_token_injection(self, keys, initial=1, invalid_header=False,
+                                  aliased=False, forbid_write=False):
+        cpu = new_cpu()
+        mapping = (0, 1, 1, 3) if aliased else (0, 1, 2, 3)
+        banks = Banks(cpu, mapping, initial)
+        target = banks.banks[banks.mapping[2]]
+        target[0x800:0x809] = b"JOHN\x34\xc8\x00\x1b\xc8"
+        if invalid_header:
+            target[0x800] = ord("X")
+        if initial == 2 or aliased:
+            cpu.set_memory_block(0xc000, target)
+        cpu.pc, cpu.sp = SYMBOLS["_basic_token_menu"], 0xcffe
+        cpu.set_memory_block(cpu.sp, b"\x00\x40")
+        banks.flush()
+        before = bytes(target)
+        inputs, display = iter(keys), []
+        for name in ("_keyboard_inkey", "_lcd_putchar", "_lcd_clear"):
+            cpu.set_breakpoint(SYMBOLS[name])
+        if forbid_write:
+            cpu.set_breakpoint(SYMBOLS["_probe_write"])
+        cpu.set_breakpoint(0x4000)
+        for _ in range(30000):
+            cpu.ticks_to_stop = 1000000
+            cpu.run()
+            if cpu.pc == 0x4000:
+                break
+            if forbid_write and cpu.pc == SYMBOLS["_probe_write"]:
+                self.fail("attempted a write after the BASIC precondition failed")
+            if cpu.pc == SYMBOLS["_keyboard_inkey"]:
+                try:
+                    cpu.a = next(inputs)
+                except StopIteration:
+                    self.fail("BASIC token menu requested an unexpected key")
+            elif cpu.pc not in (SYMBOLS["_lcd_putchar"], SYMBOLS["_lcd_clear"]):
+                continue
+            elif cpu.pc == SYMBOLS["_lcd_putchar"]:
+                display.append(chr(cpu.a))
+            cpu.pc = cpu.memory[cpu.sp] | cpu.memory[cpu.sp + 1] << 8
+            cpu.sp += 2
+        else:
+            self.fail("BASIC token test did not return")
+        self.assertEqual(banks.selected, initial)
+        banks.flush()
+        return before, bytes(target), "".join(display)
+
     def run_editor_injection(self, keys, initial=1, nonempty=False,
                              invalid_signature=False, aliased=False,
                              forbid_write=False):
@@ -389,6 +434,44 @@ class CartridgeTest(unittest.TestCase):
                 self.assertEqual(before[0x800:0x810], after[0x800:0x810])
                 self.assertIn(case["message"], display)
 
+    def test_basic_token_scan_writes_all_token_values_with_numbered_links(self):
+        before, after, display = self.run_basic_token_injection(
+            b"1\r\r\r\x1b"
+        )
+        end = 0xc809 + 128 * 6
+        expected = bytearray(b"JOHN")
+        expected.extend(end.to_bytes(2, "little"))
+        expected.extend(b"\x00")
+        expected.extend((0xc80d).to_bytes(2, "little"))
+        for index in range(128):
+            line_number = (index + 1) * 10
+            record_end = 0xc809 + index * 6 + 4
+            next_link = record_end + 6 if index < 127 else 0
+            expected.extend(line_number.to_bytes(2, "little"))
+            expected.extend((0x80 + index, 0))
+            expected.extend(next_link.to_bytes(2, "little"))
+        self.assertEqual(len(expected), end - 0xc800)
+        self.assertEqual(after[0x800:0x800 + len(expected)], expected)
+        self.assertEqual(after[0x800 + len(expected):], before[0x800 + len(expected):])
+        self.assertIn("128 ZEILEN 80-FF", display)
+        self.assertIn("TOKENSCAN OK", display)
+
+    def test_basic_token_cancel_or_invalid_target_never_writes(self):
+        cases = (
+            (b"1\x1b\x1b", {}, ""),
+            (b"1\r\r\x1b", {"invalid_header": True}, "JOHN-HEADER FEHLT"),
+            (b"1\r\r\x1b", {"aliased": True}, "BANK-ALIAS MOEGLICH"),
+            (b"1\r\r\x1b", {"initial": 2}, "BANK 2 AKTIV/UNBEKANNT"),
+        )
+        for keys, kwargs, message in cases:
+            with self.subTest(keys=keys, kwargs=kwargs):
+                before, after, display = self.run_basic_token_injection(
+                    keys, forbid_write=bool(message), **kwargs
+                )
+                self.assertEqual(before[0x800:0x810], after[0x800:0x810])
+                if message:
+                    self.assertIn(message, display)
+
     def test_menu_opens_editor_test(self):
         cpu = new_cpu()
         banks = Banks(cpu, (0, 1, 2, 3))
@@ -453,6 +536,28 @@ class CartridgeTest(unittest.TestCase):
             cpu.sp += 2
         else:
             self.fail("menu did not open BASIC injection menu")
+
+    def test_menu_opens_basic_token_menu(self):
+        cpu = new_cpu()
+        Banks(cpu, (0, 1, 2, 3))
+        cpu.pc, cpu.sp = SYMBOLS["_main"], 0xcffe
+        cpu.set_memory_block(cpu.sp, b"\x00\x40")
+        for name in ("_keyboard_inkey", "_lcd_putchar", "_lcd_clear"):
+            cpu.set_breakpoint(SYMBOLS[name])
+        cpu.set_breakpoint(SYMBOLS["_basic_token_menu"])
+        for _ in range(5000):
+            cpu.ticks_to_stop = 1000000
+            cpu.run()
+            if cpu.pc == SYMBOLS["_basic_token_menu"]:
+                break
+            if cpu.pc == SYMBOLS["_keyboard_inkey"]:
+                cpu.a = ord("V")
+            elif cpu.pc not in (SYMBOLS["_lcd_putchar"], SYMBOLS["_lcd_clear"]):
+                continue
+            cpu.pc = cpu.memory[cpu.sp] | cpu.memory[cpu.sp + 1] << 8
+            cpu.sp += 2
+        else:
+            self.fail("menu did not open BASIC token menu")
 
     def test_serial_output_uses_uart_bits_at_default_delay(self):
         cpu = new_cpu()

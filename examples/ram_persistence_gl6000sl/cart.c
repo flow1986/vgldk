@@ -477,6 +477,92 @@ void basic_injection_menu(void) {
 	}
 }
 
+static byte basic_write_token_program(void) {
+	static const byte signature[] = {'J', 'O', 'H', 'N'};
+	word i, line, record_end, first_link = 0, next_link;
+	word address = BASIC_PROGRAM_START;
+	byte j;
+	for (i = 0; i < 128; i++) {
+		line = (i + 1) * 10;
+		if (!basic_store_byte(&address, (byte)line) ||
+		    !basic_store_byte(&address, (byte)(line >> 8)) ||
+		    !basic_store_byte(&address, (byte)(0x80 + i)) ||
+		    !basic_store_byte(&address, 0)) return 0;
+		record_end = address;
+		if (i == 0) first_link = record_end;
+		next_link = i < 127 ? record_end + 6 : 0;
+		if (!basic_store_byte(&address, (byte)next_link) ||
+		    !basic_store_byte(&address, (byte)(next_link >> 8))) return 0;
+	}
+	if (address != BASIC_PROGRAM_START + 128 * 6 ||
+	    address > BASIC_PROGRAM_LIMIT) return 0;
+	if (!ram_write_byte(2, BASIC_HEADER_START + 4, (byte)address) ||
+	    !ram_write_byte(2, BASIC_HEADER_START + 5, (byte)(address >> 8)) ||
+	    !ram_write_byte(2, BASIC_HEADER_START + 6, 0) ||
+	    !ram_write_byte(2, BASIC_HEADER_START + 7, (byte)first_link) ||
+	    !ram_write_byte(2, BASIC_HEADER_START + 8, (byte)(first_link >> 8)))
+		return 0;
+	for (j = 0; j < sizeof(signature); j++)
+		if (!ram_write_byte(2, BASIC_HEADER_START + j, signature[j]))
+			return 0;
+	return 1;
+}
+
+static void basic_token_injection_test(void) {
+	byte active, status;
+	lcd_clear();
+	text("BASIC TOKENSCAN\n");
+	text("128 ZEILEN 80-FF\n");
+	text("NUR LIST, NICHT RUN!\nPROGRAMM WIRD ERSETZT!\n");
+	text("ENTER: WEITER ESC: ABBRUCH");
+	if (wait_key() != 13) return;
+
+	active = bank_register();
+	if (active > 3 || active == 2) {
+		text("\nBANK 2 AKTIV/UNBEKANNT.\nKEIN ZIELSCHREIBEN. TASTE.");
+		wait_key();
+		return;
+	}
+	status = basic_target_status(active);
+	if (status) {
+		text(status == 1 ? "\nJOHN-HEADER FEHLT." :
+		                   "\nBANK-ALIAS MOEGLICH.");
+		text("\nKEIN ZIELSCHREIBEN. TASTE.");
+		wait_key();
+		return;
+	}
+	lcd_clear();
+	text("BANK 2 WIRD ERSETZT!\n");
+	text("128 TOKENS 80-FF\n");
+	text("ENTER: SCHREIBEN\nESC: ABBRUCH");
+	if (wait_key() != 13) return;
+	if (!basic_write_token_program()) {
+		text("\nBASIC TEILWEISE GEAENDERT.\nKEIN ROLLBACK. TASTE.");
+		wait_key();
+		return;
+	}
+	lcd_clear();
+	text("TOKENSCAN OK.\n");
+	text("128 ZEILEN 80-FF\n");
+	text("NUR LIST, NICHT RUN!\n");
+	text("ENTER: ZURUECK");
+	while (wait_key() != 13) {}
+}
+
+void basic_token_menu(void) {
+	byte key;
+	for (;;) {
+		lcd_clear();
+		text("BASIC TOKENSCAN\n");
+		text("1:128 TOKENS\n");
+		text("80-FF / NUR LIST\n");
+		text("ESC: ZURUECK");
+		key = wait_key();
+		if (key == 27) return;
+		if (key == '1') basic_token_injection_test();
+	}
+}
+
 static void send_byte(void) __naked {
 	__asm
 	dec sp
@@ -560,6 +646,7 @@ static void menu(void) {
 		text("T: EDITOR 3 -> 4\n");
 		text("I: TEXT-LAENGE TEST\n");
 		text("B: BASIC TEXTTEST\n");
+		text("V: TOKEN SCAN\n");
 		text("OFF: AUSSCHALTEN\n");
 		text("ESP ZUERST VORBEREITEN.");
 		key = wait_key();
@@ -567,6 +654,7 @@ static void menu(void) {
 		else if (key == 't' || key == 'T') editor_test();
 		else if (key == 'i' || key == 'I') editor_injection_menu();
 		else if (key == 'b' || key == 'B') basic_injection_menu();
+		else if (key == 'v' || key == 'V') basic_token_menu();
 		else if (key >= '1' && key <= '3') {
 			pattern = key;
 			lcd_clear();
