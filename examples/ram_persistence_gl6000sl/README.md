@@ -441,18 +441,63 @@ Bankauswahlen bereitgestellt. Beobachtungen in **Bankauswahl 3**:
 * Auf Zeile `13` folgen `15` und `16`. Der Nutzer bestätigte, die `14`
   beim Eingeben vergessen zu haben; daraus folgt kein Editorfehler.
 
-Als nächster Vergleich kann nur das letzte Zeichen von `ENDE` zu `F`
-geändert werden, sodass `ENDF` entsteht. Den veränderten Stand wie oben
-über einen freien, passend vorbereiteten ESP-Empfangsplatz mit `R` dumpen
-und beide Rohdumps vergleichen. So lässt sich eine gleich lange Änderung
-untersuchen; zusätzliche Änderungen durch Neustart und Cartridge bleiben
-möglich. Die Rohdumps gehören nicht ins öffentliche Repository.
+### Weitere Editor-Dumps: Zeile 14, Sonderzeichen und leeres Dokument
+
+Vier weitere 32.768-Byte-Dumps wurden am 21.12.2026 verglichen. Die
+Dateinamen `p1-editor-ref/after` und `p2-off-ref/after` bezeichnen die
+bereitgestellten Aufnahmen; die Muster-/Szenarionamen sind keine Aussage
+über einen Musterschreibtest.
+
+* In `p1-editor-ref` enthält der Text `ENDF`, aber Zeile `14` fehlt. In
+  `p1-editor-after` ist Zeile `14` eingefügt und `ENDF` unverändert. Der
+  Textbereich wächst von `C008–C1C2` (443 Bytes, 23 `0D`) auf
+  `C008–C1D9` (466 Bytes, 24 `0D`); der Endzeiger ändert sich passend von
+  `C1C3` auf `C1DA`. Der Vergleich umfasst 289 geänderte Bytes insgesamt,
+  davon 198 in Bankauswahl 3. Die zusätzlichen Änderungen außerhalb des
+  zusammenhängenden Texts können auch Laufzeit- und Cartridge-Arbeitsdaten
+  enthalten.
+* In `p2-off-ref` reicht der Textbereich von `C008` bis `C220` (536 Bytes)
+  und enthält Sonderzeichen, Leerzeile und Umlaute. Die Bytes
+  `84 94 81 8E 99 9A` entsprechen `ä ö ü Ä Ö Ü` in einer
+  Ein-Byte-Kodierung (CP437-kompatibel); der Text ist nicht UTF-8. Die
+  letzte Zeichenfolge `ende2` endet vor dem Endzeiger ohne abschließendes
+  `0D`.
+* In `p2-off-after` sind Anfangs- und Endzeiger beide `C008`, passend zu
+  einem leeren Dokument. Der frühere Haupttext ab `C008` ist im Dump
+  trotzdem bytegleich noch vorhanden. Ein weiterer Bereich ab `DCA0`
+  ändert sich; seine Funktion ist weiterhin ungeklärt. Das leere Dokument
+  scheint daher zumindest in diesem Versuch durch Verwaltungsdaten bzw.
+  Zeiger markiert zu werden und nicht durch vollständiges Löschen des
+  Hauptpuffers.
+* In allen vier neuen Dumps steht `WANG` bei `C000`; bei `C004–C007`
+  stehen die als Anfangs- und Endzeiger interpretierbaren Little-Endian-
+  Adressen. Zusammen mit den früheren kurzen Textdumps ist das ein
+  wiederholtes Formatindiz, aber noch keine bestätigte Spezifikation.
+  Der Vergleich `p2-off-ref → p2-off-after` umfasst 790 geänderte Bytes,
+  davon 90 in Bankauswahl 3 und 699 in Bankauswahl 0; nicht alle Änderungen
+  lassen sich dem Editor zuordnen.
+
+**Folgerung:** Ein eng begrenzter Test-Cartridge-Prototyp zum Einsetzen
+eines fest vorgegebenen Texts in ein leeres Editor-Dokument erscheint
+plausibel: `WANG` und die erwarteten Zeiger prüfen, einen kurzen Puffer
+schreiben, den Endzeiger aktualisieren und anschließend Rücklesen sowie
+Anzeige im internen Editor prüfen. Das ist noch nicht implementiert oder
+auf Hardware erprobt. Die Funktion weiterer Kopien, Verwaltungsdaten,
+Zeichenkodierung für alle Tastaturzeichen, maximale Textlänge und Verhalten
+bei unterschiedlichen Zuständen bleiben offen. Die vorhandene ESP-
+Übertragung sendet RAM-Dumps nur von der Cartridge zum ESP; für einen
+Textimport von außen wäre zusätzlich ein Rückkanal bzw. ein neues
+Übertragungsprotokoll nötig. Rohdumps gehören nicht ins öffentliche
+Repository.
 
 ## Testkonzept: BASIC- und Editor-Daten selbst schreiben
 
 **Das folgende allgemeine Testkonzept ist noch nicht implementiert oder
 auf Hardware erprobt.** Der spezielle Editor-Test `3` zu `4` oben wurde
-inzwischen erfolgreich auf Hardware durchgeführt.
+inzwischen erfolgreich auf Hardware durchgeführt. Die neueren Dumps
+stützen die oben beschriebene Hypothese für einen eng begrenzten
+Test-Cartridge-Prototyp; sie bestätigen weder ein allgemeines Editorformat
+noch einen Textimport von außen.
 Ein Versuch kann Arbeitsdaten und Systemstrukturen zerstören. Keine
 anderen wichtigen Daten verwenden; die Cartridge nur ausgeschaltet
 einsetzen oder entfernen. Ein RAM-Dump ist keine Wiederherstellung.
