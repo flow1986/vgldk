@@ -9,10 +9,11 @@ Andere RAM-Bereiche werden nicht vollständig erfasst.
 **Status:** Experimentell. Alle neun Muster-/Szenariopaare eines echten
 GL6000SL wurden ausgewertet. Der gezielte Editor-Schreibversuch `T` und alle
 sechs Längen der Editor-Textprobe `I` funktionierten laut Nutzerrückmeldung
-auf echter Hardware. Die BASIC-Injektionsproben `B` sind im Z80-Modell
-getestet, aber noch nicht auf echter Hardware erprobt. Die Software liefert
-nur **Kandidaten**; eine sichere freie Speicherregion oder Batteriepufferung
-ist nicht bewiesen.
+auf echter Hardware. Von den BASIC-Injektionsproben `B` laufen die Stufen 1
+und 2 laut Nutzerrückmeldung; Stufen 4 und 5 lassen sich listen, enden bei
+`RUN` aber mit `BASIC OUT OF MEMORY`. Stufe 3 wurde noch nicht getestet.
+Die Software liefert nur **Kandidaten**; eine sichere freie Speicherregion
+oder Batteriepufferung ist nicht bewiesen.
 
 ## Fertige Images
 
@@ -57,7 +58,8 @@ verfügbar; die Firmware formatiert bei einem Einbindungsfehler nicht selbst.
   prüft nicht die alten Zeiger und verlangt kein leeres Programm. Die
   bestehende BASIC-Datei muss vorher anderweitig gesichert werden;
   fehlgeschlagene oder unterbrochene Schreibvorgänge können Daten teilweise
-  überschreiben. Noch gibt es keine Hardwarebestätigung.
+  überschreiben. Hardwaretests bestätigen bisher die Ausführung der Stufen
+  1 und 2; bei 4 und 5 erscheint `BASIC OUT OF MEMORY`.
 * Cartridge ausschließlich bei ausgeschaltetem 6000SL einsetzen/entfernen.
   Keine Spannung im laufenden Betrieb umstecken, keine Batterien entfernen.
   Ggf. das Gerät zurücksetzen, wenn die interne Firmware das anbietet.
@@ -604,21 +606,30 @@ nicht ausschließen. Die Auswahl verlangt zwei ENTER-Bestätigungen.
 | `4` | 128 Zeilen, fortlaufende vierstellige Kennung | 3.081 B |
 | `5` | 140 Zeilen, fortlaufende vierstellige Kennung | 3.369 B |
 
+**Hardware-Ergebnis laut Nutzerrückmeldung:** Stufen `1` und `2` werden
+sowohl mit `LIST` angezeigt als auch mit `RUN` ausgeführt. Stufe `3`
+(64 Zeilen) wurde noch nicht getestet. Stufen `4` und `5` (128/140 Zeilen)
+werden mit `LIST` angezeigt, aber `RUN` meldet `BASIC OUT OF MEMORY`.
+Das bestätigt, dass ein Programm im RAM lesbar sein kann, obwohl es sich
+nicht mehr ausführen lässt. `RUN` benötigt zusätzliche Ressourcen; die
+genaue Speicheraufteilung bzw. Ursache der Grenze ist noch ungeklärt.
+
 Die drei kurzen Zeilen sind das angefragte Beispiel. **Achtung:** `GOTO 10`
-läuft unbegrenzt; `RUN` daher nur ausführen, wenn das Gerät anschließend
-ausgeschaltet werden darf. Die langen Programme geben pro Zeile eine
-Kennung aus und laufen nach der letzten Zeile aus.
+läuft unbegrenzt; `RUN` für Stufe `1` daher nur ausführen, wenn das Gerät
+anschließend ausgeschaltet werden darf. Stufe `2` läuft nach 16 PRINT-Zeilen
+aus. Für Stufe `3` ist die Ausführbarkeit offen. Die Stufen `4` und `5`
+nicht erneut mit `RUN` testen; laut bisherigem Hardwaretest endet das mit
+`BASIC OUT OF MEMORY`.
 
 Vorher das vorhandene Programm sichern. Gerät ausschalten, Cartridge
 einsetzen und starten. Im Cartridge-Menü `B` sowie eine Stufe wählen, den
 Warnhinweis zweimal mit ENTER bestätigen und auf `BASIC-PROGRAMM OK` warten.
 Bei einer Abweisung nicht versuchen, die Guards zu umgehen. Danach
 ausschalten, Cartridge entfernen und internes BASIC starten. Zuerst mit
-`LIST` prüfen, ob Zeilen, Nummern und Texte stimmen. `RUN` nur für die
-langen, endenden Programme vorsichtig ausprobieren; auch ein lesbares
-Listing beweist noch keine Pufferung nach Neustart oder Speicherung.
-Ergebnisse und eventuelle Fehlermeldungen dokumentieren. Die Rohdumps nicht
-ins Repository übernehmen.
+`LIST` prüfen, ob Zeilen, Nummern und Texte stimmen. Auch ein lesbares
+Listing beweist weder Ausführbarkeit noch Pufferung nach Neustart oder
+Speicherung. Ergebnisse und eventuelle Fehlermeldungen dokumentieren. Die
+Rohdumps nicht ins Repository übernehmen.
 
 ## Build und Modelltests
 
