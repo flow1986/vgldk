@@ -18,7 +18,7 @@ ist nicht bewiesen.
 
 | Datei | Größe | SHA-256 |
 |---|---:|---|
-| **Aktuell:** [`ram-persistence-64k-20261221-214912-671174Z.bin`](out/ram-persistence-64k-20261221-214912-671174Z.bin) | 65.536 B | `66e1ecf43de4a621d331dd32922c9f64ac4a6320b55d6869ce90ee0154df221c` |
+| **Aktuell:** [`ram-persistence-64k-20261221-215644-817751Z.bin`](out/ram-persistence-64k-20261221-215644-817751Z.bin) | 65.536 B | `86e2f93b02774a5daf9277d2d64f716b6bbdc45c610952216151c14b52b1ad8f` |
 | Vorherige Version: [`ram-persistence-64k-20261220-214330-619848Z.bin`](out/ram-persistence-64k-20261220-214330-619848Z.bin) | 65.536 B | `37d75c5fcc055248394909ac445331f28068ccbca244c3eec71a1d979e45c874` |
 | Ältere Cartridge ohne `T`: [`ram-persistence-64k-20261217-144412-041319Z.bin`](out/ram-persistence-64k-20261217-144412-041319Z.bin) | 65.536 B | `e3dd86d31a110a207c49f1b4f5df88101411c54e42ff10a3f3f7665eb0cca948` |
 | [`ram-persistence-esp8266-20261217-145730-842371Z.bin`](out/ram-persistence-esp8266-20261217-145730-842371Z.bin) | 381.072 B | `38b5a8d3a0cda304a3eba41aad2e8d0f81f0729807242d717d8df27ac299b70d` |
@@ -52,11 +52,12 @@ verfügbar; die Firmware formatiert bei einem Einbindungsfehler nicht selbst.
   Ihre punktuelle Alias-Prüfung beweist keine Unabhängigkeit der gesamten
   Bank und kann Teilspiegelungen übersehen.
 * Die BASIC-Probe `B` ersetzt das aktuelle BASIC-Programm in Bankauswahl 2
-  mit einer von fünf fest eingebauten Größen. Sie verlangt eine plausible
-  `JOHN`-Signatur und Zeiger, eine andere aktive Bank und eine punktuelle
-  Aliasprüfung. Die bestehende BASIC-Datei muss vorher anderweitig gesichert
-  werden; fehlgeschlagene oder unterbrochene Schreibvorgänge können Daten
-  teilweise überschreiben. Noch gibt es keine Hardwarebestätigung.
+  mit einer von fünf fest eingebauten Größen. Sie verlangt die `JOHN`-
+  Signatur, eine andere aktive Bank und eine punktuelle Aliasprüfung, aber
+  prüft nicht die alten Zeiger und verlangt kein leeres Programm. Die
+  bestehende BASIC-Datei muss vorher anderweitig gesichert werden;
+  fehlgeschlagene oder unterbrochene Schreibvorgänge können Daten teilweise
+  überschreiben. Noch gibt es keine Hardwarebestätigung.
 * Cartridge ausschließlich bei ausgeschaltetem 6000SL einsetzen/entfernen.
   Keine Spannung im laufenden Betrieb umstecken, keine Batterien entfernen.
   Ggf. das Gerät zurücksetzen, wenn die interne Firmware das anbietet.
@@ -587,11 +588,13 @@ ist **noch keine bestätigte 6000SL-Spezifikation**:
 
 ### Eingebaute Programme
 
-Im Hauptmenü `B` wählen. Vor dem Schreiben prüft die Cartridge `JOHN`,
-einige Zeigerbedingungen, dass Bank 2 nicht aktiv ist, und einen punktuellen
-16-Byte-Aliasvergleich. Bei fehlgeschlagener Prüfung wird kein gezielter
-Zielschreibvorgang gestartet. Die Prüfungen können Teilspiegelungen nicht
-ausschließen. Die Auswahl verlangt zwei ENTER-Bestätigungen.
+Im Hauptmenü `B` wählen. Vor dem Schreiben prüft die Cartridge nur die
+`JOHN`-Signatur, dass Bank 2 nicht aktiv ist, und einen punktuellen
+16-Byte-Aliasvergleich. Sie prüft **nicht** die alten BASIC-Zeiger und
+verlangt nicht, dass das Programm leer ist: Ein bestehendes Programm wird
+überschrieben. Bei fehlgeschlagener Signatur-/Bank-/Aliasprüfung wird kein
+gezielter Zielschreibvorgang gestartet. Die Prüfungen können Teilspiegelungen
+nicht ausschließen. Die Auswahl verlangt zwei ENTER-Bestätigungen.
 
 | Taste | Programm | RAM-Bedarf inkl. Header |
 |---|---|---:|

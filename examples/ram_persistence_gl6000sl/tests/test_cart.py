@@ -352,6 +352,22 @@ class CartridgeTest(unittest.TestCase):
                 self.assertEqual(after[0x1534:], before[0x1534:])
                 self.assertIn(f"{count} ZEILEN", display)
 
+    def test_basic_injection_overwrites_program_with_unusual_old_pointers(self):
+        before, after, display = self.run_basic_injection(
+            b"1\r\r\r\x1b", invalid_pointer=True
+        )
+        self.assertEqual(after[0x800:0x833], (
+            b"JOHN\x33\xc8\x00\x1b\xc8"
+            b"\x0a\x00\xb2 \x22hello world\x22\x00"
+            b"\x28\xc8"
+            b"\x14\x00\xb2 \x22test\x22\x00"
+            b"\x31\xc8"
+            b"\x1e\x00\x8d 10\x00"
+            b"\x00\x00"
+        ))
+        self.assertEqual(after[0x1534:], before[0x1534:])
+        self.assertIn("BASIC-PROGRAMM OK", display)
+
     def test_basic_injection_cancel_does_not_write(self):
         before, after, _ = self.run_basic_injection(b"1\x1b\x1b")
         self.assertEqual(before, after)
@@ -359,7 +375,6 @@ class CartridgeTest(unittest.TestCase):
     def test_basic_injection_refuses_invalid_or_aliased_target(self):
         cases = (
             {"invalid_header": True, "message": "JOHN-HEADER FEHLT"},
-            {"invalid_pointer": True, "message": "BASIC-ZEIGER UNPLAUSIBEL"},
             {"aliased": True, "message": "BANK-ALIAS MOEGLICH"},
             {"initial": 2, "message": "BANK 2 AKTIV/UNBEKANNT"},
         )

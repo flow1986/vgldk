@@ -292,27 +292,16 @@ void editor_injection_menu(void) {
 	}
 }
 
-static word basic_read_word(word address) {
-	word low = ram_read_byte(2, address);
-	return low | ((word)ram_read_byte(2, address + 1) << 8);
-}
-
 static byte basic_target_status(byte active) {
 	byte i, same;
 	static const byte signature[] = {'J', 'O', 'H', 'N'};
-	word end, first_link;
 	for (i = 0; i < sizeof(signature); i++)
 		if (ram_read_byte(2, BASIC_HEADER_START + i) != signature[i]) return 1;
-	if (ram_read_byte(2, BASIC_HEADER_START + 6) != 0) return 2;
-	end = basic_read_word(BASIC_HEADER_START + 4);
-	first_link = basic_read_word(BASIC_HEADER_START + 7);
-	if (end < BASIC_PROGRAM_START + 2 || end > BASIC_PROGRAM_LIMIT ||
-	    first_link < BASIC_PROGRAM_START + 2 || first_link >= end) return 2;
 	same = 1;
 	for (i = 0; i < 16; i++)
 		if (ram_read_byte(active, BASIC_HEADER_START + i) !=
 		    ram_read_byte(2, BASIC_HEADER_START + i)) same = 0;
-	return same ? 3 : 0;
+	return same ? 2 : 0;
 }
 
 static word basic_record_length(byte simple, word line) {
@@ -447,7 +436,6 @@ static void basic_injection_test(byte key) {
 	status = basic_target_status(active);
 	if (status) {
 		text(status == 1 ? "\nJOHN-HEADER FEHLT." :
-		     status == 2 ? "\nBASIC-ZEIGER UNPLAUSIBEL." :
 		                   "\nBANK-ALIAS MOEGLICH.");
 		text("\nKEIN ZIELSCHREIBEN. TASTE.");
 		wait_key();
