@@ -556,13 +556,15 @@ gehören nicht ins öffentliche Repository.
 
 ## BASIC-Testinjektion `B`
 
-**Destruktiver, noch nicht hardwareerprobter Test:** `B` ersetzt das aktuelle
-BASIC-Programm im RAM der Bankauswahl 2. Vor dem Versuch wichtige Programme
+**Destruktiver, teilweise hardwareerprobter Test:** `B` ersetzt das aktuelle
+BASIC-Programm im RAM der Bankauswahl 2. Die Stufen 1–3 wurden auf Hardware
+ausgeführt; 4 und 5 lassen sich listen, scheitern bei `RUN` jedoch mit
+`BASIC OUT OF MEMORY`. Die genaue BASIC-Speicherverwaltung ist weiterhin
+nicht vollständig verstanden. Vor dem Versuch wichtige Programme
 anderweitig sichern und nur ein entbehrliches Gerät/Testprogramm verwenden.
 Es gibt keinen Rollback; ein Abbruch oder Schreibfehler kann das bisherige
 Programm teilweise überschreiben. Die Probe schreibt nicht in eine
-Super-Speicher-Datei. Der interne BASIC-Editor muss das injizierte Programm
-nach dem Cartridge-Wechsel mit `LIST` tatsächlich erkennen.
+Super-Speicher-Datei.
 
 ### Abgeleitetes Format und Grenzen
 
