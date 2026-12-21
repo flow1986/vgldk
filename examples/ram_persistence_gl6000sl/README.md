@@ -10,10 +10,10 @@ Andere RAM-Bereiche werden nicht vollständig erfasst.
 GL6000SL wurden ausgewertet. Der gezielte Editor-Schreibversuch `T` und alle
 sechs Längen der Editor-Textprobe `I` funktionierten laut Nutzerrückmeldung
 auf echter Hardware. Von den BASIC-Injektionsproben `B` laufen die Stufen 1
-und 2 laut Nutzerrückmeldung; Stufen 4 und 5 lassen sich listen, enden bei
-`RUN` aber mit `BASIC OUT OF MEMORY`. Stufe 3 wurde noch nicht getestet.
-Die Software liefert nur **Kandidaten**; eine sichere freie Speicherregion
-oder Batteriepufferung ist nicht bewiesen.
+bis 3 laut Nutzerrückmeldung; Stufen 4 und 5 lassen sich listen, enden bei
+`RUN` aber mit `BASIC OUT OF MEMORY`. Die Software liefert nur
+**Kandidaten**; eine sichere freie Speicherregion oder Batteriepufferung ist
+nicht bewiesen.
 
 ## Fertige Images
 
@@ -608,17 +608,18 @@ nicht ausschließen. Die Auswahl verlangt zwei ENTER-Bestätigungen.
 
 **Hardware-Ergebnis laut Nutzerrückmeldung:** Stufen `1` und `2` werden
 sowohl mit `LIST` angezeigt als auch mit `RUN` ausgeführt. Stufe `3`
-(64 Zeilen) wurde noch nicht getestet. Stufen `4` und `5` (128/140 Zeilen)
-werden mit `LIST` angezeigt, aber `RUN` meldet `BASIC OUT OF MEMORY`.
-Das bestätigt, dass ein Programm im RAM lesbar sein kann, obwohl es sich
-nicht mehr ausführen lässt. `RUN` benötigt zusätzliche Ressourcen; die
-genaue Speicheraufteilung bzw. Ursache der Grenze ist noch ungeklärt.
+(64 Zeilen, 1.545 B) läuft ebenfalls ohne Fehler. Stufen `4` und `5`
+(128/140 Zeilen) werden mit `LIST` angezeigt, aber `RUN` meldet
+`BASIC OUT OF MEMORY`. Damit ist bei diesen Testprogrammen 64 Zeilen/
+1.545 B ausführbar, während 128 Zeilen/3.081 B bereits zu groß für `RUN`
+sind. Die genaue Speicheraufteilung bzw. Ursache der Grenze ist ungeklärt;
+`LIST`-Lesbarkeit allein garantiert keine Ausführbarkeit.
 
 Die drei kurzen Zeilen sind das angefragte Beispiel. **Achtung:** `GOTO 10`
 läuft unbegrenzt; `RUN` für Stufe `1` daher nur ausführen, wenn das Gerät
 anschließend ausgeschaltet werden darf. Stufe `2` läuft nach 16 PRINT-Zeilen
-aus. Für Stufe `3` ist die Ausführbarkeit offen. Die Stufen `4` und `5`
-nicht erneut mit `RUN` testen; laut bisherigem Hardwaretest endet das mit
+aus; Stufe `3` läuft nach 64 PRINT-Zeilen aus. Stufen `4` und `5` nicht
+erneut mit `RUN` testen; laut bisherigem Hardwaretest endet das mit
 `BASIC OUT OF MEMORY`.
 
 Vorher das vorhandene Programm sichern. Gerät ausschalten, Cartridge
