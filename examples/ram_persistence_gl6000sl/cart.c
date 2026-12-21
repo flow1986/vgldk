@@ -8,6 +8,10 @@ word probe_address;
 static byte tx_byte;
 static byte block[128];
 
+#define EDITOR_TEXT_START 0xc008
+#define EDITOR_SECONDARY_START 0xdca0
+#define EDITOR_MAX_PROBE_LENGTH 7168
+
 extern void retention_fill(void);
 void after_fill(void);
 
@@ -136,6 +140,155 @@ void editor_test(void) {
 	wait_key();
 }
 
+static byte editor_read_byte(byte bank, word address) {
+	probe_bank = bank;
+	probe_address = address;
+	probe_read();
+	return probe_value;
+}
+
+static byte editor_write_byte(word address, byte value) {
+	probe_bank = 3;
+	probe_address = address;
+	probe_value = value;
+	probe_write();
+	probe_read();
+	return probe_value == value;
+}
+
+static byte editor_store_byte(word *address, byte value) {
+	if (!editor_write_byte(*address, value)) return 0;
+	(*address)++;
+	return 1;
+}
+
+static byte editor_target_status(byte active) {
+	byte i, same;
+	static const byte signature[] = {'W', 'A', 'N', 'G'};
+	for (i = 0; i < sizeof(signature); i++)
+		if (editor_read_byte(3, 0xc000 + i) != signature[i]) return 1;
+	if (editor_read_byte(3, 0xc004) != 0x08 ||
+	    editor_read_byte(3, 0xc005) != 0xc0) return 2;
+	if (editor_read_byte(3, 0xc006) != 0x08 ||
+	    editor_read_byte(3, 0xc007) != 0xc0) return 3;
+	same = 1;
+	for (i = 0; i < 16; i++)
+		if (editor_read_byte(active, 0xc000 + i) !=
+		    editor_read_byte(3, 0xc000 + i)) same = 0;
+	return same ? 4 : 0;
+}
+
+static byte write_editor_payload(word length) {
+	static const char prefix[] = "VGLDK LINE ";
+	word line, address;
+	byte i;
+	for (line = 0; line < length / 16; line++) {
+		address = EDITOR_TEXT_START + line * 16;
+		for (i = 0; i < sizeof(prefix) - 1; i++)
+			if (!editor_store_byte(&address, prefix[i])) return 0;
+		if (!editor_store_byte(&address, '0' + (line / 1000) % 10) ||
+		    !editor_store_byte(&address, '0' + (line / 100) % 10) ||
+		    !editor_store_byte(&address, '0' + (line / 10) % 10) ||
+		    !editor_store_byte(&address, '0' + line % 10) ||
+		    !editor_store_byte(&address, '\r')) return 0;
+	}
+	return 1;
+}
+
+static word editor_probe_length(byte key) {
+	switch (key) {
+	case '1': return 64;
+	case '2': return 256;
+	case '3': return 1024;
+	case '4': return 4096;
+	case '5': return 6144;
+	case '6': return 7168;
+	default: return 0;
+	}
+}
+
+static void show_editor_probe_length(word length) {
+	switch (length) {
+	case 64: text("64 BYTES\n"); break;
+	case 256: text("256 BYTES\n"); break;
+	case 1024: text("1024 BYTES\n"); break;
+	case 4096: text("4096 BYTES\n"); break;
+	case 6144: text("6144 BYTES\n"); break;
+	default: text("7168 BYTES\n"); break;
+	}
+}
+
+static void editor_injection_test(word length) {
+	byte active, status;
+	word end;
+	lcd_clear();
+	text("LEERES DOKUMENT!\n");
+	text("TESTLAENGE: "); show_editor_probe_length(length);
+	text("DCA0 BLEIBT FREI.\n");
+	text("ENTER: SCHREIBEN ESC: ABBRUCH");
+	if (wait_key() != 13) return;
+
+	active = bank_register();
+	if (active > 3 || active == 3) {
+		text("\nBANK 3 AKTIV/UNBEKANNT.\nKEIN ZIELSCHREIBEN. TASTE.");
+		wait_key();
+		return;
+	}
+	status = editor_target_status(active);
+	if (status) {
+		text(status == 1 ? "\nWANG SIGNATUR FEHLT." :
+		     status == 2 ? "\nSTARTZEIGER NICHT C008." :
+		     status == 3 ? "\nDOKUMENT NICHT LEER." :
+		                   "\nBANK-ALIAS MOEGLICH.");
+		text("\nKEIN ZIELSCHREIBEN. TASTE.");
+		wait_key();
+		return;
+	}
+	if (length == 0 || length > EDITOR_MAX_PROBE_LENGTH ||
+	    EDITOR_TEXT_START + length > EDITOR_SECONDARY_START) {
+		text("\nTESTLAENGE UNSICHER.\nKEIN ZIELSCHREIBEN. TASTE.");
+		wait_key();
+		return;
+	}
+	if (!write_editor_payload(length)) {
+		text("\nPUFFER TEILWEISE GESCHRIEBEN.\nENDZEIGER UNVERAENDERT. TASTE.");
+		wait_key();
+		return;
+	}
+	end = EDITOR_TEXT_START + length;
+	if (!editor_write_byte(0xc007, (byte)(end >> 8)) ||
+	    !editor_write_byte(0xc006, (byte)end) ||
+	    editor_read_byte(3, 0xc004) != 0x08 ||
+	    editor_read_byte(3, 0xc005) != 0xc0 ||
+	    editor_read_byte(3, 0xc006) != (byte)end ||
+	    editor_read_byte(3, 0xc007) != (byte)(end >> 8)) {
+		text("\nENDZEIGER FEHLER!\nTEILAENDERUNG MOEGLICH. TASTE.");
+		wait_key();
+		return;
+	}
+	lcd_clear();
+	text("TEXT + ENDZEIGER OK.\n");
+	show_editor_probe_length(length);
+	text("OFF: EDITOR PRUEFEN.\nENTER: ZURUECK");
+	while (wait_key() != 13) {}
+}
+
+void editor_injection_menu(void) {
+	byte key;
+	word length;
+	for (;;) {
+		lcd_clear();
+		text("EDITOR TEXTTEST\n");
+		text("1:64 2:256 3:1K\n");
+		text("4:4K 5:6K 6:7K\n");
+		text("ESC: ZURUECK");
+		key = wait_key();
+		if (key == 27) return;
+		length = editor_probe_length(key);
+		if (length) editor_injection_test(length);
+	}
+}
+
 static void send_byte(void) __naked {
 	__asm
 	dec sp
@@ -217,12 +370,14 @@ static void menu(void) {
 		text("1-3: MUSTER SCHREIBEN!\n");
 		text("R: RAM AN ESP SENDEN\n");
 		text("T: EDITOR 3 -> 4\n");
-		text("OFF: AUSSCHALTEN\n\n");
+		text("I: TEXT-LAENGE TEST\n");
+		text("OFF: AUSSCHALTEN\n");
 		text("ACHTUNG: 1-3 LOESCHEN RAM!\n");
 		text("ESP ZUERST VORBEREITEN.");
 		key = wait_key();
 		if (key == 'r' || key == 'R') dump_ram();
 		else if (key == 't' || key == 'T') editor_test();
+		else if (key == 'i' || key == 'I') editor_injection_menu();
 		else if (key >= '1' && key <= '3') {
 			pattern = key;
 			lcd_clear();

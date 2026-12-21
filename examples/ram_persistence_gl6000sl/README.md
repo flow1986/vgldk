@@ -10,13 +10,15 @@ Andere RAM-Bereiche werden nicht vollständig erfasst.
 GL6000SL wurden ausgewertet. Der gezielte Editor-Schreibversuch unten
 funktionierte laut Nutzerrückmeldung auf dem echten Gerät. Die Software
 liefert nur **Kandidaten**; eine sichere freie Speicherregion oder
-Batteriepufferung ist nicht bewiesen.
+Batteriepufferung ist nicht bewiesen. Die neue Editor-Textprobe `I` ist im
+Z80-Modell getestet, aber noch nicht auf echter Hardware erprobt.
 
 ## Fertige Images
 
 | Datei | Größe | SHA-256 |
 |---|---:|---|
-| **Aktuell:** [`ram-persistence-64k-20261220-214330-619848Z.bin`](out/ram-persistence-64k-20261220-214330-619848Z.bin) | 65.536 B | `37d75c5fcc055248394909ac445331f28068ccbca244c3eec71a1d979e45c874` |
+| **Aktuell:** [`ram-persistence-64k-20261221-212041-272711Z.bin`](out/ram-persistence-64k-20261221-212041-272711Z.bin) | 65.536 B | `f406d3a5276b012e83e09232bfb8a6f0098252b8cbdb36849f976a1ad68e7131` |
+| Vorherige Version: [`ram-persistence-64k-20261220-214330-619848Z.bin`](out/ram-persistence-64k-20261220-214330-619848Z.bin) | 65.536 B | `37d75c5fcc055248394909ac445331f28068ccbca244c3eec71a1d979e45c874` |
 | Ältere Cartridge ohne `T`: [`ram-persistence-64k-20261217-144412-041319Z.bin`](out/ram-persistence-64k-20261217-144412-041319Z.bin) | 65.536 B | `e3dd86d31a110a207c49f1b4f5df88101411c54e42ff10a3f3f7665eb0cca948` |
 | [`ram-persistence-esp8266-20261217-145730-842371Z.bin`](out/ram-persistence-esp8266-20261217-145730-842371Z.bin) | 381.072 B | `38b5a8d3a0cda304a3eba41aad2e8d0f81f0729807242d717d8df27ac299b70d` |
 
@@ -40,6 +42,12 @@ verfügbar; die Firmware formatiert bei einem Einbindungsfehler nicht selbst.
   nicht normal starten. Ein Dump ist kein Wiederherstellungsverfahren.
 * Das interne Programm liegt im ROM; **es ist nicht nachgewiesen**, dass ein
   Neustart sämtliche benötigten RAM-Strukturen automatisch wiederherstellt.
+* Die Editor-Textprobe `I` schreibt bei bestätigtem `WANG`-Header und leerem
+  Zeigerbereich bis zu 7.168 Bytes in Bankauswahl 3 ab `C008`. Nur ein
+  entbehrliches, leeres Dokument verwenden. Sie setzt den Endzeiger und
+  überschreibt den vorhandenen Hauptpuffer; es gibt keine Rücksicherung.
+  Ihre punktuelle Alias-Prüfung beweist keine Unabhängigkeit der gesamten
+  Bank und kann Teilspiegelungen übersehen.
 * Cartridge ausschließlich bei ausgeschaltetem 6000SL einsetzen/entfernen.
   Keine Spannung im laufenden Betrieb umstecken, keine Batterien entfernen.
   Ggf. das Gerät zurücksetzen, wenn die interne Firmware das anbietet.
@@ -477,27 +485,63 @@ bereitgestellten Aufnahmen; die Muster-/Szenarionamen sind keine Aussage
   davon 90 in Bankauswahl 3 und 699 in Bankauswahl 0; nicht alle Änderungen
   lassen sich dem Editor zuordnen.
 
-**Folgerung:** Ein eng begrenzter Test-Cartridge-Prototyp zum Einsetzen
-eines fest vorgegebenen Texts in ein leeres Editor-Dokument erscheint
-plausibel: `WANG` und die erwarteten Zeiger prüfen, einen kurzen Puffer
-schreiben, den Endzeiger aktualisieren und anschließend Rücklesen sowie
-Anzeige im internen Editor prüfen. Das ist noch nicht implementiert oder
-auf Hardware erprobt. Die Funktion weiterer Kopien, Verwaltungsdaten,
-Zeichenkodierung für alle Tastaturzeichen, maximale Textlänge und Verhalten
-bei unterschiedlichen Zuständen bleiben offen. Die vorhandene ESP-
-Übertragung sendet RAM-Dumps nur von der Cartridge zum ESP; für einen
-Textimport von außen wäre zusätzlich ein Rückkanal bzw. ein neues
-Übertragungsprotokoll nötig. Rohdumps gehören nicht ins öffentliche
-Repository.
+### Editor-Textprobe `I`: variable Testlängen
+
+Die aktuelle Cartridge enthält im Hauptmenü **`I: TEXT-LAENGE TEST`**.
+Die Texte sind fest in der Cartridge hinterlegt bzw. werden dort erzeugt;
+für diese Versuche ist **kein ESP-Rückkanal** nötig. `T` bleibt der
+separate, hardwarebestätigte Test `Textverarbeitung 3` → `4`.
+
+Die `I`-Probe verlangt ein leeres, entbehrliches Dokument und prüft vor dem
+Schreiben in Bankauswahl 3 den Marker `WANG`, Anfangs- und Endzeiger
+`C008`, dass Bank 3 nicht die aktive Bank ist sowie eine punktuelle
+16-Byte-Aliasprobe. Bei Abweichung wird der gezielte Textschreibvorgang
+abgebrochen. Danach schreibt sie ab `C008` und aktualisiert den Endzeiger
+bei `C006–C007`; der Anfangszeiger bleibt `C008`. Der Bereich um `DCA0`
+wird nicht beschrieben, weil dort eine weitere, noch ungeklärte Kopie oder
+Editorstruktur beobachtet wurde. Jeder Byte-Schreibvorgang wird direkt
+zurückgelesen. Die Modelltests decken Abbruch, falschen Header, nichtleeres
+Dokument, aktive/aliasverdächtige Bank sowie die Längen 64, 256 und 7.168
+Bytes ab. **Die Textprobe ist noch nicht am echten Gerät erprobt.**
+
+| Taste | Textlänge | Inhalt |
+|---|---:|---|
+| `1` | 64 Bytes | 4 Zeilen |
+| `2` | 256 Bytes | 16 Zeilen |
+| `3` | 1.024 Bytes | 64 Zeilen |
+| `4` | 4.096 Bytes | 256 Zeilen |
+| `5` | 6.144 Bytes | 384 Zeilen |
+| `6` | 7.168 Bytes | 448 Zeilen |
+
+Jede Zeile ist 15 ASCII-Zeichen (`VGLDK LINE 0000` fortlaufend) plus
+Carriage Return `0D`, also 16 Bytes. Vor **jeder** Größe ein neues leeres
+Dokument anlegen, Cartridge ausgeschaltet einsetzen und `I` sowie die
+gewünschte Taste wählen. Nach der Bestätigungsseite mit ENTER schreiben;
+danach OFF, Cartridge ausgeschaltet entfernen und die Textverarbeitung
+prüfen. Die Größen aufsteigend testen und bei Fehlverhalten abbrechen. Für
+den nächsten Größenversuch erneut ein leeres Dokument anlegen. Ein erfolgreich
+angezeigter Text beweist nur, dass diese Länge in diesem Ablauf übernommen
+wurde; die Cartridge misst nicht automatisch die Editor-Maximallänge.
+
+Der Abstand von `C008` bis zum beobachteten Bereich `DCA0` beträgt 7.320
+Bytes. Die größte eingebaute Probe endet bei `DC08` und lässt 152 Bytes
+Abstand zu `DCA0`. Vom Start `C008` bis zum Ende des 8-KiB-Fensters `E000`
+liegen rechnerisch 8.184 Bytes; das ist **keine** Aussage über freie oder
+nutzbare Editor-Kapazität. Selbst ein Erfolg bei 7.168 Bytes belegt daher
+nicht die Maximallänge. Falls die großen Stufen funktionieren, kann eine
+weitere Cartridge-Version den Grenzbereich in kleineren Schritten
+eingrenzen. Teilspiegelungen und unbekannte Verwaltungsdaten bleiben ein
+Risiko; die Aliasprobe vergleicht nur einen kleinen Ausschnitt. Die Rohdumps
+gehören nicht ins öffentliche Repository.
 
 ## Testkonzept: BASIC- und Editor-Daten selbst schreiben
 
-**Das folgende allgemeine Testkonzept ist noch nicht implementiert oder
-auf Hardware erprobt.** Der spezielle Editor-Test `3` zu `4` oben wurde
-inzwischen erfolgreich auf Hardware durchgeführt. Die neueren Dumps
-stützen die oben beschriebene Hypothese für einen eng begrenzten
-Test-Cartridge-Prototyp; sie bestätigen weder ein allgemeines Editorformat
-noch einen Textimport von außen.
+**Das folgende allgemeine Testkonzept für BASIC und beliebige Editor-Texte
+ist noch nicht implementiert oder auf Hardware erprobt.** Der spezielle
+Editor-Test `3` zu `4` wurde auf Hardware bestätigt; die neue `I`-Textprobe
+ist bislang nur im Z80-Modell getestet. Sie injiziert festgelegte
+Testtexte, nicht dynamisch vom ESP/PC gelieferte Inhalte, und beweist weder
+ein allgemeines Editorformat noch die Maximallänge.
 Ein Versuch kann Arbeitsdaten und Systemstrukturen zerstören. Keine
 anderen wichtigen Daten verwenden; die Cartridge nur ausgeschaltet
 einsetzen oder entfernen. Ein RAM-Dump ist keine Wiederherstellung.
@@ -555,17 +599,19 @@ Nach ausgeschaltetem Cartridge-Wechsel prüfen, ob die Anwendung
 `RTEST B1` anzeigt, und erneut dumpen. BASIC und Editor einzeln testen;
 Kopien nicht gleichzeitig ändern, bevor ihre Bedeutung bekannt ist.
 
-Die aktuelle RAM-Erhaltungscartridge kann den speziellen Editor-Test
-`3` zu `4`, aber nicht den hier vorgeschlagenen allgemeinen `RTEST`-Test
-schreiben. Die
+Die aktuelle Cartridge kann den speziellen Editor-Test `3` zu `4` und die
+fest eingebauten Textproben `I` schreiben, aber keinen frei gewählten
+`RTEST`-Text. Die `I`-Proben prüfen derzeit nur das Modell; ein
+Hardwareversuch mit leerem, entbehrlichem Dokument steht noch aus. Die
 [MegaCart](../261207_megacart/README.md) besitzt einen Byte-Monitor; eine
-gezielte Testfunktion mit Vorherwertprüfung und Rücklesen wäre noch zu
-entwickeln und zu prüfen. Die ESP-Aufnahme der RAM-Erhaltungscartridge
-darf nicht ohne Protokollprüfung als kompatibel zur MegaCart vorausgesetzt
-werden. Ein Fehlschlag beweist nicht, dass die Injektion grundsätzlich
-unmöglich ist: Neustart, andere Kopien oder Verwaltungsdaten können das
-Ergebnis beeinflussen. Längere Texte und veränderte Längen folgen erst
-nach einem erfolgreichen Einzelbyte-Test.
+gezielte Testfunktion mit Vorherwertprüfung und Rücklesen für beliebige
+Nutzdaten wäre noch zu entwickeln und zu prüfen. Die ESP-Aufnahme der
+RAM-Erhaltungscartridge darf nicht ohne Protokollprüfung als kompatibel zur
+MegaCart vorausgesetzt werden. Ein Fehlschlag beweist nicht, dass die
+Injektion grundsätzlich unmöglich ist: Neustart, andere Kopien oder
+Verwaltungsdaten können das Ergebnis beeinflussen. Die `I`-Proben testen
+mehrere Pufferlängen, aber nicht dynamische Inhalte oder beliebige
+Zeichenkodierungen.
 
 ### 4. Praktische Kapazität bestimmen
 

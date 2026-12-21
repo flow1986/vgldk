@@ -66,6 +66,55 @@ def expected(address, bank, mask):
 
 
 class CartridgeTest(unittest.TestCase):
+    def run_editor_injection(self, keys, initial=1, nonempty=False,
+                             invalid_signature=False, aliased=False,
+                             forbid_write=False):
+        cpu = new_cpu()
+        mapping = (0, 1, 2, 1) if aliased else (0, 1, 2, 3)
+        banks = Banks(cpu, mapping, initial)
+        target = banks.banks[banks.mapping[3]]
+        target[:8] = b"WANG\x08\xc0\x08\xc0"
+        if nonempty:
+            target[6:8] = b"\x09\xc0"
+        if invalid_signature:
+            target[0] = ord("X")
+        if initial == 3 or aliased:
+            cpu.set_memory_block(0xc000, target)
+        cpu.pc, cpu.sp = SYMBOLS["_editor_injection_menu"], 0xcffe
+        cpu.set_memory_block(cpu.sp, b"\x00\x40")
+        banks.flush()
+        before = bytes(target)
+        inputs, display = iter(keys), []
+        for name in ("_keyboard_inkey", "_lcd_putchar", "_lcd_clear"):
+            cpu.set_breakpoint(SYMBOLS[name])
+        if forbid_write:
+            cpu.set_breakpoint(SYMBOLS["_probe_write"])
+        cpu.set_breakpoint(0x4000)
+        for _ in range(20000):
+            cpu.ticks_to_stop = 1000000
+            cpu.run()
+            if cpu.pc == 0x4000:
+                break
+            if forbid_write and cpu.pc == SYMBOLS["_probe_write"]:
+                self.fail("attempted a write after the editor precondition failed")
+            if cpu.pc == SYMBOLS["_keyboard_inkey"]:
+                try:
+                    cpu.a = next(inputs)
+                except StopIteration:
+                    self.fail("editor injection menu requested an unexpected key")
+            elif cpu.pc not in (SYMBOLS["_lcd_putchar"], SYMBOLS["_lcd_clear"]):
+                continue
+            else:
+                if cpu.pc == SYMBOLS["_lcd_putchar"]:
+                    display.append(chr(cpu.a))
+            cpu.pc = cpu.memory[cpu.sp] | cpu.memory[cpu.sp + 1] << 8
+            cpu.sp += 2
+        else:
+            self.fail("editor injection test did not return")
+        self.assertEqual(banks.selected, initial)
+        banks.flush()
+        return before, bytes(target), "".join(display)
+
     def run_editor_test(self, keys, initial=1, mismatch=False, reject_second=False,
                         ambiguous_bank=False, aliased=False):
         cpu = new_cpu()
@@ -156,6 +205,63 @@ class CartridgeTest(unittest.TestCase):
         self.assertIn("TEILAENDERUNG MOEGLICH", display)
         self.assertNotIn("BEIDE BYTES GELESEN: 4", display)
 
+    def test_editor_injection_writes_64_bytes_and_sets_end_pointer(self):
+        before, after, display = self.run_editor_injection(b"1\r\r\x1b")
+        expected = b"".join(
+            f"VGLDK LINE {line:04d}\r".encode("ascii") for line in range(4)
+        )
+        self.assertEqual(len(expected), 64)
+        self.assertEqual(after[8:8 + len(expected)], expected)
+        self.assertEqual(after[4:8], b"\x08\xc0\x48\xc0")
+        self.assertEqual(after[0x1ca0:], before[0x1ca0:])
+        self.assertIn("TEXT + ENDZEIGER OK", display)
+
+    def test_editor_injection_supports_longer_sizes(self):
+        before, after, display = self.run_editor_injection(b"2\r\r\x1b")
+        expected = b"".join(
+            f"VGLDK LINE {line:04d}\r".encode("ascii") for line in range(16)
+        )
+        self.assertEqual(len(expected), 256)
+        self.assertEqual(after[8:8 + len(expected)], expected)
+        self.assertEqual(after[4:8], b"\x08\xc0\x08\xc1")
+        self.assertEqual(after[0x1ca0:], before[0x1ca0:])
+        self.assertIn("256 BYTES", display)
+
+    def test_editor_injection_max_probe_stays_before_secondary_area(self):
+        before, after, display = self.run_editor_injection(b"6\r\r\x1b")
+        expected = b"".join(
+            f"VGLDK LINE {line:04d}\r".encode("ascii") for line in range(448)
+        )
+        self.assertEqual(len(expected), 7168)
+        self.assertEqual(after[8:8 + len(expected)], expected)
+        self.assertEqual(after[4:8], b"\x08\xc0\x08\xdc")
+        self.assertEqual(after[8 + len(expected):0x1ca0],
+                         before[8 + len(expected):0x1ca0])
+        self.assertEqual(after[0x1ca0:], before[0x1ca0:])
+        self.assertIn("7168 BYTES", display)
+
+    def test_editor_injection_cancel_does_not_write(self):
+        before, after, _ = self.run_editor_injection(b"1\x1b\x1b")
+        self.assertEqual(before, after)
+
+    def test_editor_injection_requires_empty_wang_document_and_unaliased_bank(self):
+        cases = (
+            {"invalid_signature": True, "message": "WANG SIGNATUR FEHLT"},
+            {"nonempty": True, "message": "DOKUMENT NICHT LEER"},
+            {"aliased": True, "message": "BANK-ALIAS MOEGLICH"},
+            {"initial": 3, "message": "BANK 3 AKTIV/UNBEKANNT"},
+        )
+        for case in cases:
+            with self.subTest(case=case):
+                kwargs = {key: value for key, value in case.items()
+                          if key not in ("message", "initial")}
+                initial = case.get("initial", 1)
+                before, after, display = self.run_editor_injection(
+                    b"1\r\r\x1b", initial=initial, forbid_write=True, **kwargs
+                )
+                self.assertEqual(before[:16], after[:16])
+                self.assertIn(case["message"], display)
+
     def test_menu_opens_editor_test(self):
         cpu = new_cpu()
         banks = Banks(cpu, (0, 1, 2, 3))
@@ -176,6 +282,28 @@ class CartridgeTest(unittest.TestCase):
         else:
             self.fail("menu did not open editor test")
         self.assertEqual(banks.selected, 1)
+
+    def test_menu_opens_editor_injection_menu(self):
+        cpu = new_cpu()
+        Banks(cpu, (0, 1, 2, 3))
+        cpu.pc, cpu.sp = SYMBOLS["_main"], 0xcffe
+        cpu.set_memory_block(cpu.sp, b"\x00\x40")
+        for name in ("_keyboard_inkey", "_lcd_putchar", "_lcd_clear"):
+            cpu.set_breakpoint(SYMBOLS[name])
+        cpu.set_breakpoint(SYMBOLS["_editor_injection_menu"])
+        for _ in range(5000):
+            cpu.ticks_to_stop = 1000000
+            cpu.run()
+            if cpu.pc == SYMBOLS["_editor_injection_menu"]:
+                break
+            if cpu.pc == SYMBOLS["_keyboard_inkey"]:
+                cpu.a = ord("I")
+            elif cpu.pc not in (SYMBOLS["_lcd_putchar"], SYMBOLS["_lcd_clear"]):
+                continue
+            cpu.pc = cpu.memory[cpu.sp] | cpu.memory[cpu.sp + 1] << 8
+            cpu.sp += 2
+        else:
+            self.fail("menu did not open editor injection menu")
 
     def test_serial_output_uses_uart_bits_at_default_delay(self):
         cpu = new_cpu()
