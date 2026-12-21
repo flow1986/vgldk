@@ -14,10 +14,12 @@ bis 3 laut Nutzerrückmeldung; Stufen 4 und 5 lassen sich listen, enden bei
 `RUN` aber mit `BASIC OUT OF MEMORY`. Die Software liefert nur
 **Kandidaten**; eine sichere freie Speicherregion oder Batteriepufferung ist
 nicht bewiesen. Die neue Tokenprobe `V` injiziert jeweils einen einzelnen
-Tokenwert von `0x80` bis `0xFF` in einer eigenen BASIC-Zeile. Die neue
-Vollscan-Version ist gebaut, aber noch nicht auf Hardware getestet. Im
-vorherigen Drei-Token-Test endeten alle drei Versuche mit `SYNTAX ERROR`;
-`LIST` zeigte danach jeweils nur Zeilennummer 10, ohne Token-/Befehlstext.
+Tokenwert von `0x80` bis `0xFF` in einer eigenen BASIC-Zeile. Die
+Vollscan-Version wurde auf Hardware mit `LIST` geprüft: bekannte Befehle
+werden angezeigt, unbekannte Tokenwerte bleiben leer; `0xFD–0xFF` zeigen
+auffällige Zeichenfolgen. Im vorherigen Drei-Token-Test endeten alle drei
+Versuche mit `SYNTAX ERROR`; `LIST` zeigte danach jeweils nur Zeilennummer
+10, ohne Token-/Befehlstext.
 
 ## Fertige Images
 
@@ -684,6 +686,29 @@ Der 6000SL-Test hat damit keinen dieser drei als ausführbaren Befehl
 bestätigt. Er beweist weder, dass die gesamte Tokenliste inkompatibel ist,
 noch liefert er eine `VOICE`-Token-ID; `VOICE(10)` wurde bei direkter
 Eingabe mit einem Fehler abgewiesen.
+
+**Hardware-Ergebnis des Vollscans laut Nutzerrückmeldung:** Mit `LIST`
+wurden die bekannten Befehle normal angezeigt; bei unbekannten Tokens
+erschien nur die Zeilennummer mit leerer Befehlszeile. Die drei letzten
+Bytes lieferten stattdessen:
+
+| BASIC-Zeile | Tokenbyte | `LIST`-Ausgabe |
+|---:|---:|---|
+| `1260` | `0xFD` | `.]LB` |
+| `1270` | `0xFE` | `!\5A` |
+| `1280` | `0xFF` | `IAs` |
+
+Die verwandte Genio-2000-Tokentabelle endet bei `0xFA` (`MID$`) und enthält
+keine Texteingaben für `0xFB–0xFF`. Das macht einen außerhalb der
+Tokentexttabelle liegenden bzw. falsch dekodierten Bereich als Erklärung
+für die drei auffälligen Ausgaben plausibel, bestätigt aber nicht, dass die
+deutsche 6000SL-Firmware dieselbe Tabelle oder denselben Fehlerpfad nutzt.
+Für den gemeldeten Vollscan wurde `LIST` verwendet; ein `RUN`-Ergebnis für
+dieses 128-Zeilen-Programm liegt nicht vor und ist für diesen Test nicht
+vorgesehen.
+Der Nutzer wird das Listing am 22.12.2026 ausdrucken und die genaue Ausgabe
+pro Zeile nachreichen; die vollständige Token-Zuordnung bleibt bis dahin
+offen.
 
 ## Build und Modelltests
 
