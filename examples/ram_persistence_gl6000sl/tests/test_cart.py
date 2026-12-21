@@ -66,6 +66,54 @@ def expected(address, bank, mask):
 
 
 class CartridgeTest(unittest.TestCase):
+    def run_basic_injection(self, keys, initial=1, invalid_header=False,
+                            invalid_pointer=False, aliased=False,
+                            forbid_write=False):
+        cpu = new_cpu()
+        mapping = (0, 1, 1, 3) if aliased else (0, 1, 2, 3)
+        banks = Banks(cpu, mapping, initial)
+        target = banks.banks[banks.mapping[2]]
+        target[0x800:0x809] = b"JOHN\x34\xc8\x00\x1b\xc8"
+        if invalid_header:
+            target[0x800] = ord("X")
+        if invalid_pointer:
+            target[0x804:0x806] = b"\x08\xc0"
+        if initial == 2 or aliased:
+            cpu.set_memory_block(0xc000, target)
+        cpu.pc, cpu.sp = SYMBOLS["_basic_injection_menu"], 0xcffe
+        cpu.set_memory_block(cpu.sp, b"\x00\x40")
+        banks.flush()
+        before = bytes(target)
+        inputs, display = iter(keys), []
+        for name in ("_keyboard_inkey", "_lcd_putchar", "_lcd_clear"):
+            cpu.set_breakpoint(SYMBOLS[name])
+        if forbid_write:
+            cpu.set_breakpoint(SYMBOLS["_probe_write"])
+        cpu.set_breakpoint(0x4000)
+        for _ in range(30000):
+            cpu.ticks_to_stop = 1000000
+            cpu.run()
+            if cpu.pc == 0x4000:
+                break
+            if forbid_write and cpu.pc == SYMBOLS["_probe_write"]:
+                self.fail("attempted a write after the BASIC precondition failed")
+            if cpu.pc == SYMBOLS["_keyboard_inkey"]:
+                try:
+                    cpu.a = next(inputs)
+                except StopIteration:
+                    self.fail("BASIC injection menu requested an unexpected key")
+            elif cpu.pc not in (SYMBOLS["_lcd_putchar"], SYMBOLS["_lcd_clear"]):
+                continue
+            elif cpu.pc == SYMBOLS["_lcd_putchar"]:
+                display.append(chr(cpu.a))
+            cpu.pc = cpu.memory[cpu.sp] | cpu.memory[cpu.sp + 1] << 8
+            cpu.sp += 2
+        else:
+            self.fail("BASIC injection test did not return")
+        self.assertEqual(banks.selected, initial)
+        banks.flush()
+        return before, bytes(target), "".join(display)
+
     def run_editor_injection(self, keys, initial=1, nonempty=False,
                              invalid_signature=False, aliased=False,
                              forbid_write=False):
@@ -262,6 +310,70 @@ class CartridgeTest(unittest.TestCase):
                 self.assertEqual(before[:16], after[:16])
                 self.assertIn(case["message"], display)
 
+    def test_basic_injection_writes_observed_three_line_format(self):
+        before, after, display = self.run_basic_injection(b"1\r\r\r\x1b")
+        expected = (
+            b"JOHN\x33\xc8\x00\x1b\xc8"
+            b"\x0a\x00\xb2 \x22hello world\x22\x00"
+            b"\x28\xc8"
+            b"\x14\x00\xb2 \x22test\x22\x00"
+            b"\x31\xc8"
+            b"\x1e\x00\x8d 10\x00"
+            b"\x00\x00"
+        )
+        self.assertEqual(len(expected), 0x33)
+        self.assertEqual(after[0x800:0x833], expected)
+        self.assertEqual(after[0x1534:], before[0x1534:])
+        self.assertIn("BASIC-PROGRAMM OK", display)
+
+    def test_basic_injection_long_profiles_stay_below_d534(self):
+        for key, count, size, end in (
+            (b"2", 16, 393, 0xc989),
+            (b"3", 64, 1545, 0xce09),
+            (b"4", 128, 3081, 0xd409),
+            (b"5", 140, 3369, 0xd529),
+        ):
+            with self.subTest(count=count):
+                before, after, display = self.run_basic_injection(
+                    key + b"\r\r\r\x1b"
+                )
+                self.assertEqual(end - 0xc800, size)
+                self.assertEqual(after[0x800:0x804], b"JOHN")
+                self.assertEqual(after[0x804:0x806], end.to_bytes(2, "little"))
+                self.assertEqual(after[0x807:0x809], b"\x1f\xc8")
+                self.assertEqual(after[0x809:0x80f], b'\x0a\x00\xb2 \x22B')
+                last_line = 0xc809 + (count - 1) * 24
+                last_offset = last_line - 0xc000
+                line_number = (count * 10).to_bytes(2, "little")
+                self.assertEqual(after[last_offset:last_offset + 2], line_number)
+                self.assertEqual(
+                    after[end - 0xc000 - 2:end - 0xc000], b"\x00\x00"
+                )
+                self.assertEqual(after[0x1534:], before[0x1534:])
+                self.assertIn(f"{count} ZEILEN", display)
+
+    def test_basic_injection_cancel_does_not_write(self):
+        before, after, _ = self.run_basic_injection(b"1\x1b\x1b")
+        self.assertEqual(before, after)
+
+    def test_basic_injection_refuses_invalid_or_aliased_target(self):
+        cases = (
+            {"invalid_header": True, "message": "JOHN-HEADER FEHLT"},
+            {"invalid_pointer": True, "message": "BASIC-ZEIGER UNPLAUSIBEL"},
+            {"aliased": True, "message": "BANK-ALIAS MOEGLICH"},
+            {"initial": 2, "message": "BANK 2 AKTIV/UNBEKANNT"},
+        )
+        for case in cases:
+            with self.subTest(case=case):
+                kwargs = {key: value for key, value in case.items()
+                          if key not in ("message", "initial")}
+                initial = case.get("initial", 1)
+                before, after, display = self.run_basic_injection(
+                    b"1\r\r\x1b", initial=initial, forbid_write=True, **kwargs
+                )
+                self.assertEqual(before[0x800:0x810], after[0x800:0x810])
+                self.assertIn(case["message"], display)
+
     def test_menu_opens_editor_test(self):
         cpu = new_cpu()
         banks = Banks(cpu, (0, 1, 2, 3))
@@ -304,6 +416,28 @@ class CartridgeTest(unittest.TestCase):
             cpu.sp += 2
         else:
             self.fail("menu did not open editor injection menu")
+
+    def test_menu_opens_basic_injection_menu(self):
+        cpu = new_cpu()
+        Banks(cpu, (0, 1, 2, 3))
+        cpu.pc, cpu.sp = SYMBOLS["_main"], 0xcffe
+        cpu.set_memory_block(cpu.sp, b"\x00\x40")
+        for name in ("_keyboard_inkey", "_lcd_putchar", "_lcd_clear"):
+            cpu.set_breakpoint(SYMBOLS[name])
+        cpu.set_breakpoint(SYMBOLS["_basic_injection_menu"])
+        for _ in range(5000):
+            cpu.ticks_to_stop = 1000000
+            cpu.run()
+            if cpu.pc == SYMBOLS["_basic_injection_menu"]:
+                break
+            if cpu.pc == SYMBOLS["_keyboard_inkey"]:
+                cpu.a = ord("B")
+            elif cpu.pc not in (SYMBOLS["_lcd_putchar"], SYMBOLS["_lcd_clear"]):
+                continue
+            cpu.pc = cpu.memory[cpu.sp] | cpu.memory[cpu.sp + 1] << 8
+            cpu.sp += 2
+        else:
+            self.fail("menu did not open BASIC injection menu")
 
     def test_serial_output_uses_uart_bits_at_default_delay(self):
         cpu = new_cpu()

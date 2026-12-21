@@ -7,17 +7,18 @@ diese Auswahlen physisch unabhängige RAM-Bänke darstellen, ist ungeklärt.
 Andere RAM-Bereiche werden nicht vollständig erfasst.
 
 **Status:** Experimentell. Alle neun Muster-/Szenariopaare eines echten
-GL6000SL wurden ausgewertet. Der gezielte Editor-Schreibversuch unten
-funktionierte laut Nutzerrückmeldung auf dem echten Gerät. Die Software
-liefert nur **Kandidaten**; eine sichere freie Speicherregion oder
-Batteriepufferung ist nicht bewiesen. Die neue Editor-Textprobe `I` ist im
-Z80-Modell getestet, aber noch nicht auf echter Hardware erprobt.
+GL6000SL wurden ausgewertet. Der gezielte Editor-Schreibversuch `T` und alle
+sechs Längen der Editor-Textprobe `I` funktionierten laut Nutzerrückmeldung
+auf echter Hardware. Die BASIC-Injektionsproben `B` sind im Z80-Modell
+getestet, aber noch nicht auf echter Hardware erprobt. Die Software liefert
+nur **Kandidaten**; eine sichere freie Speicherregion oder Batteriepufferung
+ist nicht bewiesen.
 
 ## Fertige Images
 
 | Datei | Größe | SHA-256 |
 |---|---:|---|
-| **Aktuell:** [`ram-persistence-64k-20261221-212041-272711Z.bin`](out/ram-persistence-64k-20261221-212041-272711Z.bin) | 65.536 B | `f406d3a5276b012e83e09232bfb8a6f0098252b8cbdb36849f976a1ad68e7131` |
+| **Aktuell:** [`ram-persistence-64k-20261221-214912-671174Z.bin`](out/ram-persistence-64k-20261221-214912-671174Z.bin) | 65.536 B | `66e1ecf43de4a621d331dd32922c9f64ac4a6320b55d6869ce90ee0154df221c` |
 | Vorherige Version: [`ram-persistence-64k-20261220-214330-619848Z.bin`](out/ram-persistence-64k-20261220-214330-619848Z.bin) | 65.536 B | `37d75c5fcc055248394909ac445331f28068ccbca244c3eec71a1d979e45c874` |
 | Ältere Cartridge ohne `T`: [`ram-persistence-64k-20261217-144412-041319Z.bin`](out/ram-persistence-64k-20261217-144412-041319Z.bin) | 65.536 B | `e3dd86d31a110a207c49f1b4f5df88101411c54e42ff10a3f3f7665eb0cca948` |
 | [`ram-persistence-esp8266-20261217-145730-842371Z.bin`](out/ram-persistence-esp8266-20261217-145730-842371Z.bin) | 381.072 B | `38b5a8d3a0cda304a3eba41aad2e8d0f81f0729807242d717d8df27ac299b70d` |
@@ -43,11 +44,19 @@ verfügbar; die Firmware formatiert bei einem Einbindungsfehler nicht selbst.
 * Das interne Programm liegt im ROM; **es ist nicht nachgewiesen**, dass ein
   Neustart sämtliche benötigten RAM-Strukturen automatisch wiederherstellt.
 * Die Editor-Textprobe `I` schreibt bei bestätigtem `WANG`-Header und leerem
-  Zeigerbereich bis zu 7.168 Bytes in Bankauswahl 3 ab `C008`. Nur ein
-  entbehrliches, leeres Dokument verwenden. Sie setzt den Endzeiger und
+  Zeigerbereich bis zu 7.168 Bytes in Bankauswahl 3 ab `C008`. Alle sechs
+  eingebauten Längen wurden laut Nutzer im Editor lesbar bestätigt; die
+  Persistenz wurde gemeldet, solange das Dokument nicht gelöscht wird. Nur
+  ein entbehrliches, leeres Dokument verwenden. Sie setzt den Endzeiger und
   überschreibt den vorhandenen Hauptpuffer; es gibt keine Rücksicherung.
   Ihre punktuelle Alias-Prüfung beweist keine Unabhängigkeit der gesamten
   Bank und kann Teilspiegelungen übersehen.
+* Die BASIC-Probe `B` ersetzt das aktuelle BASIC-Programm in Bankauswahl 2
+  mit einer von fünf fest eingebauten Größen. Sie verlangt eine plausible
+  `JOHN`-Signatur und Zeiger, eine andere aktive Bank und eine punktuelle
+  Aliasprüfung. Die bestehende BASIC-Datei muss vorher anderweitig gesichert
+  werden; fehlgeschlagene oder unterbrochene Schreibvorgänge können Daten
+  teilweise überschreiben. Noch gibt es keine Hardwarebestätigung.
 * Cartridge ausschließlich bei ausgeschaltetem 6000SL einsetzen/entfernen.
   Keine Spannung im laufenden Betrieb umstecken, keine Batterien entfernen.
   Ggf. das Gerät zurücksetzen, wenn die interne Firmware das anbietet.
@@ -501,8 +510,15 @@ bei `C006–C007`; der Anfangszeiger bleibt `C008`. Der Bereich um `DCA0`
 wird nicht beschrieben, weil dort eine weitere, noch ungeklärte Kopie oder
 Editorstruktur beobachtet wurde. Jeder Byte-Schreibvorgang wird direkt
 zurückgelesen. Die Modelltests decken Abbruch, falschen Header, nichtleeres
-Dokument, aktive/aliasverdächtige Bank sowie die Längen 64, 256 und 7.168
-Bytes ab. **Die Textprobe ist noch nicht am echten Gerät erprobt.**
+Dokument, aktive/aliasverdächtige Bank sowie alle sechs Längen ab.
+
+**Hardware-Ergebnis laut Nutzerrückmeldung:** Alle sechs Größen wurden im
+internen Editor lesbar bestätigt. Der geschriebene Text blieb dort erhalten,
+solange das Dokument nicht gelöscht wurde. Damit ist für diesen Ablauf
+belegt, dass der Editor den ab `C008` geschriebenen Text mit dem Endzeiger
+bei `C006–C007` übernimmt. Es ist kein Beweis für einen allgemeinen
+Dateiimport, UTF-8-Kodierung, beliebige Zeichen oder einen sicheren
+Speicherbereich außerhalb dieser Probe.
 
 | Taste | Textlänge | Inhalt |
 |---|---:|---|
@@ -521,115 +537,85 @@ danach OFF, Cartridge ausgeschaltet entfernen und die Textverarbeitung
 prüfen. Die Größen aufsteigend testen und bei Fehlverhalten abbrechen. Für
 den nächsten Größenversuch erneut ein leeres Dokument anlegen. Ein erfolgreich
 angezeigter Text beweist nur, dass diese Länge in diesem Ablauf übernommen
-wurde; die Cartridge misst nicht automatisch die Editor-Maximallänge.
+wurde; die Cartridge misst nicht automatisch die Editor-Maximallänge. Laut
+Nutzerrückmeldung sind genau diese sechs Versuche auf dem echten Gerät
+erfolgreich gewesen.
 
 Der Abstand von `C008` bis zum beobachteten Bereich `DCA0` beträgt 7.320
 Bytes. Die größte eingebaute Probe endet bei `DC08` und lässt 152 Bytes
 Abstand zu `DCA0`. Vom Start `C008` bis zum Ende des 8-KiB-Fensters `E000`
 liegen rechnerisch 8.184 Bytes; das ist **keine** Aussage über freie oder
 nutzbare Editor-Kapazität. Selbst ein Erfolg bei 7.168 Bytes belegt daher
-nicht die Maximallänge. Falls die großen Stufen funktionieren, kann eine
-weitere Cartridge-Version den Grenzbereich in kleineren Schritten
-eingrenzen. Teilspiegelungen und unbekannte Verwaltungsdaten bleiben ein
+nicht die Maximallänge. Die getestete Grenze der Textverarbeitung bleibt
+unbekannt. Teilspiegelungen und unbekannte Verwaltungsdaten bleiben ein
 Risiko; die Aliasprobe vergleicht nur einen kleinen Ausschnitt. Die Rohdumps
 gehören nicht ins öffentliche Repository.
 
-## Testkonzept: BASIC- und Editor-Daten selbst schreiben
+## BASIC-Testinjektion `B`
 
-**Das folgende allgemeine Testkonzept für BASIC und beliebige Editor-Texte
-ist noch nicht implementiert oder auf Hardware erprobt.** Der spezielle
-Editor-Test `3` zu `4` wurde auf Hardware bestätigt; die neue `I`-Textprobe
-ist bislang nur im Z80-Modell getestet. Sie injiziert festgelegte
-Testtexte, nicht dynamisch vom ESP/PC gelieferte Inhalte, und beweist weder
-ein allgemeines Editorformat noch die Maximallänge.
-Ein Versuch kann Arbeitsdaten und Systemstrukturen zerstören. Keine
-anderen wichtigen Daten verwenden; die Cartridge nur ausgeschaltet
-einsetzen oder entfernen. Ein RAM-Dump ist keine Wiederherstellung.
-Alle Abweichungen und die genaue Reihenfolge dokumentieren.
+**Destruktiver, noch nicht hardwareerprobter Test:** `B` ersetzt das aktuelle
+BASIC-Programm im RAM der Bankauswahl 2. Vor dem Versuch wichtige Programme
+anderweitig sichern und nur ein entbehrliches Gerät/Testprogramm verwenden.
+Es gibt keinen Rollback; ein Abbruch oder Schreibfehler kann das bisherige
+Programm teilweise überschreiben. Die Probe schreibt nicht in eine
+Super-Speicher-Datei. Der interne BASIC-Editor muss das injizierte Programm
+nach dem Cartridge-Wechsel mit `LIST` tatsächlich erkennen.
 
-### 1. Kontrolle ohne Schreibversuch
+### Abgeleitetes Format und Grenzen
 
-Für BASIC und Textverarbeitung getrennt:
+Ein echter Mehrzeilen-Dump deutet auf folgende Struktur in Bank 2 hin; sie
+ist **noch keine bestätigte 6000SL-Spezifikation**:
 
-1. Ohne Cartridge im internen BASIC das folgende Testprogramm eingeben
-   und mit `LIST` kontrollieren:
+* `C800–C803`: ASCII-Kennung `JOHN`; `C804–C805`: Little-Endian-Endadresse;
+  `C806`: `00`; `C807–C808`: Little-Endian-Zeiger des ersten Links.
+* Der erste Zeilenrecord beginnt bei `C809`. Er enthält eine
+  Little-Endian-Zeilennummer, Token-/Textbytes und `00` als Record-Ende.
+  Darauf folgt ein 16-Bit-Link, der auf das Ende des nächsten Zeilenrecords
+  zeigt; der letzte Link ist `0000`. Die Endadresse zeigt unmittelbar hinter
+  diesen letzten zwei Nullbytes.
+* `B2` für `PRINT` und `8D` für `GOTO` stimmen mit der herangezogenen
+  [Genio-2000-Tokentabelle](https://github.com/kresp0/vtech-genio2000/blob/12516c27af713c46a26823e3719ee0313334cd29/docs/firmware/BASIC_TOKENS.md)
+  überein. Das ist ein Hinweis, keine Garantie der Tokenkompatibilität mit
+  dem 6000SL. Die ursprünglichen Befunde stehen in
+  [`ram_test_gl6000sl/README.md`](../ram_test_gl6000sl/README.md).
+* `D534` und `D5E8` sind in den Dumps als mögliche Arbeits-/Anzeigebereiche
+  aufgefallen; ihre Funktion ist ungeklärt. Die Probe hält den Programmschluss
+  konservativ vor `D534`. 128 Zeilen belegen 3.081 Bytes einschließlich
+  9-Byte-Header und enden bei `D409` (299 Bytes vor `D534`). 140 Zeilen
+  belegen 3.369 Bytes und enden bei `D529` (11 Bytes vor `D534`). Das ist
+  eine vorsichtige obere Teststufe, **keine gemessene BASIC-Maximallänge**.
 
-   ```basic
-   10 PRINT "RTEST A1"
-   20 END
-   ```
+### Eingebaute Programme
 
-2. Ausschalten, RAM-Erhaltungscartridge einsetzen und mit `R` einen Dump
-   senden. **Keine Mustertaste `1–3` drücken.**
-3. Ausschalten, Cartridge entfernen und internes BASIC wieder starten.
-   Ohne vorheriges `LOAD` mit `LIST` prüfen, ob `RTEST A1` noch erscheint.
-4. Den Ablauf getrennt in der Textverarbeitung mit dem Text `RTEST A1`
-   wiederholen. Beobachten, ob der Text ohne erneutes Laden erscheint.
+Im Hauptmenü `B` wählen. Vor dem Schreiben prüft die Cartridge `JOHN`,
+einige Zeigerbedingungen, dass Bank 2 nicht aktiv ist, und einen punktuellen
+16-Byte-Aliasvergleich. Bei fehlgeschlagener Prüfung wird kein gezielter
+Zielschreibvorgang gestartet. Die Prüfungen können Teilspiegelungen nicht
+ausschließen. Die Auswahl verlangt zwei ENTER-Bestätigungen.
 
-Damit testen wir, ob der Übergang ohne Eingriff funktioniert. Falls nicht,
-zunächst den Übergang untersuchen; ein späterer Fehlschlag würde sonst
-nichts über das Schreiben aussagen. Separat kann man denselben Versuch mit
-ausdrücklichem Speichern und Laden durchführen: Arbeitskopie und
-gespeicherte Datei sind nicht automatisch dasselbe.
+| Taste | Programm | RAM-Bedarf inkl. Header |
+|---|---|---:|
+| `1` | `10 PRINT "hello world"` / `20 PRINT "test"` / `30 GOTO 10` | 51 B |
+| `2` | 16 Zeilen `PRINT "BASIC TEST 0000"` bis `... 0015` | 393 B |
+| `3` | 64 Zeilen, fortlaufende vierstellige Kennung | 1.545 B |
+| `4` | 128 Zeilen, fortlaufende vierstellige Kennung | 3.081 B |
+| `5` | 140 Zeilen, fortlaufende vierstellige Kennung | 3.369 B |
 
-Für solche Dumps im ESP jeweils einen freien Empfangsplatz vorbereiten und
-`R` drücken. Ein Danach-Platz benötigt vorher eine Referenz im selben
-Paar. Die Muster-/Szenarionamen sind dabei nur Ablageplätze: Da kein
-Muster geschrieben wird, ist der automatische Musterbericht für diese
-Aufnahmen **nicht aussagekräftig**. Dateiname, Zeitpunkt und Schritt
-notieren; bei Bedarf ein neues Experiment anlegen.
+Die drei kurzen Zeilen sind das angefragte Beispiel. **Achtung:** `GOTO 10`
+läuft unbegrenzt; `RUN` daher nur ausführen, wenn das Gerät anschließend
+ausgeschaltet werden darf. Die langen Programme geben pro Zeile eine
+Kennung aus und laufen nach der letzten Zeile aus.
 
-### 2. Gleiche Länge, ein anderes Zeichen
-
-Bei erfolgreicher Kontrolle je Anwendung zwei getrennte Durchläufe
-aufnehmen: einmal `RTEST A1`, einmal `RTEST B1`. Beide Texte sind gleich
-lang und unterscheiden sich nur bei `A`/`B`. Zusätzliche unveränderte
-Kontrolldumps zeigen einen Teil der Änderungen durch Neustart und
-Cartridge selbst. Bank 2 um `C800` sowie Bank 3 um `C008` und `DCA0`
-sind Suchstellen; Textkopien, Zeiger und Längen müssen anhand der aktuellen
-Dumps geprüft werden, statt ein Format vorauszusetzen.
-
-### 3. Ein einzelnes Byte gezielt ändern
-
-Nach bestätigtem Kontrollablauf ein neues `RTEST A1` eingeben und dumpen.
-Eine geeignete Cartridge soll dann genau das untersuchte `A` von `41` auf
-`42` hex ändern – **nur wenn** die aktuelle Bank/Adresse zuvor `41`
-enthält – und Bank, Adresse, Vorherwert und Rücklesewert protokollieren.
-Nach ausgeschaltetem Cartridge-Wechsel prüfen, ob die Anwendung
-`RTEST B1` anzeigt, und erneut dumpen. BASIC und Editor einzeln testen;
-Kopien nicht gleichzeitig ändern, bevor ihre Bedeutung bekannt ist.
-
-Die aktuelle Cartridge kann den speziellen Editor-Test `3` zu `4` und die
-fest eingebauten Textproben `I` schreiben, aber keinen frei gewählten
-`RTEST`-Text. Die `I`-Proben prüfen derzeit nur das Modell; ein
-Hardwareversuch mit leerem, entbehrlichem Dokument steht noch aus. Die
-[MegaCart](../261207_megacart/README.md) besitzt einen Byte-Monitor; eine
-gezielte Testfunktion mit Vorherwertprüfung und Rücklesen für beliebige
-Nutzdaten wäre noch zu entwickeln und zu prüfen. Die ESP-Aufnahme der
-RAM-Erhaltungscartridge darf nicht ohne Protokollprüfung als kompatibel zur
-MegaCart vorausgesetzt werden. Ein Fehlschlag beweist nicht, dass die
-Injektion grundsätzlich unmöglich ist: Neustart, andere Kopien oder
-Verwaltungsdaten können das Ergebnis beeinflussen. Die `I`-Proben testen
-mehrere Pufferlängen, aber nicht dynamische Inhalte oder beliebige
-Zeichenkodierungen.
-
-### 4. Praktische Kapazität bestimmen
-
-Getrennt ein neues BASIC-Programm bzw. Textdokument anlegen und den
-angezeigten freien Speicher notieren, **falls vorhanden**. Dann
-schrittweise Text hinzufügen, beispielsweise wiederholt:
-
-```text
-0123456789ABCDEF
-```
-
-Das sind 16 sichtbare Zeichen; acht solche Zeilen ergeben 128 sichtbare
-Zeichen. Zeilenenden, BASIC-Zeilennummern, Tokens und Verwaltungsdaten
-benötigen eventuell zusätzlichen Speicher. Nach jedem Schritt Stand
-notieren und bei Bedarf dumpen; bis zur Eingabe- oder Speichergrenze
-fortfahren. Im BASIC tatsächliche nummerierte Programmzeilen eingeben,
-nicht nur Text ausgeben. Die gemessene Eingabegrenze ist nicht automatisch
-freier Speicher für eine andere Anwendung.
+Vorher das vorhandene Programm sichern. Gerät ausschalten, Cartridge
+einsetzen und starten. Im Cartridge-Menü `B` sowie eine Stufe wählen, den
+Warnhinweis zweimal mit ENTER bestätigen und auf `BASIC-PROGRAMM OK` warten.
+Bei einer Abweisung nicht versuchen, die Guards zu umgehen. Danach
+ausschalten, Cartridge entfernen und internes BASIC starten. Zuerst mit
+`LIST` prüfen, ob Zeilen, Nummern und Texte stimmen. `RUN` nur für die
+langen, endenden Programme vorsichtig ausprobieren; auch ein lesbares
+Listing beweist noch keine Pufferung nach Neustart oder Speicherung.
+Ergebnisse und eventuelle Fehlermeldungen dokumentieren. Die Rohdumps nicht
+ins Repository übernehmen.
 
 ## Build und Modelltests
 

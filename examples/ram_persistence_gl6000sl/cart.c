@@ -11,6 +11,9 @@ static byte block[128];
 #define EDITOR_TEXT_START 0xc008
 #define EDITOR_SECONDARY_START 0xdca0
 #define EDITOR_MAX_PROBE_LENGTH 7168
+#define BASIC_HEADER_START 0xc800
+#define BASIC_PROGRAM_START 0xc809
+#define BASIC_PROGRAM_LIMIT 0xd534
 
 extern void retention_fill(void);
 void after_fill(void);
@@ -140,15 +143,15 @@ void editor_test(void) {
 	wait_key();
 }
 
-static byte editor_read_byte(byte bank, word address) {
+static byte ram_read_byte(byte bank, word address) {
 	probe_bank = bank;
 	probe_address = address;
 	probe_read();
 	return probe_value;
 }
 
-static byte editor_write_byte(word address, byte value) {
-	probe_bank = 3;
+static byte ram_write_byte(byte bank, word address, byte value) {
+	probe_bank = bank;
 	probe_address = address;
 	probe_value = value;
 	probe_write();
@@ -157,7 +160,7 @@ static byte editor_write_byte(word address, byte value) {
 }
 
 static byte editor_store_byte(word *address, byte value) {
-	if (!editor_write_byte(*address, value)) return 0;
+	if (!ram_write_byte(3, *address, value)) return 0;
 	(*address)++;
 	return 1;
 }
@@ -166,15 +169,15 @@ static byte editor_target_status(byte active) {
 	byte i, same;
 	static const byte signature[] = {'W', 'A', 'N', 'G'};
 	for (i = 0; i < sizeof(signature); i++)
-		if (editor_read_byte(3, 0xc000 + i) != signature[i]) return 1;
-	if (editor_read_byte(3, 0xc004) != 0x08 ||
-	    editor_read_byte(3, 0xc005) != 0xc0) return 2;
-	if (editor_read_byte(3, 0xc006) != 0x08 ||
-	    editor_read_byte(3, 0xc007) != 0xc0) return 3;
+		if (ram_read_byte(3, 0xc000 + i) != signature[i]) return 1;
+	if (ram_read_byte(3, 0xc004) != 0x08 ||
+	    ram_read_byte(3, 0xc005) != 0xc0) return 2;
+	if (ram_read_byte(3, 0xc006) != 0x08 ||
+	    ram_read_byte(3, 0xc007) != 0xc0) return 3;
 	same = 1;
 	for (i = 0; i < 16; i++)
-		if (editor_read_byte(active, 0xc000 + i) !=
-		    editor_read_byte(3, 0xc000 + i)) same = 0;
+		if (ram_read_byte(active, 0xc000 + i) !=
+		    ram_read_byte(3, 0xc000 + i)) same = 0;
 	return same ? 4 : 0;
 }
 
@@ -256,12 +259,12 @@ static void editor_injection_test(word length) {
 		return;
 	}
 	end = EDITOR_TEXT_START + length;
-	if (!editor_write_byte(0xc007, (byte)(end >> 8)) ||
-	    !editor_write_byte(0xc006, (byte)end) ||
-	    editor_read_byte(3, 0xc004) != 0x08 ||
-	    editor_read_byte(3, 0xc005) != 0xc0 ||
-	    editor_read_byte(3, 0xc006) != (byte)end ||
-	    editor_read_byte(3, 0xc007) != (byte)(end >> 8)) {
+	if (!ram_write_byte(3, 0xc007, (byte)(end >> 8)) ||
+	    !ram_write_byte(3, 0xc006, (byte)end) ||
+	    ram_read_byte(3, 0xc004) != 0x08 ||
+	    ram_read_byte(3, 0xc005) != 0xc0 ||
+	    ram_read_byte(3, 0xc006) != (byte)end ||
+	    ram_read_byte(3, 0xc007) != (byte)(end >> 8)) {
 		text("\nENDZEIGER FEHLER!\nTEILAENDERUNG MOEGLICH. TASTE.");
 		wait_key();
 		return;
@@ -286,6 +289,203 @@ void editor_injection_menu(void) {
 		if (key == 27) return;
 		length = editor_probe_length(key);
 		if (length) editor_injection_test(length);
+	}
+}
+
+static word basic_read_word(word address) {
+	word low = ram_read_byte(2, address);
+	return low | ((word)ram_read_byte(2, address + 1) << 8);
+}
+
+static byte basic_target_status(byte active) {
+	byte i, same;
+	static const byte signature[] = {'J', 'O', 'H', 'N'};
+	word end, first_link;
+	for (i = 0; i < sizeof(signature); i++)
+		if (ram_read_byte(2, BASIC_HEADER_START + i) != signature[i]) return 1;
+	if (ram_read_byte(2, BASIC_HEADER_START + 6) != 0) return 2;
+	end = basic_read_word(BASIC_HEADER_START + 4);
+	first_link = basic_read_word(BASIC_HEADER_START + 7);
+	if (end < BASIC_PROGRAM_START + 2 || end > BASIC_PROGRAM_LIMIT ||
+	    first_link < BASIC_PROGRAM_START + 2 || first_link >= end) return 2;
+	same = 1;
+	for (i = 0; i < 16; i++)
+		if (ram_read_byte(active, BASIC_HEADER_START + i) !=
+		    ram_read_byte(2, BASIC_HEADER_START + i)) same = 0;
+	return same ? 3 : 0;
+}
+
+static word basic_record_length(byte simple, word line) {
+	if (!simple) return 22;
+	if (line == 0) return 18;
+	if (line == 1) return 11;
+	return 7;
+}
+
+static word basic_line_count(byte key) {
+	switch (key) {
+	case '1': return 3;
+	case '2': return 16;
+	case '3': return 64;
+	case '4': return 128;
+	case '5': return 140;
+	default: return 0;
+	}
+}
+
+static byte basic_store_byte(word *address, byte value) {
+	if (!ram_write_byte(2, *address, value)) return 0;
+	(*address)++;
+	return 1;
+}
+
+static byte basic_store_ascii(word *address, const char *value) {
+	while (*value)
+		if (!basic_store_byte(address, *value++)) return 0;
+	return 1;
+}
+
+static byte basic_write_record(byte simple, word line, word *address) {
+	static const char prefix[] = "BASIC TEST ";
+	word start = *address;
+	word line_number = (line + 1) * 10;
+	byte i;
+	if (!basic_store_byte(address, (byte)line_number) ||
+	    !basic_store_byte(address, (byte)(line_number >> 8))) return 0;
+	if (simple) {
+		if (line < 2) {
+			if (!basic_store_byte(address, 0xb2) ||
+			    !basic_store_byte(address, ' ') ||
+			    !basic_store_byte(address, '"') ||
+			    !basic_store_ascii(address, line == 0 ? "hello world" : "test") ||
+			    !basic_store_byte(address, '"') ||
+			    !basic_store_byte(address, 0)) return 0;
+		} else if (!basic_store_byte(address, 0x8d) ||
+		           !basic_store_byte(address, ' ') ||
+		           !basic_store_byte(address, '1') ||
+		           !basic_store_byte(address, '0') ||
+		           !basic_store_byte(address, 0)) return 0;
+	} else {
+		if (!basic_store_byte(address, 0xb2) ||
+		    !basic_store_byte(address, ' ') ||
+		    !basic_store_byte(address, '"') ||
+		    !basic_store_ascii(address, prefix)) return 0;
+		for (i = 0; i < 4; i++) {
+			byte divisor = i == 0 ? 1000 : i == 1 ? 100 : i == 2 ? 10 : 1;
+			if (!basic_store_byte(address,
+			                      '0' + (line / divisor) % 10)) return 0;
+		}
+		if (!basic_store_byte(address, '"') ||
+		    !basic_store_byte(address, 0)) return 0;
+	}
+	return *address == start + basic_record_length(simple, line);
+}
+
+static word basic_program_end(byte simple, word count) {
+	word line, end = BASIC_PROGRAM_START;
+	for (line = 0; line < count; line++)
+		end += basic_record_length(simple, line) + 2;
+	return end;
+}
+
+static byte basic_write_program(byte simple, word count) {
+	static const byte signature[] = {'J', 'O', 'H', 'N'};
+	word line, address = BASIC_PROGRAM_START, first_link = 0, end;
+	word record_end, next_end;
+	for (line = 0; line < count; line++) {
+		if (!basic_write_record(simple, line, &address)) return 0;
+		record_end = address;
+		if (line == 0) first_link = record_end;
+		next_end = line + 1 < count ?
+		           record_end + 2 + basic_record_length(simple, line + 1) : 0;
+		if (!ram_write_byte(2, record_end, (byte)next_end) ||
+		    !ram_write_byte(2, record_end + 1, (byte)(next_end >> 8))) return 0;
+		address = record_end + 2;
+	}
+	end = address;
+	if (end != basic_program_end(simple, count) || end > BASIC_PROGRAM_LIMIT)
+		return 0;
+	if (!ram_write_byte(2, BASIC_HEADER_START + 4, (byte)end) ||
+	    !ram_write_byte(2, BASIC_HEADER_START + 5, (byte)(end >> 8)) ||
+	    !ram_write_byte(2, BASIC_HEADER_START + 6, 0) ||
+	    !ram_write_byte(2, BASIC_HEADER_START + 7, (byte)first_link) ||
+	    !ram_write_byte(2, BASIC_HEADER_START + 8, (byte)(first_link >> 8)))
+		return 0;
+	for (line = 0; line < sizeof(signature); line++)
+		if (!ram_write_byte(2, BASIC_HEADER_START + line, signature[line]))
+			return 0;
+	return 1;
+}
+
+static void show_basic_profile(byte key) {
+	switch (key) {
+	case '1': text("3 ZEILEN / 51 BYTE\n"); break;
+	case '2': text("16 ZEILEN / 393 B\n"); break;
+	case '3': text("64 ZEILEN / 1545 B\n"); break;
+	case '4': text("128 ZEILEN / 3081 B\n"); break;
+	default: text("140 ZEILEN / 3369 B\n"); break;
+	}
+}
+
+static void basic_injection_test(byte key) {
+	byte active, status, simple = key == '1';
+	word count = basic_line_count(key);
+	word end = basic_program_end(simple, count);
+	lcd_clear();
+	text("BASIC BANK 2 TEST\n");
+	show_basic_profile(key);
+	text("PROGRAMM WIRD ERSETZT!\n");
+	text("VORHER SICHERN!\nENTER: WEITER ESC: ABBRUCH");
+	if (wait_key() != 13) return;
+
+	active = bank_register();
+	if (active > 3 || active == 2) {
+		text("\nBANK 2 AKTIV/UNBEKANNT.\nKEIN ZIELSCHREIBEN. TASTE.");
+		wait_key();
+		return;
+	}
+	status = basic_target_status(active);
+	if (status) {
+		text(status == 1 ? "\nJOHN-HEADER FEHLT." :
+		     status == 2 ? "\nBASIC-ZEIGER UNPLAUSIBEL." :
+		                   "\nBANK-ALIAS MOEGLICH.");
+		text("\nKEIN ZIELSCHREIBEN. TASTE.");
+		wait_key();
+		return;
+	}
+	if (!count || end > BASIC_PROGRAM_LIMIT) {
+		text("\nTESTLAENGE UNSICHER.\nKEIN ZIELSCHREIBEN. TASTE.");
+		wait_key();
+		return;
+	}
+	lcd_clear();
+	text("BANK 2 WIRD ERSETZT!\n");
+	show_basic_profile(key);
+	text("ENTER: FINAL SCHREIBEN\nESC: ABBRUCH");
+	if (wait_key() != 13) return;
+	if (!basic_write_program(simple, count)) {
+		text("\nBASIC TEILWEISE GEAENDERT.\nKEIN ROLLBACK. TASTE.");
+		wait_key();
+		return;
+	}
+	lcd_clear();
+	text("BASIC-PROGRAMM OK.\n");
+	show_basic_profile(key);
+	text("OFF: LIST/RUN PRUEFEN\nENTER: ZURUECK");
+	while (wait_key() != 13) {}
+}
+
+void basic_injection_menu(void) {
+	byte key;
+	for (;;) {
+		lcd_clear();
+		text("BASIC RAM TEST\n");
+		text("1:3 2:16 3:64\n");
+		text("4:128 5:140 ZEILEN\n");
+		text("ESC: ZURUECK");
+		key = wait_key();
+		if (key == 27) return;
+		if (key >= '1' && key <= '5') basic_injection_test(key);
 	}
 }
 
@@ -371,13 +571,14 @@ static void menu(void) {
 		text("R: RAM AN ESP SENDEN\n");
 		text("T: EDITOR 3 -> 4\n");
 		text("I: TEXT-LAENGE TEST\n");
+		text("B: BASIC TEXTTEST\n");
 		text("OFF: AUSSCHALTEN\n");
-		text("ACHTUNG: 1-3 LOESCHEN RAM!\n");
 		text("ESP ZUERST VORBEREITEN.");
 		key = wait_key();
 		if (key == 'r' || key == 'R') dump_ram();
 		else if (key == 't' || key == 'T') editor_test();
 		else if (key == 'i' || key == 'I') editor_injection_menu();
+		else if (key == 'b' || key == 'B') basic_injection_menu();
 		else if (key >= '1' && key <= '3') {
 			pattern = key;
 			lcd_clear();
