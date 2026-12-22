@@ -16,10 +16,11 @@ bis 3 laut Nutzerrückmeldung; Stufen 4 und 5 lassen sich listen, enden bei
 nicht bewiesen. Die neue Tokenprobe `V` injiziert jeweils einen einzelnen
 Tokenwert von `0x80` bis `0xFF` in einer eigenen BASIC-Zeile. Die
 Vollscan-Version wurde auf Hardware mit `LIST` geprüft: bekannte Befehle
-werden angezeigt, unbekannte Tokenwerte bleiben leer; `0xFD–0xFF` zeigen
-auffällige Zeichenfolgen. Im vorherigen Drei-Token-Test endeten alle drei
-Versuche mit `SYNTAX ERROR`; `LIST` zeigte danach jeweils nur Zeilennummer
-10, ohne Token-/Befehlstext.
+werden angezeigt, unbekannte Tokenwerte bleiben leer. Gegenüber der
+Genio-Tabelle sind an einzelnen Stellen zusätzliche Wörter sichtbar;
+`0xFB` und `0xFD–0xFF` zeigen auffällige Zeichenfolgen. Im vorherigen
+Drei-Token-Test endeten alle drei Versuche mit `SYNTAX ERROR`; `LIST`
+zeigte danach jeweils nur Zeilennummer 10, ohne Token-/Befehlstext.
 
 ## Fertige Images
 
@@ -693,26 +694,43 @@ Eingabe mit einem Fehler abgewiesen.
 
 **Hardware-Ergebnis des Vollscans laut Nutzerrückmeldung:** Mit `LIST`
 wurden die bekannten Befehle normal angezeigt; bei unbekannten Tokens
-erschien nur die Zeilennummer mit leerer Befehlszeile. Die drei letzten
-Bytes lieferten stattdessen:
+erschien nur die Zeilennummer mit leerer Befehlszeile. Die ausgedruckten
+Seiten sind [Seite 1](../../info/gl6000sl_rom_analyse/gl6000sl-basic-tokenliste-llist-seite-1.jpg)
+und [Seite 2](../../info/gl6000sl_rom_analyse/gl6000sl-basic-tokenliste-llist-seite-2.jpg).
+Aus der Nummerierung ergibt sich `Token = 0x80 + Zeilennummer / 10 - 1`.
+Besonders auffällige Einträge:
 
 | BASIC-Zeile | Tokenbyte | `LIST`-Ausgabe |
 |---:|---:|---|
+| `220` | `0x95` | `LSE` (so auf dem Ausdruck erkennbar; möglicherweise fehlt/verschwindet das erste `E` von `ELSE`) |
+| `460` | `0xAD` | `PSET` |
+| `470` | `0xAE` | `PRESET` |
+| `1020` | `0xE5` | `PGET` |
+| `1240` | `0xFB` | `JID$` (Ausdruck auf dem Foto; Bedeutung nicht identifiziert) |
 | `1260` | `0xFD` | `.]LB` |
 | `1270` | `0xFE` | `!\5A` |
 | `1280` | `0xFF` | `IAs` |
 
-Die verwandte Genio-2000-Tokentabelle endet bei `0xFA` (`MID$`) und enthält
-keine Texteingaben für `0xFB–0xFF`. Das macht einen außerhalb der
-Tokentexttabelle liegenden bzw. falsch dekodierten Bereich als Erklärung
-für die drei auffälligen Ausgaben plausibel, bestätigt aber nicht, dass die
-deutsche 6000SL-Firmware dieselbe Tabelle oder denselben Fehlerpfad nutzt.
-Für den gemeldeten Vollscan wurde `LIST` verwendet; ein `RUN`-Ergebnis für
-dieses 128-Zeilen-Programm liegt nicht vor und ist für diesen Test nicht
-vorgesehen.
-Der Nutzer wird das Listing am 22.12.2026 ausdrucken und die genaue Ausgabe
-pro Zeile nachreichen; die vollständige Token-Zuordnung bleibt bis dahin
-offen.
+Der Vergleich mit kresp0s
+[Genio-2000-Tokentabelle](https://github.com/kresp0/vtech-genio2000/blob/12516c27af713c46a26823e3719ee0313334cd29/docs/firmware/BASIC_TOKENS.md)
+zeigt eine starke gemeinsame Struktur: Die sichtbaren Standardbefehle und
+Operatoren stimmen größtenteils überein, einschließlich der Marker bei
+`0x80–0xBB`, der Operatoren und der Funktionen bis `0xFA` (`MID$`). Die
+Genio-Tabelle markiert `0xAD`, `0xAE` und `0xE5` jedoch als leere Einträge;
+der 6000SL-Ausdruck zeigt dort `PSET`, `PRESET` und `PGET`. Das ist ein
+konkreter Hinweis auf Modell-/ROM-Varianten und macht kresp0s Tabelle für
+den 6000SL nützlich, aber nicht vollständig übertragbar.
+
+Die Zeichenfolgen `JID$` bei `0xFB` und `.]LB`, `!\5A`, `IAs` bei `0xFD–0xFF`
+liegen außerhalb des von kresp0 dokumentierten Textbereichs, der bei
+`0xFA` endet. Sie könnten aus einer Tabellenüberschreitung oder
+Fehlinterpretation stammen; die genaue Ursache ist nicht bestätigt. Auch
+`LSE` bei `0x95` sollte am Ausdruck/Originalgerät geprüft werden, bevor es
+als abweichender Tokenname gilt. `LIST` belegt hier nur die angezeigte
+Token-Dekodierung; für `PSET`, `PRESET` oder `PGET` ist damit noch keine
+Ausführbarkeit bestätigt und es ergibt sich weiterhin kein `VOICE`-Token.
+Vom 128-Zeilen-Scan wurde kein `RUN`-Ergebnis erhoben; ihn nicht mit `RUN`
+testen.
 
 ## Build und Modelltests
 
