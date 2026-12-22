@@ -324,6 +324,10 @@ LCD-Codierung; Zeilen enden mit `0D`. Das separate
 ist dagegen ein eigenes Format für Cartridge-Programme und **nicht** das
 Dateisystem der Original-Firmware.
 
+Eine getrennte [Zusammenfassung zu Botzungs YENO-Compusavant-Untersuchung](../../info/yeno_compusavant/README.md)
+beschreibt dessen abweichendes Banking und Cartridge-Verhalten; die Angaben
+sind nicht als 6000SL-Pinbelegung bestätigt.
+
 Im internen 6000SL-Dump aus Experiment 4 steht `Textverarbeitung 3` in
 Bankauswahl 3 zweimal, jeweils gefolgt von `0D`. Das passt zum beschriebenen
 Zeilenende, beweist aber weder dieselbe Zeichencodierung für alle Zeichen noch
