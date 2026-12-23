@@ -86,6 +86,15 @@ Nutzerrückmeldung vom 22.12.2026:
 Jeder Test wurde zweimal ausgeführt. Die dazugehörige Audioaufnahme enthält
 auch die Klicks der Tastatur.
 
+Bei den späteren deutschen eSpeak-NG-/TMS-Express-Proben waren laut
+Nutzerrückmeldung vom 23.12.2026 Teile verständlich, am Ende aber häufig
+ein metallisches Knacksen zu hören. Welche Wörter betroffen sind und wodurch
+das Knacksen entsteht, ist noch ungeklärt. Bei auffälligen Geräuschen,
+Displayflackern oder Spannungseinbruch nicht weiter testen.
+Die [Sprachtest-Notiz](../../info/gl6000sl_speech_lpc/README.md#prestige-handbuch-und-lokal-vorhandenes-elite-rom)
+dokumentiert außerdem die Untersuchung der Prestige-ROMs und des BASIC-Befehls
+`VOICE`.
+
 Damit ist die Wiedergabe einer vorcodierten TMS-kompatiblen Sprachprobe
 auf diesem Gerät praktisch nachgewiesen; das ist kein Text-to-Speech.
 Die Klangprobleme bei `4` und `6` sind nicht als Zeichen

@@ -1,6 +1,6 @@
 # GL6000SL: LPC-Sprachtests
 
-Stand: 22.12.2026. Diese Notiz fasst die LPC-Tests auf echter GL6000SL-Hardware
+Stand: 23.12.2026. Diese Notiz fasst die LPC-Tests auf echter GL6000SL-Hardware
 zusammen. Die Test-Cartridge verwendet die GL6000SL-NMI-Routine und LPC-Daten
 im Talkie/TMS-Format; die genaue Identität des Sprachchips ist weiterhin nicht
 bestätigt.
@@ -93,4 +93,54 @@ Aus diesem Grund dokumentiert diese Notiz nur Herkunft, Frame-Auswahl und
 Hardwarebefunde. Die frühere Cartridge mit Talkie-Daten bleibt lokal.
 Die [veröffentlichte Test-Cartridge](../../examples/speech_test_gl6000sl/README.md)
 enthält stattdessen neu generierte deutsche eSpeak-NG-/TMS-Express-Wortproben;
-ihre Wiedergabe auf echter Hardware ist noch nicht bestätigt.
+laut Nutzerrückmeldung vom 23.12.2026 sind Teile verständlich, häufig ist am
+Ende jedoch metallisches Knacksen zu hören. Die Ursache ist nicht bestätigt.
+
+## Prestige-Handbuch und lokal vorhandenes Elite-ROM
+
+Das [archivierte PreComputer-Prestige-Handbuch](https://web.archive.org/web/20130509054920id_/http://www.vtechkids.com/assets/data/products/%7BEFFDA597-DE22-42FF-9D84-B6F1A73F0A5A%7D/manuals/PreComputer_Prestige.pdf)
+dokumentiert auf den gedruckten Seiten 51–52 den BASIC-Befehl `VOICE(X)`:
+`0` bis `10` sind „zero“ bis „ten“, `11` bis `35` sind A bis Y, `36` ist
+Z („Zed“) und `37` Z („Zee“). Die Fortsetzung auf Seite 52 war in der
+ersten Auswertung übersehen worden. Das Handbuch heißt *PreComputer Prestige*,
+das vorhandene ROM ist als *PreComputer Prestige Elite* identifiziert; die
+Übereinstimmung der BASIC-Versionen ist damit nicht belegt. Der
+[MAME-Treiber](https://github.com/mamedev/mame/blob/master/src/mame/vtech/prestige.cpp)
+ordnet die ROM-Beschriftung `27-6020-02` ausdrücklich einer Prestige-Elite-
+Platine zu. Das ist ein Hinweis auf unterschiedliche Modelle, jedoch kein
+Nachweis, welche BASIC-Funktionen das Elite-ROM grundsätzlich unterstützt.
+
+Die erneut hochgeladenen Archive `prestige.zip`, `prestige (1).zip` und
+`prestige (2).zip` sind bytegleich mit dem zuvor lokal untersuchten Archiv
+(ZIP-SHA-256 `f0c5739d79a1b25e3cf6211f9c19ee6a593bc336645369bf85eb6a134a52cc3d`).
+Sie enthalten denselben 1-MiB-Dump
+`27-6020-02.u2` (SHA-1 `5d51fc3fd799e7f01ee99c453f9005fb07747b1e`).
+Ein Emulatorversuch mit MAME 0.264 und spanischer Oberflächenauswahl öffnete
+das BASIC des Dumps: `VOICE(0)` ergab `?SYNTAX ERROR`; als unabhängige
+Kontrolle wurde `PRINT 1` angenommen und gab `1` aus. Auch bei englischer
+Oberflächenauswahl ergab `VOICE(0)` einen Syntaxfehler, während `PRINT 1`
+funktionierte. Das spricht gegen eine unmittelbare Übertragbarkeit des
+Handbuchs auf dieses Elite-BASIC: Eine andere BASIC-Version ohne den
+dokumentierten Befehl ist eine plausible Erklärung. Es beweist aber weder,
+dass andere Aktivitäten keine Sprache verwenden, noch dass alle Schreibweisen
+oder Programmkontexte untersucht wurden. MAME emuliert den Soundchip hier
+nicht; das Ergebnis sagt nichts über die Audioausgabe auf echter Hardware.
+
+Die Firmware enthält einen NMI-Sprachdatenpfad; die Zuordnung konkreter
+ROM-Bereiche zu `VOICE(0)`–`VOICE(37)` ist damit aber **nicht
+nachgewiesen**. Es wurden noch keine solchen Samples extrahiert und keine
+ROM-Inhalte veröffentlicht. Der Emulatorversuch ist mit dem eigenen
+ROM-Archiv reproduzierbar:
+
+```sh
+PRESTIGE_PROBE=voice PRESTIGE_SNAPSHOT=/tmp/prestige-voice.png \
+SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy /usr/games/mame prestige \
+  -rompath examples/zips -skip_gameinfo -video none -sound none -nothrottle \
+  -autoboot_delay 0 -autoboot_script info/gl6000sl_rom_analyse/probe_prestige_voice.lua \
+  -seconds_to_run 50
+```
+
+Für den Kontrolllauf `PRESTIGE_PROBE=print` und einen anderen Snapshot-Pfad
+verwenden. Für die englische Oberfläche zusätzlich `PRESTIGE_LANGUAGE=english`
+setzen und `-seconds_to_run 51` verwenden. Der Screenshot muss visuell
+geprüft werden; der NMI-Pointer-Tap allein beweist keine Sprachausgabe.
