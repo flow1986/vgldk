@@ -20,7 +20,9 @@ edited with GitHub Copilot.
 * **[GL6000SL LPC-Sprachtests](info/gl6000sl_speech_lpc/README.md):**
   Hardwarebefunde zu vier verständlichen englischen Talkie-Wörtern und drei
   deutschen Frame-Mischungen (`JA`/`DA` undeutlich, `NEIN` klar). Die
-  Cartridge-Dateien mit nicht lizenzierten Talkie-Daten bleiben lokal.
+  ursprüngliche Cartridge mit Talkie-Daten bleibt lokal. Eine
+  [Test-Cartridge mit neu generierten deutschen Wortproben](examples/speech_test_gl6000sl/README.md)
+  ist veröffentlicht; ihre Wiedergabe auf echter Hardware ist noch offen.
 * **[Experimental GL6000SL MegaCart](examples/261207_megacart/README.md):**
   64 KiB eBASIC/diagnostic menu, ESP save slots, mouse input, RAM/ROM tools,
   dump comparison and serial consoles. ESP slots 6–9 are seeded with a

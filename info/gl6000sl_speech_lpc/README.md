@@ -90,5 +90,7 @@ Weiterverwendung oder Weiterveröffentlichung der Wortarrays und daraus
 zusammengesetzten Samples ist dadurch nicht freigegeben.
 
 Aus diesem Grund dokumentiert diese Notiz nur Herkunft, Frame-Auswahl und
-Hardwarebefunde. Die Cartridge-Quelldateien und ROM-Images mit den
-Talkie-Daten bleiben lokal und werden nicht mit diesem Bericht gepusht.
+Hardwarebefunde. Die frühere Cartridge mit Talkie-Daten bleibt lokal.
+Die [veröffentlichte Test-Cartridge](../../examples/speech_test_gl6000sl/README.md)
+enthält stattdessen neu generierte deutsche eSpeak-NG-/TMS-Express-Wortproben;
+ihre Wiedergabe auf echter Hardware ist noch nicht bestätigt.
