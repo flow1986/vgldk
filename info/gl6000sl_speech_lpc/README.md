@@ -1,6 +1,6 @@
 # GL6000SL: LPC-Sprachtests
 
-Stand: 23.12.2026. Diese Notiz fasst die LPC-Tests auf echter GL6000SL-Hardware
+Stand: 25.12.2026. Diese Notiz fasst die LPC-Tests auf echter GL6000SL-Hardware
 zusammen. Die Test-Cartridge verwendet die GL6000SL-NMI-Routine und LPC-Daten
 im Talkie/TMS-Format; die genaue Identität des Sprachchips ist weiterhin nicht
 bestätigt.
@@ -95,6 +95,51 @@ Die [veröffentlichte Test-Cartridge](../../examples/speech_test_gl6000sl/README
 enthält stattdessen neu generierte deutsche eSpeak-NG-/TMS-Express-Wortproben;
 laut Nutzerrückmeldung vom 23.12.2026 sind Teile verständlich, häufig ist am
 Ende jedoch metallisches Knacksen zu hören. Die Ursache ist nicht bestätigt.
+
+## Pfeifen am Ende der deutschen Wortproben
+
+Am 25.12.2026 meldete der Nutzer: Die mit eSpeak-NG neu erzeugten
+Quell-WAVs knacksen nicht. Die aus den Cartridge-LPC-Daten mit
+[ti_lpc](https://github.com/BrerDawg/ti_lpc) als TMS5220 decodierten WAVs
+pfeifen dagegen alle am Ende. Die Software-Decodierung bildet den noch nicht
+identifizierten GL-Sprachchip nicht notwendigerweise exakt nach.
+Die ursprünglichen WAV-Zwischendateien waren nicht mehr vorhanden; beim
+erneuten Encodieren der mit denselben Einstellungen erzeugten WAVs stimmen
+alle neun LPC-Daten bytegenau mit den Cartridge-Daten überein. Das beweist
+nicht, dass die WAV-Dateien selbst bytegleich mit den ursprünglichen sind.
+
+Der Vergleich der LPC-Frames ergibt:
+
+* Jede der neun Quell-WAVs endet mit rund 301 ms digitaler Stille. Die
+  encodierten Wörter enden vor dem Stop-Frame jedoch mit 12 oder 13
+  identischen stimmlosen Frames mit Energieindex `2`, nicht `0`.
+* Ein unabhängiger Test mit einer vollständig digitalen Stille-WAV und
+  TMS-Express 2.0.2 (`--window 22.5`) erzeugt ebenfalls Frames mit
+  Energieindex `2` und denselben vier Koeffizientenindizes `31, 31, 15, 15`.
+  TMS-Express' JSON-Ausgabe enthält dabei für die nicht quantisierten
+  Koeffizienten `null` statt endlicher Werte. Die neun Wortenden stimmen
+  bitweise mit diesem Stille-Frame überein.
+* Die funktionierenden Originalproben `Affirmative` sowie die Acorn-Wörter
+  `YES`, `NO`, `NOT` und `COMPUTER` besitzen vor ihrem Stop-Frame keine
+  entsprechende lange Folge identischer Stille-Frames. Ihre Enden
+  unterscheiden sich allerdings auch hinsichtlich Sprachinhalt und Herkunft.
+* Alle untersuchten deutschen und englischen Daten erreichen einen Stop-Frame
+  mit Energieindex `15`. Ein fehlender Stop-Frame erklärt den Unterschied
+  somit nicht.
+
+Im [Encoder-Quelltext](https://github.com/tornupnegatives/TMS-Express/blob/v2.0.2/tms_express/LPC_Analysis/LinearPredictor.cpp)
+teilt die LPC-Analyse durch den vorherigen Vorhersagefehler; bei vollständig
+stillem Eingang kann dieser null sein. Der beobachtete Fehler bei Stille
+ist reproduziert, die genaue Entstehung aller nicht endlichen Werte aber
+nicht abschließend geklärt.
+
+Als **reiner PC-Vergleich**, nicht als Cartridge oder Hardwaretest, wurden bei
+den neun deutschen LPC-Streams ausschließlich die 12 bzw. 13 abschließenden,
+bitweise zum Stille-Test passenden Frames durch Stille-Frames mit Energie `0`
+ersetzt. Alle davorliegenden Frames und der Stop-Frame blieben erhalten.
+In den daraus erzeugten ti_lpc-WAVs sind die letzten 200 ms digital still;
+ein Hörvergleich und ein Zusammenhang mit dem Knacksen auf dem GL sind noch
+offen. Die ursprüngliche Cartridge wurde nicht verändert.
 
 ## Prestige-Handbuch und lokal vorhandenes Elite-ROM
 
