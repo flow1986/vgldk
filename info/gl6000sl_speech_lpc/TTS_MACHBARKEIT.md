@@ -4,8 +4,10 @@ Stand: 25.12.2026. Ziel sind feste Spielansagen und zusätzlich die Möglichkeit
 selbst Wörter einzutippen und ausgeben zu lassen. Die neun Python-Wizard-
 Wörter sind laut Nutzerrückmeldung auf dem GL6000SL recht gut verständlich.
 Auch die drei vollständigen Sätze sind verständlich; die ersten beiden sind
-etwas zu schnell, der dritte sehr gut verständlich. Beliebiger Text ist noch
-nicht auf Hardware nachgewiesen. Der genaue Sprachchip ist weiterhin unbekannt.
+etwas zu schnell, der dritte sehr gut verständlich. Die Terminal-TTS-Cart
+funktioniert laut Nutzerrückmeldung auf dem GL ohne Knacken, ist aber etwas
+unverständlich; konkreter Text und Satzlänge wurden nicht genannt. Der genaue
+Sprachchip ist weiterhin unbekannt.
 
 ## Platz: gemessene Cart
 
@@ -54,12 +56,14 @@ nicht stören.
 
 **Ein einfaches experimentelles TTS ist inzwischen als separate
 [Terminal-Cartridge](../../examples/tts_gl6000sl/README.md) umgesetzt.**
-Der Zehn-Wort-Pfad ist softwaregetestet, freie Texte und die Verständlichkeit
-sind auf Hardware noch nicht belegt. Der umgesetzte Minimalansatz:
+Der Zehn-Wort-Pfad ist softwaregetestet. Der erste Hardwareversuch funktionierte
+ohne Knacken, war aber etwas unverständlich; ein bestimmter Zehn-Wort-Test
+wurde nicht bestätigt. Der umgesetzte Minimalansatz:
 
 1. Eingabe begrenzen und Groß-/Kleinschreibung, Umlaute und `ß` behandeln.
-2. Regeln und kleine Ausnahmeliste wandeln Schreibweise in Laut-IDs um;
-   z. B. `sch`, `ch`, `ei`, `eu`, `ie`, Endungen und Auslautverhärtung.
+2. Einfache Regeln wandeln Schreibweise in Laut-IDs um, z. B. `sch`, `ch`,
+   `ei`, `eu` und `ie`. Eine allgemeine Ausnahmeliste oder vollständige
+   Auslautverhärtung sind nicht implementiert.
 3. Passende deutsche Lautbausteine aus einer selbst erzeugten Bibliothek
    wählen; kontextabhängige Übergänge fehlen bislang weitgehend.
 4. Frames bitgenau in einen RAM-Puffer setzen und mit genau einem Stop-Frame
@@ -88,9 +92,10 @@ benötigen. Auch RAM-Verfügbarkeit und NMI-Zugriff sind noch zu messen.
 
 1. Die drei vollständigen Satzproben wurden inzwischen am GL gehört:
    verständlich, die ersten beiden etwas zu schnell.
-2. Den neuen Eingabe-Prototyp erst mit kurzen Wörtern und anschließend
-   vorsichtig mit dem Zehn-Wort-Beispiel am GL testen. Verständlichkeit,
-   Störgeräusche und automatisches Ende prüfen.
-3. Abhängig vom Ergebnis Übergangsbausteine, Regeln und Platzverbrauch
-   verbessern. Erst danach Banknutzung und Spielintegration festlegen.
-   Bis dahin sind die getesteten festen Ansagen die zuverlässigere Lösung.
+2. Für den Eingabe-Prototyp menschliche Sprachaufnahmen anhand der
+   [Aufnahmeliste](../../examples/tts_gl6000sl/AUFNAHMELISTE.md) erproben.
+   Eine Verbesserung ist nicht garantiert; Übergänge und Regeln bleiben wichtig.
+3. Anschließend kurze Wörter und das Zehn-Wort-Beispiel vergleichen,
+   Verständlichkeit, Störgeräusche und automatisches Ende prüfen. Erst danach
+   Banknutzung und Spielintegration festlegen. Bis dahin sind die getesteten
+   festen Ansagen die zuverlässigere Lösung.

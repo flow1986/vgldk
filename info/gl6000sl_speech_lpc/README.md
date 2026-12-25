@@ -103,6 +103,11 @@ der dritte sehr gut verständlich. Der Herstellungsweg steht in der
 [Cartridge-README](../../examples/speech_test_gl6000sl/README.md).
 Eine [TTS-Machbarkeitsstudie](TTS_MACHBARKEIT.md) schätzt den Platzbedarf
 für Spielansagen und eigene Worteingaben ab.
+Die separate Terminal-TTS-Cart funktioniert laut Nutzerrückmeldung vom
+25.12.2026 auf dem GL ohne Knacken, ist aber etwas unverständlich.
+Eine [Aufnahmeliste](../../examples/tts_gl6000sl/AUFNAHMELISTE.md) bereitet
+den Vergleich mit menschlich gesprochenen Lauten vor; eine Verbesserung ist
+noch nicht belegt.
 
 ## Pfeifen am Ende der deutschen Wortproben
 

@@ -5,11 +5,15 @@ Text entgegen und setzt daraus auf dem GL selbst einen LPC-Sprachstrom
 zusammen. Das ist ein erster einfacher Prototyp für die spätere
 Cyberangriff-Cart, keine vollständige deutsche Sprachsynthese.
 
-**Noch nicht auf echter Hardware getestet.** Die bereits getesteten
-vollständigen Python-Wizard-Sätze beweisen nicht, dass die hier neu
-zusammengesetzten Lautfolgen verständlich oder elektrisch unproblematisch
-sind. Bei ungewöhnlichem Knacken, Displayflackern, Spannungseinbruch oder
-Hängen sofort ausschalten und den Versuch nicht wiederholen.
+**Hardware-Rückmeldung vom 25.12.2026:** Die Terminal-TTS-Cart funktioniert
+auf dem GL6000SL ohne hörbares Knacken, ist aber etwas unverständlich.
+Das gilt für den gemeldeten Versuch und belegt weder die Verständlichkeit
+noch die elektrische Sicherheit jeder möglichen Eingabe. Bei ungewöhnlichem
+Knacken, Displayflackern, Spannungseinbruch oder Hängen sofort ausschalten
+und den Versuch nicht wiederholen.
+
+Für einen möglichen Vergleich mit menschlicher Stimme gibt es eine
+[Aufnahmeliste aller 33 Laute](AUFNAHMELISTE.md).
 
 ## Bedienung
 
@@ -39,8 +43,8 @@ begrenzt zusätzlich die tatsächlich mögliche Länge. Bei Überlauf wird
 **Zehn Wörter gehen im Softwaretest:** Das zweite Beispiel enthält genau zehn
 Wörter und benötigt 1.581 Pufferbytes. Das ist keine Garantie für jeden
 Zehn-Wort-Satz: Lange Wörter oder viele lange Vokale können den Puffer
-überschreiten. Sprache, Ausgabeende und Verständlichkeit sind auf dem GL
-noch zu prüfen.
+überschreiten. Eine konkrete Bestätigung für den Zehn-Wort-Beispielsatz
+und das automatische Ausgabeende liegt bislang nicht vor.
 
 ## PC-Hörproben
 
