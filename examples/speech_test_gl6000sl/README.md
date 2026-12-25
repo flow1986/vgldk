@@ -55,6 +55,26 @@ oder elektrische Sicherheit auf echter Hardware. TMS-Express-Wörter bitte
 einzeln testen und bei Knacken, Flackern oder Spannungseinbruch sofort
 ausschalten.
 
+### WAV-Dateien zum Vergleichen
+
+* [eSpeak-Quellen](wav/) ([ZIP](speech-cart-deutsche-wavs.zip)): mit denselben
+  Einstellungen neu erzeugt; ihre erneute Codierung stimmt bytegenau mit den
+  Cartridge-LPC-Daten überein. Die ursprünglichen WAV-Zwischendateien waren
+  nicht erhalten.
+* [Decodierte Cart-Daten](wav-decodiert/)
+  ([ZIP](speech-cart-decodiert-tms5220.zip)): mit ti_lpc als TMS5220
+  decodiert, ohne die zwei GL-Präfixbytes.
+* [Stille-Test](wav-decodiert-stille-test/)
+  ([ZIP](speech-cart-decodiert-stille-test.zip)): PC-Hörvergleich, bei dem
+  ausschließlich die auffälligen End-Frames durch Stille ersetzt wurden.
+  Keine neue Cartridge und kein Hardwaretest.
+* [QBoxPro-Eingaben](wav-qbox/) ([ZIP](speech-qbox-8000hz.zip)): die
+  eSpeak-Wortproben als PCM-WAV mit 8 kHz, 16 Bit, Mono und DOS-kompatiblen
+  Dateinamen; in QBoxPro selbst noch nicht getestet.
+
+Die [Untersuchung des Pfeifens](../../info/gl6000sl_speech_lpc/README.md#pfeifen-am-ende-der-deutschen-wortproben)
+beschreibt die Tests und ihre Grenzen.
+
 Die früheren englischen Talkie-Wörter und die daraus zusammengesetzten
 Frame-Mischungen sind in dieser veröffentlichten Version wegen ungeklärter
 Nutzungsrechte nicht enthalten. Auch die frühere „Affirmative“-Probe wurde
