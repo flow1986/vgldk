@@ -28,10 +28,11 @@ Im Menü `P` startet jede Taste genau eine vollständig codierte Satzprobe:
 | `2` | Wasserversorgung wird angegriffen, suche den Tümpel | 638 Bytes |
 | `3` | Willkommen zu Noahs 9. Geburtstag | 506 Bytes |
 
-Für die Aussprache wurde `9.` als **„neunten“** ausgeschrieben. Diese drei
-neuen Satzproben sind auf dem Gerät **noch nicht getestet**. Die Wiedergabe
-startet nach Tastendruck; `ENTER` oder `ESC` beendet den Test, `OFF` schaltet
-aus. Für jeden weiteren Satz einen neuen Test auswählen.
+Für die Aussprache wurde `9.` als **„neunten“** ausgeschrieben. Laut
+Nutzerrückmeldung vom 25.12.2026 sind alle drei Sätze auf dem GL6000SL
+verständlich: Satz 1 und 2 etwas zu schnell, Satz 3 sehr gut verständlich.
+Die Wiedergabe startet nach Tastendruck; `ENTER` oder `ESC` beendet den Test,
+`OFF` schaltet aus. Für jeden weiteren Satz einen neuen Test auswählen.
 
 ### Deutsche TMS-Wortproben
 
@@ -103,7 +104,7 @@ Die neue Cartridge spielt die Python-Wizard-Proben über `W` und die Tasten
 `1`–`9` ab; `G` enthält weiterhin die bisherigen TMS-Express-Proben. Die
 neun `W`-Wortproben funktionieren laut Nutzerrückmeldung vom **25.12.2026**
 auf dem GL6000SL und sind recht gut verständlich. Dies bestätigt nicht
-automatisch die neuen Sätze oder alle möglichen LPC-Daten. Die LPC-Dateien
+automatisch alle möglichen LPC-Daten. Die LPC-Dateien
 enthalten nicht das zweibyteige GL-Präfix; der Cartridge-Generator
 fügt es hinzu und entfernt alle Bits nach dem ersten Stop-Frame.
 Python Wizard meldete bei digitaler Stille Rechenwarnungen
@@ -154,6 +155,8 @@ den zweiten vom Repository-Hauptverzeichnis. Für den normalen Cart-Build
 genügen die bereits enthaltenen Daten und der generierte Header.
 Zur Platzplanung und zu möglichen Wegen für eigene Eingaben siehe die
 [TTS-Machbarkeitsstudie](../../info/gl6000sl_speech_lpc/TTS_MACHBARKEIT.md).
+Ein erster, noch nicht hardwaregetesteter Eingabe-Prototyp steht als
+[separate Terminal-TTS-Cart](../tts_gl6000sl/README.md) bereit.
 
 Die [Untersuchung des Pfeifens](../../info/gl6000sl_speech_lpc/README.md#pfeifen-am-ende-der-deutschen-wortproben)
 beschreibt die Tests und ihre Grenzen.

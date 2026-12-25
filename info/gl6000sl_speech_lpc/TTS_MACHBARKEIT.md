@@ -2,9 +2,10 @@
 
 Stand: 25.12.2026. Ziel sind feste Spielansagen und zusätzlich die Möglichkeit,
 selbst Wörter einzutippen und ausgeben zu lassen. Die neun Python-Wizard-
-Wörter sind laut Nutzerrückmeldung auf dem GL6000SL recht gut verständlich;
-die drei neuen vollständigen Sätze und beliebiger Text sind noch nicht auf
-Hardware nachgewiesen. Der genaue Sprachchip ist weiterhin unbekannt.
+Wörter sind laut Nutzerrückmeldung auf dem GL6000SL recht gut verständlich.
+Auch die drei vollständigen Sätze sind verständlich; die ersten beiden sind
+etwas zu schnell, der dritte sehr gut verständlich. Beliebiger Text ist noch
+nicht auf Hardware nachgewiesen. Der genaue Sprachchip ist weiterhin unbekannt.
 
 ## Platz: gemessene Cart
 
@@ -51,14 +52,16 @@ nicht stören.
 
 ## Eigene Wörter
 
-**Einfaches experimentelles TTS erscheint platzmäßig möglich, ist aber noch
-nicht umgesetzt oder qualitativ belegt.** Ein realistischer Minimalansatz:
+**Ein einfaches experimentelles TTS ist inzwischen als separate
+[Terminal-Cartridge](../../examples/tts_gl6000sl/README.md) umgesetzt.**
+Der Zehn-Wort-Pfad ist softwaregetestet, freie Texte und die Verständlichkeit
+sind auf Hardware noch nicht belegt. Der umgesetzte Minimalansatz:
 
 1. Eingabe begrenzen und Groß-/Kleinschreibung, Umlaute und `ß` behandeln.
 2. Regeln und kleine Ausnahmeliste wandeln Schreibweise in Laut-IDs um;
    z. B. `sch`, `ch`, `ei`, `eu`, `ie`, Endungen und Auslautverhärtung.
-3. Passende deutsche Laut- oder besser kontextabhängige Übergangsbausteine
-   aus einer selbst erzeugten Bibliothek wählen.
+3. Passende deutsche Lautbausteine aus einer selbst erzeugten Bibliothek
+   wählen; kontextabhängige Übergänge fehlen bislang weitgehend.
 4. Frames bitgenau in einen RAM-Puffer setzen und mit genau einem Stop-Frame
    über den vorhandenen NMI-Pfad abspielen. Lange Wörter benötigen
    Begrenzung oder eine ausdrücklich getestete Block-/Streaming-Lösung.
@@ -83,11 +86,11 @@ benötigen. Auch RAM-Verfügbarkeit und NMI-Zugriff sind noch zu messen.
 
 ## Empfohlener nächster Schritt
 
-1. Zunächst die drei vollständigen Satzproben auf dem GL einzeln testen und
-   Verständlichkeit, Länge und Störgeräusche notieren.
-2. Einen kleinen deutschen Laut-/Übergangssatz erzeugen und am PC sowie
-   vorsichtig am GL vergleichen; keine Qualitätszusage vor Hardwaretests.
-3. Einen begrenzten Eingabe-Prototyp mit wenigen Regeln und RAM-Puffer
-   bauen. Flash-/RAM-Verbrauch und Wortverständlichkeit messen.
-4. Erst danach Banknutzung und Integration ins Cyberangriff-Spiel festlegen.
-   Bis dahin sind feste Ansagen die zuverlässigere Lösung.
+1. Die drei vollständigen Satzproben wurden inzwischen am GL gehört:
+   verständlich, die ersten beiden etwas zu schnell.
+2. Den neuen Eingabe-Prototyp erst mit kurzen Wörtern und anschließend
+   vorsichtig mit dem Zehn-Wort-Beispiel am GL testen. Verständlichkeit,
+   Störgeräusche und automatisches Ende prüfen.
+3. Abhängig vom Ergebnis Übergangsbausteine, Regeln und Platzverbrauch
+   verbessern. Erst danach Banknutzung und Spielintegration festlegen.
+   Bis dahin sind die getesteten festen Ansagen die zuverlässigere Lösung.
