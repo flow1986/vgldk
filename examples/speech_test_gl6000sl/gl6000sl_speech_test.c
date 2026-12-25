@@ -4,6 +4,7 @@
 #include <vgldk.h>
 #include <stdiomin.h>
 #include "german_tms_samples.h"
+#include "python_wizard_samples.h"
 
 __sfr __at 0x10 speech_port_control;
 __sfr __at 0x11 speech_port_data;
@@ -38,7 +39,16 @@ static const sound_test_t sound_tests[] = {
 	{german_ueben_tms, 0, sizeof(german_ueben_tms), 0x20, 0, "TMS DE UEBEN"},
 	{german_schoen_tms, 0, sizeof(german_schoen_tms), 0x20, 0, "TMS DE SCHOEN"},
 	{german_zeit_tms, 0, sizeof(german_zeit_tms), 0x20, 0, "TMS DE ZEIT"},
-	{german_pferd_tms, 0, sizeof(german_pferd_tms), 0x20, 0, "TMS DE PFERD"}
+	{german_pferd_tms, 0, sizeof(german_pferd_tms), 0x20, 0, "TMS DE PFERD"},
+	{wizard_ja_tms, 0, sizeof(wizard_ja_tms), 0x20, 0, "WIZARD JA"},
+	{wizard_da_tms, 0, sizeof(wizard_da_tms), 0x20, 0, "WIZARD DA"},
+	{wizard_nein_tms, 0, sizeof(wizard_nein_tms), 0x20, 0, "WIZARD NEIN"},
+	{wizard_ich_tms, 0, sizeof(wizard_ich_tms), 0x20, 0, "WIZARD ICH"},
+	{wizard_ach_tms, 0, sizeof(wizard_ach_tms), 0x20, 0, "WIZARD ACH"},
+	{wizard_ueben_tms, 0, sizeof(wizard_ueben_tms), 0x20, 0, "WIZARD UEBEN"},
+	{wizard_schoen_tms, 0, sizeof(wizard_schoen_tms), 0x20, 0, "WIZARD SCHOEN"},
+	{wizard_zeit_tms, 0, sizeof(wizard_zeit_tms), 0x20, 0, "WIZARD ZEIT"},
+	{wizard_pferd_tms, 0, sizeof(wizard_pferd_tms), 0x20, 0, "WIZARD PFERD"}
 };
 
 static word read_word(word address) {
@@ -186,13 +196,15 @@ static void show_menu(void) {
 	printf("2 Bing  3 Jingle\n");
 	printf("4 Tief  5 Mittel  6 Hoch\n");
 	printf("G German word tests\n");
+	printf("W Wizard word tests\n");
 	printf("S Status (nur lesen)\n");
 	printf("OFF = Ausschalten");
 }
 
-static void show_german_menu(void) {
+static void show_german_menu(byte wizard) {
 	lcd_clear();
-	printf("GERMAN TMS WORDS\n");
+	if (wizard) printf("PYTHON WIZARD WORDS\n");
+	else printf("GERMAN TMS WORDS\n");
 	printf("1 JA 2 DA 3 NEIN\n");
 	printf("4 ICH 5 ACH 6 UEBEN\n");
 	printf("7 SCHOEN 8 ZEIT\n");
@@ -200,15 +212,15 @@ static void show_german_menu(void) {
 	printf("ENTER/ESC = Menue");
 }
 
-static void run_german_menu(void) {
+static void run_german_menu(byte wizard) {
 	byte key;
-	show_german_menu();
+	show_german_menu(wizard);
 	while (1) {
 		if (off_pressed()) poweroff();
 		key = keyboard_inkey();
 		if (key >= '1' && key <= '9') {
-			run_sound_test(5 + key - '1');
-			show_german_menu();
+			run_sound_test((wizard ? 14 : 5) + key - '1');
+			show_german_menu(wizard);
 		} else if (key == KEY_ENTER || key == '\n' || key == KEY_ESCAPE) {
 			return;
 		}
@@ -228,7 +240,10 @@ void main(void) {
 			show_status();
 			show_menu();
 		} else if (key == 'g' || key == 'G') {
-			run_german_menu();
+			run_german_menu(0);
+			show_menu();
+		} else if (key == 'w' || key == 'W') {
+			run_german_menu(1);
 			show_menu();
 		}
 	}

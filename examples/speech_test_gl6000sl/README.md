@@ -13,7 +13,8 @@ keine zufälligen Portdaten und keine Dauerschleife.
 | `4` | tiefer Ton | GL6000SL-ROM-Adresse `6D8A9`, 149 Bytes |
 | `5` | mittlerer Ton | GL6000SL-ROM-Adresse `6D941`, 121 Bytes |
 | `6` | hoher Ton | GL6000SL-ROM-Adresse `6D9BA`, 169 Bytes |
-| `G` | neun deutsche Wortproben | eSpeak-NG/TMS-Express |
+| `G` | neun deutsche Wortproben zum Vergleich | eSpeak-NG/TMS-Express |
+| `W` | dieselben neun Wörter, neu encodiert | eSpeak-NG/Python Wizard |
 | `S` | Status von Port `10` anzeigen | Nur lesen; startet keinen Ton |
 
 ### Deutsche TMS-Wortproben
@@ -71,6 +72,31 @@ ausschalten.
 * [QBoxPro-Eingaben](wav-qbox/) ([ZIP](speech-qbox-8000hz.zip)): die
   eSpeak-Wortproben als PCM-WAV mit 8 kHz, 16 Bit, Mono und DOS-kompatiblen
   Dateinamen; in QBoxPro selbst noch nicht getestet.
+* [Python-Wizard-Hörproben](python-wizard-wav/)
+  ([ZIP](python-wizard-hoerproben.zip)) und
+  [zugehörige LPC-Daten](python-wizard-lpc/)
+  ([ZIP](python-wizard-lpc.zip)): dieselben QBox-Eingabe-WAVs mit
+  [python_wizard](https://github.com/ptwz/python_wizard) (Revision
+  `add73eb`, TMS5220, `-S`, Standardparameter) encodiert und mit ti_lpc
+  decodiert. Die letzten 200 ms der decodierten WAVs sind digital still;
+  ein Hör- und Hardwaretest steht noch aus.
+
+Die neue Cartridge spielt die Python-Wizard-Proben über `W` und die Tasten
+`1`–`9` ab; `G` enthält weiterhin die bisherigen TMS-Express-Proben. Die
+Wiedergabe der neuen Proben auf dem GL ist **noch nicht bestätigt**. Die
+LPC-Dateien enthalten nicht das zweibyteige GL-Präfix; der Cartridge-Generator
+fügt es hinzu und entfernt alle Bits nach dem ersten Stop-Frame.
+Python Wizard meldete bei digitaler Stille Rechenwarnungen
+(`invalid value encountered in scalar divide`). Bei allen neun Eingaben
+traten nicht-endliche Analysewerte nur in den jeweils zwölf letzten
+Stille-Frames auf; deren encodierter Energieindex ist `0`. Das garantiert
+weder Klangqualität noch elektrische Sicherheit.
+
+Der Header für die Cart lässt sich aus den LPC-Dateien neu erzeugen:
+
+```sh
+make -C examples/speech_test_gl6000sl generate-wizard-samples
+```
 
 Die [Untersuchung des Pfeifens](../../info/gl6000sl_speech_lpc/README.md#pfeifen-am-ende-der-deutschen-wortproben)
 beschreibt die Tests und ihre Grenzen.
@@ -153,9 +179,10 @@ Eine bereits laufende Sprachwiedergabe wird nicht übernommen: ist
 2. Den GL6000SL ausschalten, dann das Image mit OneROM auf **27C512** laden
    und die Cartridge einsetzen. Nicht im eingeschalteten Zustand wechseln.
 3. Die deutschen Wortproben über `G` und `1–9` einzeln testen; mit ENTER oder
-   ESC endet der jeweilige Versuch, OFF schaltet aus. Die alten ROM-Sounds
-   `2–6` sind weiterhin auswählbar; `4` und `6` wegen früherer Störgeräusche
-   vorerst nicht wiederholen.
+   ESC endet der jeweilige Versuch, OFF schaltet aus. Für die neuen
+   Python-Wizard-Proben `W` und `1–9` wählen. Die alten ROM-Sounds `2–6` sind
+   weiterhin auswählbar; `4` und `6` wegen früherer Störgeräusche vorerst
+   nicht wiederholen.
 4. Bei Brownout-Anzeichen sofort ausschalten und den Test nicht wiederholen.
    Wenn der Bildschirm nach dem Einschalten leer bleibt, Gerät ausschalten
    und die vorherige OneROM-Konfiguration wiederherstellen.

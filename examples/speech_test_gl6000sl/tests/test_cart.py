@@ -23,9 +23,10 @@ symbols = {
         r"\b([0-9A-F]{8})\s+([A-Za-z_][A-Za-z0-9_]*)\b", Path(sys.argv[2]).read_text()
     )
 }
-generated_header = (
-    Path(__file__).parents[1] / "german_tms_samples.h"
-).read_text()
+root = Path(__file__).parents[1]
+generated_header = (root / "german_tms_samples.h").read_text()
+generated_header += (root / "python_wizard_samples.h").read_text()
+wizard_tools = runpy.run_path(str(root / "tools" / "generate_python_wizard_samples.py"))
 sys.argv = sys.argv[:1]
 
 
@@ -45,7 +46,7 @@ def generated_sample(name):
 
 class SpeechCartTest(unittest.TestCase):
     def run_menu_test(self, first_key, first_text, enter_on_control=False, off_on_control=False,
-                      german_word_key=None):
+                      german_word_key=None, wizard=False):
         cpu = Z80Machine()
         cpu.set_memory_block(0x8000, image[:0x4000])
         cpu.pc = 0x8004
@@ -116,7 +117,7 @@ class SpeechCartTest(unittest.TestCase):
                     state["selected"] = True
                 if (
                     german_word_key is not None
-                    and "GERMAN TMS WORDS" in text
+                    and ("PYTHON WIZARD WORDS" if wizard else "GERMAN TMS WORDS") in text
                     and not state["german_word_selected"]
                 ):
                     state["pressed"] = {german_word_key}
@@ -183,6 +184,57 @@ class SpeechCartTest(unittest.TestCase):
                         stopped = True
                         break
                 self.assertTrue(stopped)
+
+    def test_wizard_samples_match_original_through_stop_and_are_in_image(self):
+        names = wizard_tools["WORDS"]
+        for index, name in enumerate(names, 1):
+            with self.subTest(name=name):
+                source = (root / "python-wizard-lpc" / f"{index:02d}{name}.lpc").read_bytes()
+                payload = generated_sample(f"wizard_{name}_tms")
+                parser = talkie_parser(data=source)
+                while True:
+                    pos = parser.ptrAddr * 8 + parser.ptrBit
+                    self.assertLess(pos, len(source) * 8)
+                    energy = parser.get_bits(4)
+                    parser.ptrAddr, parser.ptrBit = divmod(pos, 8)
+                    parser.parse_frame()
+                    end = parser.ptrAddr * 8 + parser.ptrBit
+                    self.assertLessEqual(end, len(source) * 8)
+                    if energy == 15:
+                        break
+                self.assertEqual(payload[:2], b"\x00\x00")
+                self.assertEqual(len(payload) - 2, (end + 7) // 8)
+                for bit in range(end):
+                    self.assertEqual(
+                        (payload[2 + bit // 8] >> (bit % 8)) & 1,
+                        (source[bit // 8] >> (bit % 8)) & 1,
+                    )
+                if end % 8:
+                    self.assertEqual(payload[-1] >> (end % 8), 0)
+                start = symbols[f"_wizard_{name}_tms"] - 0x8000
+                self.assertEqual(image[start:start + len(payload)], payload)
+
+    def test_wizard_generator_rejects_missing_or_truncated_stop(self):
+        with self.assertRaises(ValueError):
+            wizard_tools["through_stop"](b"\x00")
+        with self.assertRaises(ValueError):
+            wizard_tools["through_stop"](b"\x02")
+
+    def test_wizard_word_selection_uses_wizard_payload(self):
+        for key, name in enumerate(wizard_tools["WORDS"], 1):
+            with self.subTest(name=name):
+                _, writes, snapshots = self.run_menu_test(
+                    0x3a,
+                    "OFF = Ausschalten",
+                    enter_on_control=True,
+                    german_word_key=2 if key == 9 else (key - 1) * 8 + 1,
+                    wizard=True,
+                )
+                start = symbols[f"_wizard_{name}_tms"]
+                length = len(generated_sample(f"wizard_{name}_tms"))
+                self.assertTrue(snapshots)
+                self.assertEqual(snapshots[0], (1, 0xffff, start, start + length - 1))
+                self.assertFalse(any(port == 0x51 for port, _ in writes))
 
     def test_german_tms_word_selection_uses_cart_payload(self):
         samples = (
