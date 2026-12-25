@@ -15,7 +15,23 @@ keine zufälligen Portdaten und keine Dauerschleife.
 | `6` | hoher Ton | GL6000SL-ROM-Adresse `6D9BA`, 169 Bytes |
 | `G` | neun deutsche Wortproben zum Vergleich | eSpeak-NG/TMS-Express |
 | `W` | dieselben neun Wörter, neu encodiert | eSpeak-NG/Python Wizard |
+| `P` | drei vollständige Sätze | eSpeak-NG/Python Wizard |
 | `S` | Status von Port `10` anzeigen | Nur lesen; startet keinen Ton |
+
+### Sätze
+
+Im Menü `P` startet jede Taste genau eine vollständig codierte Satzprobe:
+
+| Taste | Satz | Cart-Daten inklusive Präfix |
+|---|---|---:|
+| `1` | Stromnetz wird angegriffen, suche den Stromkasten | 649 Bytes |
+| `2` | Wasserversorgung wird angegriffen, suche den Tümpel | 638 Bytes |
+| `3` | Willkommen zu Noahs 9. Geburtstag | 506 Bytes |
+
+Für die Aussprache wurde `9.` als **„neunten“** ausgeschrieben. Diese drei
+neuen Satzproben sind auf dem Gerät **noch nicht getestet**. Die Wiedergabe
+startet nach Tastendruck; `ENTER` oder `ESC` beendet den Test, `OFF` schaltet
+aus. Für jeden weiteren Satz einen neuen Test auswählen.
 
 ### Deutsche TMS-Wortproben
 
@@ -78,25 +94,66 @@ ausschalten.
   ([ZIP](python-wizard-lpc.zip)): dieselben QBox-Eingabe-WAVs mit
   [python_wizard](https://github.com/ptwz/python_wizard) (Revision
   `add73eb`, TMS5220, `-S`, Standardparameter) encodiert und mit ti_lpc
-  decodiert. Die letzten 200 ms der decodierten WAVs sind digital still;
-  ein Hör- und Hardwaretest steht noch aus.
+  decodiert. Die letzten 200 ms der decodierten WAVs sind digital still.
+* Satzproben: [8-kHz-Eingabe-WAVs](python-wizard-saetze-wav/),
+  [LPC-Rohdaten](python-wizard-saetze-lpc/) und
+  [am PC decodierte Hörproben](python-wizard-saetze-decoded/).
 
 Die neue Cartridge spielt die Python-Wizard-Proben über `W` und die Tasten
 `1`–`9` ab; `G` enthält weiterhin die bisherigen TMS-Express-Proben. Die
-Wiedergabe der neuen Proben auf dem GL ist **noch nicht bestätigt**. Die
-LPC-Dateien enthalten nicht das zweibyteige GL-Präfix; der Cartridge-Generator
+neun `W`-Wortproben funktionieren laut Nutzerrückmeldung vom **25.12.2026**
+auf dem GL6000SL und sind recht gut verständlich. Dies bestätigt nicht
+automatisch die neuen Sätze oder alle möglichen LPC-Daten. Die LPC-Dateien
+enthalten nicht das zweibyteige GL-Präfix; der Cartridge-Generator
 fügt es hinzu und entfernt alle Bits nach dem ersten Stop-Frame.
 Python Wizard meldete bei digitaler Stille Rechenwarnungen
 (`invalid value encountered in scalar divide`). Bei allen neun Eingaben
 traten nicht-endliche Analysewerte nur in den jeweils zwölf letzten
-Stille-Frames auf; deren encodierter Energieindex ist `0`. Das garantiert
-weder Klangqualität noch elektrische Sicherheit.
+Stille-Frames auf; deren encodierter Energieindex ist `0`. Bei den drei
+Sätzen betraf das 17, 16 bzw. 12 Frames: überprüft wurden Null-Eingangsfenster
+und Energieindex `0`. Das garantiert weder Klangqualität noch elektrische
+Sicherheit.
 
-Der Header für die Cart lässt sich aus den LPC-Dateien neu erzeugen:
+### So wurden die Python-Wizard-Proben gebaut
+
+1. **Text zu WAV:** `espeak-ng -v de -w wort.wav Ja` mit eSpeak-NG 1.51.
+   Die ursprünglichen Wort-Zwischen-WAVs waren nicht mehr vorhanden und
+   wurden mit denselben Einstellungen neu erzeugt. Die Satztexte stehen in
+   [generate_wizard_sentences.py](tools/generate_wizard_sentences.py).
+2. **8 kHz:** mit FFmpeg 6.1.1 zu Mono, PCM signed 16-bit little-endian und
+   8.000 Hz konvertieren, ohne die Stille am Ende abzuschneiden:
+   `ffmpeg -i wort.wav -map_metadata -1 -fflags +bitexact -flags:a +bitexact -ac 1 -ar 8000 -c:a pcm_s16le ausgabe.wav`.
+3. **LPC:** [python_wizard](https://github.com/ptwz/python_wizard) Revision
+   `add73ebf3c8fed306225dffd2e0229aee1a38e8f`, Python 3.14.2,
+   NumPy 2.5.5 und SciPy 1.18.1. Aufruf:
+   `python python_wizard -T tms5220 -S -f hex ausgabe.wav`.
+   `-S` fügt einen Stop-Frame hinzu; die ausgegebenen Hexbytes wurden als
+   binäre `.lpc`-Dateien gespeichert. Der Encoder erzeugt außerdem zusätzliche
+   Bits nach dem Stop-Frame.
+4. **Cart:** [generate_python_wizard_samples.py](tools/generate_python_wizard_samples.py)
+   liest die LPC-Frames bis einschließlich des ersten Stop-Frames, verwirft
+   nachfolgende Bits, füllt das letzte Byte mit Nullbits auf und setzt zwei
+   `00`-Bytes voran. Die resultierenden Arrays stehen in
+   [python_wizard_samples.h](python_wizard_samples.h). Die Wortproben wurden
+   vor der Hardwarefreigabe auf diesem Weg gebaut.
+5. **Hörkontrolle:** ti_lpc, Revision `41ea471`, als TMS5220 decodiert die
+   LPC-Daten am PC zu 8-kHz-Mono-WAV. Das ist eine Software-Nachbildung,
+   kein Beleg für identisches Verhalten des unbekannten GL-Sprachchips.
+
+Zur vollständigen Neugenerierung der Sätze benötigt die aufrufende Python-
+Umgebung NumPy und SciPy, außerdem `espeak-ng`, `ffmpeg` und einen separaten
+Checkout der oben genannten Python-Wizard-Revision:
 
 ```sh
+python tools/generate_wizard_sentences.py --wizard /pfad/zu/python_wizard/python_wizard
 make -C examples/speech_test_gl6000sl generate-wizard-samples
 ```
+
+Den ersten Befehl im Verzeichnis `examples/speech_test_gl6000sl` ausführen;
+den zweiten vom Repository-Hauptverzeichnis. Für den normalen Cart-Build
+genügen die bereits enthaltenen Daten und der generierte Header.
+Zur Platzplanung und zu möglichen Wegen für eigene Eingaben siehe die
+[TTS-Machbarkeitsstudie](../../info/gl6000sl_speech_lpc/TTS_MACHBARKEIT.md).
 
 Die [Untersuchung des Pfeifens](../../info/gl6000sl_speech_lpc/README.md#pfeifen-am-ende-der-deutschen-wortproben)
 beschreibt die Tests und ihre Grenzen.
@@ -180,7 +237,8 @@ Eine bereits laufende Sprachwiedergabe wird nicht übernommen: ist
    und die Cartridge einsetzen. Nicht im eingeschalteten Zustand wechseln.
 3. Die deutschen Wortproben über `G` und `1–9` einzeln testen; mit ENTER oder
    ESC endet der jeweilige Versuch, OFF schaltet aus. Für die neuen
-   Python-Wizard-Proben `W` und `1–9` wählen. Die alten ROM-Sounds `2–6` sind
+   Python-Wizard-Wörter `W` und `1–9`, für die Sätze `P` und `1–3` wählen.
+   Die alten ROM-Sounds `2–6` sind
    weiterhin auswählbar; `4` und `6` wegen früherer Störgeräusche vorerst
    nicht wiederholen.
 4. Bei Brownout-Anzeichen sofort ausschalten und den Test nicht wiederholen.
@@ -206,5 +264,6 @@ zeitgestempelte Datei `out/gl6000sl-sound-speech-<UTC-Zeit>.bin`. Beide
 Images sind 65.536 Bytes groß und verwenden die größere 6×8-Schrift; die
 zeitgestempelten Images bleiben erhalten. `make check` benötigt zusätzlich das Python-Paket
 `z80==1.2.0`; die Tests prüfen Image, LPC-Präfix, Menüpfade, ROM-Bankzugriff,
-den inklusiven Endzeiger, Status-Leseweg und OFF-Abbruch im Z80-Modell. Sie
+Satzdaten und -auswahl, den inklusiven Endzeiger, Status-Leseweg und
+OFF-Abbruch im Z80-Modell. Sie
 ersetzen keinen Test auf echter Hardware.

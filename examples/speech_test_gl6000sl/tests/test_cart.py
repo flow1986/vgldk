@@ -46,7 +46,7 @@ def generated_sample(name):
 
 class SpeechCartTest(unittest.TestCase):
     def run_menu_test(self, first_key, first_text, enter_on_control=False, off_on_control=False,
-                      german_word_key=None, wizard=False):
+                      german_word_key=None, wizard=False, sentence=False):
         cpu = Z80Machine()
         cpu.set_memory_block(0x8000, image[:0x4000])
         cpu.pc = 0x8004
@@ -117,7 +117,8 @@ class SpeechCartTest(unittest.TestCase):
                     state["selected"] = True
                 if (
                     german_word_key is not None
-                    and ("PYTHON WIZARD WORDS" if wizard else "GERMAN TMS WORDS") in text
+                    and ("PYTHON WIZARD SAETZE" if sentence else
+                         "PYTHON WIZARD WORDS" if wizard else "GERMAN TMS WORDS") in text
                     and not state["german_word_selected"]
                 ):
                     state["pressed"] = {german_word_key}
@@ -235,6 +236,43 @@ class SpeechCartTest(unittest.TestCase):
                 self.assertTrue(snapshots)
                 self.assertEqual(snapshots[0], (1, 0xffff, start, start + length - 1))
                 self.assertFalse(any(port == 0x51 for port, _ in writes))
+
+    def test_wizard_sentence_data_and_menu(self):
+        for index, name in enumerate(wizard_tools["SENTENCES"], 1):
+            with self.subTest(name=name):
+                source = (root / "python-wizard-saetze-lpc" / f"{index:02d}{name}.lpc").read_bytes()
+                payload = generated_sample(f"wizard_{name}_tms")
+                self.assertEqual(payload, b"\x00\x00" + wizard_tools["through_stop"](source))
+                parser = talkie_parser(data=payload[2:])
+                while True:
+                    pos = parser.ptrAddr * 8 + parser.ptrBit
+                    self.assertLess(pos, (len(payload) - 2) * 8)
+                    energy = parser.get_bits(4)
+                    parser.ptrAddr, parser.ptrBit = divmod(pos, 8)
+                    parser.parse_frame()
+                    end = parser.ptrAddr * 8 + parser.ptrBit
+                    self.assertLessEqual(end, (len(payload) - 2) * 8)
+                    if energy == 15:
+                        break
+                self.assertEqual(len(payload) - 2, (end + 7) // 8)
+                self.assertEqual(payload[-1] >> (end % 8 or 8), 0)
+                start = symbols[f"_wizard_{name}_tms"]
+                self.assertEqual(image[start - 0x8000:start - 0x8000 + len(payload)], payload)
+                _, writes, snapshots = self.run_menu_test(
+                    0x3b, "OFF = Ausschalten", enter_on_control=True,
+                    german_word_key=(index - 1) * 8 + 1, sentence=True,
+                )
+                self.assertTrue(snapshots)
+                self.assertEqual(snapshots[0], (1, 0xffff, start, start + len(payload) - 1))
+                self.assertFalse(any(port == 0x51 for port, _ in writes))
+
+    def test_sentence_off_stops_before_poweroff(self):
+        _, writes, _ = self.run_menu_test(
+            0x3b, "OFF = Ausschalten", enter_on_control=True,
+            off_on_control=True, german_word_key=1, sentence=True,
+        )
+        self.assertIn((0x12, 1), writes)
+        self.assertIn((0x10, 0x00), writes[:writes.index((0x12, 1))])
 
     def test_german_tms_word_selection_uses_cart_payload(self):
         samples = (

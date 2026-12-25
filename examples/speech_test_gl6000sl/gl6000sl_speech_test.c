@@ -48,7 +48,10 @@ static const sound_test_t sound_tests[] = {
 	{wizard_ueben_tms, 0, sizeof(wizard_ueben_tms), 0x20, 0, "WIZARD UEBEN"},
 	{wizard_schoen_tms, 0, sizeof(wizard_schoen_tms), 0x20, 0, "WIZARD SCHOEN"},
 	{wizard_zeit_tms, 0, sizeof(wizard_zeit_tms), 0x20, 0, "WIZARD ZEIT"},
-	{wizard_pferd_tms, 0, sizeof(wizard_pferd_tms), 0x20, 0, "WIZARD PFERD"}
+	{wizard_pferd_tms, 0, sizeof(wizard_pferd_tms), 0x20, 0, "WIZARD PFERD"},
+	{wizard_strom_tms, 0, sizeof(wizard_strom_tms), 0x20, 0, "STROMNETZ"},
+	{wizard_wasser_tms, 0, sizeof(wizard_wasser_tms), 0x20, 0, "WASSERVERSORGUNG"},
+	{wizard_geburt_tms, 0, sizeof(wizard_geburt_tms), 0x20, 0, "GEBURTSTAG"}
 };
 
 static word read_word(word address) {
@@ -197,6 +200,7 @@ static void show_menu(void) {
 	printf("4 Tief  5 Mittel  6 Hoch\n");
 	printf("G German word tests\n");
 	printf("W Wizard word tests\n");
+	printf("P Saetze\n");
 	printf("S Status (nur lesen)\n");
 	printf("OFF = Ausschalten");
 }
@@ -227,6 +231,30 @@ static void run_german_menu(byte wizard) {
 	}
 }
 
+static void show_sentence_menu(void) {
+	lcd_clear();
+	printf("PYTHON WIZARD SAETZE\n");
+	printf("1 Stromnetz\n");
+	printf("2 Wasserversorgung\n");
+	printf("3 Geburtstag\n");
+	printf("ENTER/ESC = Menue");
+}
+
+static void run_sentence_menu(void) {
+	byte key;
+	show_sentence_menu();
+	while (1) {
+		if (off_pressed()) poweroff();
+		key = keyboard_inkey();
+		if (key >= '1' && key <= '3') {
+			run_sound_test(23 + key - '1');
+			show_sentence_menu();
+		} else if (key == KEY_ENTER || key == '\n' || key == KEY_ESCAPE) {
+			return;
+		}
+	}
+}
+
 void main(void) {
 	byte key;
 	show_menu();
@@ -244,6 +272,9 @@ void main(void) {
 			show_menu();
 		} else if (key == 'w' || key == 'W') {
 			run_german_menu(1);
+			show_menu();
+		} else if (key == 'p' || key == 'P') {
+			run_sentence_menu();
 			show_menu();
 		}
 	}

@@ -95,6 +95,12 @@ Die [veröffentlichte Test-Cartridge](../../examples/speech_test_gl6000sl/README
 enthält stattdessen neu generierte deutsche eSpeak-NG-/TMS-Express-Wortproben;
 laut Nutzerrückmeldung vom 23.12.2026 sind Teile verständlich, häufig ist am
 Ende jedoch metallisches Knacksen zu hören. Die Ursache ist nicht bestätigt.
+Die neun mit Python Wizard neu codierten Wortproben funktionieren laut
+Nutzerrückmeldung vom 25.12.2026 auf dem GL6000SL und sind recht gut
+verständlich. Der genaue Herstellungsweg und drei neue, noch ungetestete
+Satzproben stehen in der [Cartridge-README](../../examples/speech_test_gl6000sl/README.md).
+Eine [TTS-Machbarkeitsstudie](TTS_MACHBARKEIT.md) schätzt den Platzbedarf
+für Spielansagen und eigene Worteingaben ab.
 
 ## Pfeifen am Ende der deutschen Wortproben
 
