@@ -3,7 +3,7 @@ NAME = gl6000sl_tts
 SPEECH = ../speech_test_gl6000sl
 PYTHON ?= python3
 
-.PHONY: all cart check generate-units FORCE
+.PHONY: all cart check human-cart check-human generate-units generate-human-units FORCE
 all: cart
 cart: $(OUT)/gl6000sl-tts.bin
 
@@ -23,5 +23,21 @@ $(OUT)/gl6000sl-tts.bin: $(OUT)/$(NAME).ihx $(SPEECH)/build_image.py FORCE
 check: cart
 	python3 tests/test_tts.py $(OUT)/gl6000sl-tts.bin $(OUT)/$(NAME).map
 
+$(OUT)/gl6000sl_tts_human.ihx: $(NAME).c tts_units_human.h $(OUT)/crt0.rel ../../include/vgldk.h ../../include/stdiomin.h ../../include/arch/gl6000sl/system.h ../../include/arch/gl6000sl/lcd.h ../../include/arch/gl6000sl/keyboard.h
+	sdcc -mz80 --std-c99 --no-std-crt0 --code-loc 0x8020 --data-loc 0xc000 \
+		-DVGLDK_SERIES=6000 -DTTS_HUMAN_VOWELS -I../../include -o $@ $(OUT)/crt0.rel $<
+
+$(OUT)/gl6000sl-tts-human.bin: $(OUT)/gl6000sl_tts_human.ihx $(SPEECH)/build_image.py FORCE
+	python3 $(SPEECH)/build_image.py $(OUT)/gl6000sl_tts_human.ihx $@
+
+human-cart: $(OUT)/gl6000sl-tts-human.bin
+
+check-human: human-cart
+	python3 tests/test_tts.py $(OUT)/gl6000sl-tts-human.bin $(OUT)/gl6000sl_tts_human.map
+	python3 tests/test_human_units.py $(OUT)/gl6000sl-tts-human.bin $(OUT)/gl6000sl_tts_human.map
+
 generate-units:
 	$(PYTHON) -c 'import runpy; runpy.run_path("tools/generate_units.py", run_name="__main__")' --wizard "$(WIZARD)"
+
+generate-human-units:
+	$(PYTHON) -c 'import runpy; runpy.run_path("tools/generate_human_units.py", run_name="__main__")' --wizard "$(WIZARD)"

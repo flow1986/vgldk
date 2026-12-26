@@ -14,6 +14,8 @@ und den Versuch nicht wiederholen.
 
 Für einen möglichen Vergleich mit menschlicher Stimme gibt es eine
 [Aufnahmeliste aller 33 Laute](AUFNAHMELISTE.md).
+Eine separate [Wikimedia-Mischversion](WIKIMEDIA_VOKALE.md) verwendet
+inzwischen neun menschlich eingesprochene Vokalbausteine.
 
 ## Bedienung
 

@@ -94,7 +94,10 @@ benötigen. Auch RAM-Verfügbarkeit und NMI-Zugriff sind noch zu messen.
    verständlich, die ersten beiden etwas zu schnell.
 2. Für den Eingabe-Prototyp menschliche Sprachaufnahmen anhand der
    [Aufnahmeliste](../../examples/tts_gl6000sl/AUFNAHMELISTE.md) erproben.
-   Eine Verbesserung ist nicht garantiert; Übergänge und Regeln bleiben wichtig.
+   Eine [separate Mischversion](../../examples/tts_gl6000sl/WIKIMEDIA_VOKALE.md)
+   mit menschlichen Vokalen von Wikimedia Commons ist inzwischen gebaut,
+   aber noch nicht am GL getestet. Eine Verbesserung ist nicht garantiert;
+   Übergänge und Regeln bleiben wichtig.
 3. Anschließend kurze Wörter und das Zehn-Wort-Beispiel vergleichen,
    Verständlichkeit, Störgeräusche und automatisches Ende prüfen. Erst danach
    Banknutzung und Spielintegration festlegen. Bis dahin sind die getesteten

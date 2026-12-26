@@ -26,7 +26,11 @@ typedef struct {
 	word bits;
 } unit_t;
 
+#ifdef TTS_HUMAN_VOWELS
+#include "tts_units_human.h"
+#else
 #include "tts_units.h"
+#endif
 
 char tts_command[COMMAND_MAX + 1];
 byte tts_stream[STREAM_MAX];
@@ -323,6 +327,9 @@ static void speak(void) {
 static void show_terminal(void) {
 	lcd_clear();
 	printf("GL6000SL TTS EXPERIMENT\n");
+#ifdef TTS_HUMAN_VOWELS
+	printf("MENSCH VOKALE\n");
+#endif
 	printf("sag \"Text\"  ENTER=Start\n");
 	printf("ESC=Loeschen  OFF=Aus\n");
 	if (tts_error == ERR_SYNTAX) printf("Syntax: sag \"Text\"\n");
