@@ -31,6 +31,7 @@ typedef struct {
 #ifdef TTS_SELECTED
 #define TTS_PIPER
 #include "tts_units_selected.h"
+#include "tts_sentences_selected.h"
 #elif defined(TTS_PIPER)
 #include "tts_units_piper.h"
 #elif defined(TTS_HUMAN_VOWELS)
@@ -129,6 +130,22 @@ byte tts_compile(void) {
 	for (i = 0; i < STREAM_MAX; i++) tts_stream[i] = 0;
 	bitpos = 16;
 	for (len = 0; len < COMMAND_MAX && tts_command[len]; len++) {}
+#ifdef TTS_SELECTED
+	if (len == 7 && lower(tts_command[0]) == 'p' && lower(tts_command[1]) == 'r' &&
+	    lower(tts_command[2]) == 'o' && lower(tts_command[3]) == 'b' &&
+	    lower(tts_command[4]) == 'e' && tts_command[5] == ' ' &&
+	    (tts_command[6] == '1' || tts_command[6] == '2')) {
+		const byte *sample = tts_command[6] == '1' ? sentence_hallo_welt : sentence_zehn_woerter;
+		word size = tts_command[6] == '1' ? sizeof(sentence_hallo_welt) : sizeof(sentence_zehn_woerter);
+		if (size > STREAM_MAX) goto too_long;
+		for (i = 0; i < size; i++) {
+			if ((i & 63) == 0 && off_pressed()) poweroff();
+			tts_stream[i] = sample[i];
+		}
+		tts_bytes = size;
+		return 1;
+	}
+#endif
 	if (lower(tts_command[0]) != 's' || lower(tts_command[1]) != 'a' ||
 	    lower(tts_command[2]) != 'g' || tts_command[3] != ' ') {
 		tts_error = ERR_SYNTAX;
@@ -502,6 +519,9 @@ static void show_terminal(void) {
 	else if (tts_error == ERR_LONG) printf("Text/Puffer zu lang.\n");
 	else if (tts_error == ERR_BUSY) printf("Speech-NMI belegt.\n");
 	else if (tts_error == ERR_READY) printf("Speech-Port nicht bereit.\n");
+#ifdef TTS_SELECTED
+	else printf("probe 1/2 = Piper-Saetze\n");
+#endif
 	draw_command();
 }
 

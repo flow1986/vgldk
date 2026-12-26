@@ -110,7 +110,7 @@ Das sind **keine Aufnahmen des GL** und kein Sicherheitsnachweis.
 
 ## Piper-Auswahl: Cart aus den angehörten Lauten
 
-[Piper-Auswahl-Cart (64 KiB)](out/gl6000sl-tts-selected-20261226-221217-257065Z.bin)
+[Piper-Auswahl-Cart (64 KiB)](out/gl6000sl-tts-selected-20261226-221849-774295Z.bin)
 für OneROM im 27C512-Modus; die Anzeige lautet `PIPER AUSWAHL`. Sie nutzt
 dieselben Textregeln wie die Piper-Variante oben, aber andere Lautbausteine.
 
@@ -154,6 +154,42 @@ GL6000SL_ROM=/pfad/zu/gl6000sl.zip make -C examples/tts_gl6000sl check-selected
 Der normale `selected-cart`-Build verwendet den eingecheckten Header; ein
 Piper-Modell ist dafür nicht nötig. Der ROM-NMI-Test ist optional und nutzt
 ein lokales ROM, keinen echten Sprachchip.
+
+### Zwei vollständige Piper-Sätze
+
+Zusätzlich sind zwei vollständige Thorsten-Aufnahmen eingebaut, die **nicht**
+aus einzelnen Lauten zusammengesetzt werden. Im Terminal eingeben:
+
+* `probe 1`: „Hallo Welt.“
+* `probe 2`: „Dieser Satz soll heute aus dem kleinen Computer gesprochen werden.“
+
+`sag "hallo welt"` und andere `sag`-Befehle verwenden weiterhin die
+Lautbausteine. Die vollständigen Sätze werden wie diese über den Sprachchip
+wiedergegeben und müssen dafür LPC-codiert werden. Ihre Verständlichkeit
+nach der Codierung oder am Gerät ist nicht bestätigt.
+
+Die direkt erzeugten Piper-Quellen sind
+[Hallo Welt](wav-saetze/hallo-welt.wav) und
+[Zehn Wörter](wav-saetze/zehn-woerter.wav). PC-Hörproben der **eingebauten
+LPC-Daten**, mit ti_lpc aus dem kompilierten Z80-Strom decodiert:
+[Hallo Welt](hoerproben-auswahl/piper-satz-hallo-welt.wav) und
+[Zehn Wörter](hoerproben-auswahl/piper-satz-zehn-woerter.wav).
+Dies sind keine Aufnahmen des GL. Das Generatorverfahren entspricht dem der
+ausgewählten Lautbausteine; die Quellen verwenden das oben genannte
+Thorsten-CC0-Modell, `noise_scale=0`, `noise_w_scale=0` und Lautstärke 0,75.
+Python Wizard meldet auch hier die oben beschriebene Warnung.
+
+Zum Reproduzieren der Quell-WAVs und des Satz-Headers:
+
+```sh
+make -C examples/tts_gl6000sl generate-selected-sentences \
+  PYTHON=/pfad/zur/venv/bin/python \
+  PIPER_MODEL=/pfad/zu/de_DE-thorsten_cc0-medium.onnx \
+  WIZARD=/pfad/zu/python_wizard/python_wizard
+```
+
+Bei dem dokumentierten Werkzeugstand wurden beide Quellen und der Satz-Header
+bytegenau reproduziert.
 
 ## Bedienung
 

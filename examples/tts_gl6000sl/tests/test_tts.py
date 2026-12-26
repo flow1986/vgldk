@@ -87,6 +87,8 @@ def run_terminal(command, completion, matrix=False):
     scans = {
         ord("s"): (0x2c,), ord("a"): (0x24,), ord("g"): (0x05,),
         ord("h"): (0x0d,), ord("l"): (0x25,), ord("o"): (0x33,),
+        ord("p"): (0x3b,), ord("r"): (0x0b,), ord("b"): (0x2e,),
+        ord("e"): (0x03,), ord("1"): (0x01,), ord("2"): (0x09,),
         ord(" "): (0x40,), ord('"'): (0x06, 0x09), 13: (0x3d,),
     }
     matrix_events = []
