@@ -34,11 +34,29 @@ stimmt und kein Anfang oder Ende abgeschnitten ist.
 zurück. **OFF** schaltet aus. Die Wiedergabe soll nach dem Ende automatisch
 ins jeweilige Menü zurückkehren.
 
-**Noch nicht auf echter Hardware getestet.** Zuerst kurz und mit erreichbarer
-Ausschaltmöglichkeit testen. Bei ungewöhnlichem Knacken, Displayflackern,
-Spannungseinbruch oder Hängen sofort ausschalten und den Versuch nicht
-wiederholen. Emulator und PC-Hörprobe belegen weder Klangqualität noch
-elektrische Sicherheit.
+## Hardware-Rückmeldung und nächste Schritte
+
+**Test am 26.12.2026:** Laut Nutzerrückmeldung war alles verständlich;
+besonders am Anfang und Ende gab es jedoch leichtes Knacksen sowie ein
+Geräusch, das sich nach Obertönen anhörte. Eine genaue Zuordnung zu einzelnen
+Schnitten oder zur Gesamtaufnahme liegt nicht vor. Die Ursache ist offen:
+Aufnahme, LPC-Codierung, Übergänge, Wiedergabeablauf und Sprachhardware sind
+mögliche Einflussfaktoren. Die Rückmeldung belegt keine elektrische Sicherheit.
+
+Die Originalaufnahme hat einen gemessenen Spitzenpegel von **−0,5 dBFS**
+(FFmpeg `volumedetect`) und liegt damit nahe an der Aussteuerungsgrenze; das
+beweist weder Übersteuerung noch einen Zusammenhang mit dem Knacksen.
+Der nächste geplante Vergleich verwendet zunächst einige **etwas leiser und
+einzeln aufgenommene Proben**, mit Stille davor und danach. Einzeldateien
+erleichtern das Schneiden, garantieren aber keine störungsfreie Wiedergabe.
+Auch eine KI-Stimme garantiert weder weniger Artefakte noch natürlich
+ausgesprochene Einzellaute.
+
+Wegen des beobachteten Knacksens **vorerst nicht erneut am Gerät testen**,
+bis die Ursache genauer untersucht wurde. Bei ungewöhnlichem Knacken,
+Displayflackern, Spannungseinbruch oder Hängen sofort ausschalten und den
+Versuch nicht wiederholen. Emulator und PC-Hörprobe belegen weder
+Klangqualität noch elektrische Sicherheit.
 
 ## Aufnahme, Lizenz und Hörvergleich
 
