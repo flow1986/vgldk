@@ -18,6 +18,9 @@ Für einen möglichen Vergleich mit menschlicher Stimme gibt es eine
 Eine separate [Wikimedia-Mischversion](WIKIMEDIA_VOKALE.md) verwendet
 inzwischen 28 aus menschlichen Aufnahmen gewonnene Lautbausteine
 einschließlich `ng`; sechs Konsonanten bleiben synthetisch.
+Für die erste eigene Sprachaufnahme gibt es eine
+[separate Wiedergabe-Testcart](../voice_recording_gl6000sl/README.md)
+mit Gesamtaufnahme und einzelnen Schnitten, ohne TTS.
 
 ## Bedienung
 
