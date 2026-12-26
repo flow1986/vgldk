@@ -13,7 +13,7 @@ Knacken, Displayflackern, Spannungseinbruch oder Hängen sofort ausschalten
 und den Versuch nicht wiederholen.
 
 Für einen möglichen Vergleich mit menschlicher Stimme gibt es eine
-[Aufnahmeliste aller 34 Laute](AUFNAHMELISTE.md), auch
+[Aufnahmeliste mit 43 Lautkandidaten](AUFNAHMELISTE.md), auch
 [druckfertig als PDF](AUFNAHMELISTE.pdf).
 Eine separate [Wikimedia-Mischversion](WIKIMEDIA_VOKALE.md) verwendet
 inzwischen 28 aus menschlichen Aufnahmen gewonnene Lautbausteine
@@ -21,6 +21,86 @@ einschließlich `ng`; sechs Konsonanten bleiben synthetisch.
 Für die erste eigene Sprachaufnahme gibt es eine
 [separate Wiedergabe-Testcart](../voice_recording_gl6000sl/README.md)
 mit Gesamtaufnahme und einzelnen Schnitten, ohne TTS.
+
+## Piper-Variante: experimentelle Thorsten-Stimme
+
+Eine separate Variante verwendet 43 mit Piper erzeugte Lautbausteine.
+Text wird weiterhin **auf dem GL** mit einfachen Regeln in diese LPC-Daten
+umgesetzt; das neuronale Piper-Modell selbst läuft nur beim Erzeugen der
+Bausteine am PC und ist nicht auf der Cart. Die Stimme ist **nicht**
+gleichbedeutend mit der Qualität vollständiger Piper-Sätze: isolierte Laute,
+fehlende Übergänge und LPC können sie stark verändern.
+
+[Piper-Cartridge-BIN (64 KiB)](out/gl6000sl-tts-piper-20261226-190121-719403Z.bin)
+für OneROM im 27C512-Modus.
+
+**Noch kein Hardwaretest dieser Variante.** Beim Test der eigenen Aufnahme
+wurden leichtes Knacksen und mögliche Obertöne gemeldet. Die Ursache ist
+offen; daher **vorerst nicht am Gerät testen**, bis sie genauer untersucht
+wurde. Bei ungewöhnlichem Knacken, Displayflackern, Spannungseinbruch oder
+Hängen sofort ausschalten und den Versuch nicht wiederholen.
+
+Die Piper-Variante ergänzt gegenüber der ursprünglichen Cart `ng`, `pf`,
+vokalisiertes `r` und kurze/lange Vokalvarianten. Sie berücksichtigt
+`tsch`, `sch`, `ch`, `ei`/`ai`, `au`, `eu`/`äu`, `ie`, `qu`, `ck`,
+`tz` und `ph`; nach `a`, `o`, `u` oder `au` wird `ch` zum Ach-Laut,
+sonst zum Ich-Laut. `st`/`sp` am Wortanfang, stimmhaftes `s` vor
+Vokal und `ss` sind gesondert behandelt. Am Wortende werden `b`, `d`,
+`g` zu `p`, `t`, `k`; doppelte Konsonanten sowie `ck`/`tz` markieren
+hier kurze Vokale, Doppelvokale und Dehnungs-`h` längen sie näherungsweise.
+`er` am Wortende und `r` nach Vokal am Wortende verwenden ein vokalisiertes
+`r`. Vor Vokalen am Wortanfang steht ein Stilleframe als sehr grobe
+Knacklaut-Näherung.
+
+Das ist **kein vollständiges deutsches Regelwerk**: Silben- und Wortfugen,
+Fremdwörter, Vokallänge in vielen anderen Kontexten, Betonung und Ausnahmen
+werden nicht zuverlässig erkannt; `s` vor Vokal ist nur eine einfache
+Näherung. Es gibt keine versprochene Anzahl von 250–400 Regeln und kein
+Wörterbuch. Die Softwaretests prüfen ausgewählte Beispiele und die Struktur
+der LPC-Streams, nicht korrekte Aussprache oder Verständlichkeit.
+
+Als Stimme dient
+[Thorsten-Voice/Piper-Thorsten-CC0](https://huggingface.co/Thorsten-Voice/Piper-Thorsten-CC0)
+Revision `f452178c9105bdcbd662c219756dc3a177b4f6d5`; laut Modellkarte
+stehen **Modell, Konfiguration und Trainingsaufnahmen unter CC0 1.0**.
+Dies ist der vom Sprecher veröffentlichte CC0-Nachfolger älterer Thorsten-
+Modelle, nicht pauschal eine Aussage über alle Piper-Stimmen. Piper selbst
+ist GPL-3.0, Python Wizard MIT; beide sind PC-Werkzeuge und nicht Teil
+der Cart. Der Programmcode bleibt unter der Projektlizenz.
+
+Für den dokumentierten lokalen Build wurden Piper 1.9.2, Python 3.14.2,
+NumPy 2.5.5, SciPy 1.18.1 und Python Wizard Revision
+`add73ebf3c8fed306225dffd2e0229aee1a38e8f` verwendet. Piper rendert
+einzelne IPA-Laute mit `noise_scale=0`, `noise_w_scale=0` und Lautstärke
+0,75. FFmpeg konvertiert auf 8 kHz/16 Bit/Mono mit Hochpass 75 Hz und
+Tiefpass 3,7 kHz; anschließend folgen Pre-Emphasis 0,18 und eine
+Spitzenbegrenzung auf 80 %. Python Wizard codiert explizit mit
+`-T tms5220 -S`; die Einzelbausteine erhalten keinen Stop-Frame.
+Die Cart ergänzt am Ende des gesamten Sprachstroms 32 Stilleframes und
+genau einen Stop-Frame. Python Wizard gibt teilweise die bereits bekannte
+Warnung `invalid value encountered in scalar divide` aus; gültige
+Frame-Struktur garantiert keinen guten Klang oder sichere Hardware.
+
+```sh
+make -C examples/tts_gl6000sl generate-piper-units \
+  PYTHON=/pfad/zur/venv/bin/python \
+  PIPER_MODEL=/pfad/zu/de_DE-thorsten_cc0-medium.onnx \
+  WIZARD=/pfad/zu/python_wizard/python_wizard
+GL6000SL_ROM=/pfad/zu/gl6000sl.zip make -C examples/tts_gl6000sl check-piper
+```
+
+Die Modellkonfiguration muss neben der ONNX-Datei liegen; das Modell wird
+nicht mitgeliefert. Der Build erzeugt eine 64-KiB-BIN mit Zeitstempel und
+eine gleichlautende Datei ohne Zeitstempel. Der Z80-Test nutzt optional die
+lokal vorhandene Original-ROM-NMI, nicht aber einen echten Sprachchip.
+Der Zehn-Wort-Beispielsatz belegt bei diesem Build 1.125 von 2.560
+Sprachpufferbytes; andere Eingaben können länger sein.
+
+PC-Hörproben aus dem kompilierten Z80-Sprachstrom:
+[Hallo Welt](hoerproben-piper/hallo-welt.wav) und
+[Zehn-Wort-Satz](hoerproben-piper/zehn-woerter.wav). Sie wurden mit
+ti_lpc Revision `41ea471` als TMS5220 decodiert (8 kHz, 16 Bit, Mono).
+Das sind **keine Aufnahmen des GL** und kein Sicherheitsnachweis.
 
 ## Bedienung
 

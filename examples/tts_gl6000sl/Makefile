@@ -3,7 +3,7 @@ NAME = gl6000sl_tts
 SPEECH = ../speech_test_gl6000sl
 PYTHON ?= python3
 
-.PHONY: all cart check human-cart check-human generate-units generate-human-units FORCE
+.PHONY: all cart check human-cart check-human piper-cart check-piper generate-units generate-human-units generate-piper-units FORCE
 all: cart
 cart: $(OUT)/gl6000sl-tts.bin
 
@@ -36,8 +36,24 @@ check-human: human-cart
 	python3 tests/test_tts.py $(OUT)/gl6000sl-tts-human.bin $(OUT)/gl6000sl_tts_human.map
 	python3 tests/test_human_units.py $(OUT)/gl6000sl-tts-human.bin $(OUT)/gl6000sl_tts_human.map
 
+$(OUT)/gl6000sl_tts_piper.ihx: $(NAME).c tts_units_piper.h $(OUT)/crt0.rel ../../include/vgldk.h ../../include/stdiomin.h ../../include/arch/gl6000sl/system.h ../../include/arch/gl6000sl/lcd.h ../../include/arch/gl6000sl/keyboard.h
+	sdcc -mz80 --std-c99 --no-std-crt0 --code-loc 0x8020 --data-loc 0xc000 \
+		-DVGLDK_SERIES=6000 -DTTS_PIPER -I../../include -o $@ $(OUT)/crt0.rel $<
+
+$(OUT)/gl6000sl-tts-piper.bin: $(OUT)/gl6000sl_tts_piper.ihx $(SPEECH)/build_image.py FORCE
+	python3 $(SPEECH)/build_image.py $(OUT)/gl6000sl_tts_piper.ihx $@
+
+piper-cart: $(OUT)/gl6000sl-tts-piper.bin
+
+check-piper: piper-cart
+	python3 tests/test_tts.py $(OUT)/gl6000sl-tts-piper.bin $(OUT)/gl6000sl_tts_piper.map
+	python3 tests/test_piper_units.py $(OUT)/gl6000sl-tts-piper.bin $(OUT)/gl6000sl_tts_piper.map
+
 generate-units:
 	$(PYTHON) -c 'import runpy; runpy.run_path("tools/generate_units.py", run_name="__main__")' --wizard "$(WIZARD)"
 
 generate-human-units:
 	$(PYTHON) -c 'import runpy; runpy.run_path("tools/generate_human_units.py", run_name="__main__")' --wizard "$(WIZARD)"
+
+generate-piper-units:
+	$(PYTHON) -c 'import runpy; runpy.run_path("tools/generate_piper_units.py", run_name="__main__")' --wizard "$(WIZARD)" --model "$(PIPER_MODEL)"

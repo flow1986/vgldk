@@ -26,7 +26,9 @@ typedef struct {
 	word bits;
 } unit_t;
 
-#ifdef TTS_HUMAN_VOWELS
+#ifdef TTS_PIPER
+#include "tts_units_piper.h"
+#elif defined(TTS_HUMAN_VOWELS)
 #include "tts_units_human.h"
 #else
 #include "tts_units.h"
@@ -91,9 +93,28 @@ static byte char_at(word index, word end) {
 	return index < end ? lower((byte)tts_command[index]) : 0;
 }
 
+#ifdef TTS_PIPER
+static byte vowel(byte c) {
+	return c == 'a' || c == 'e' || c == 'i' || c == 'o' || c == 'u' ||
+	       c == 0x84 || c == 0x94 || c == 0x81 || c == 'y';
+}
+
+static byte word_end(byte c) {
+	return !c || c == ' ' || c == ',' || c == '.' || c == '!' ||
+	       c == '?' || c == '-';
+}
+
+static byte consonant(byte c) {
+	return c >= 'a' && c <= 'z' && !vowel(c);
+}
+#endif
+
 byte tts_compile(void) {
 	word i, end, len;
 	byte c, n, n2, n3, prev = 0, unit, start = 1, spoken = 0, quoted = 0;
+#ifdef TTS_PIPER
+	byte short_vowel, long_vowel;
+#endif
 	tts_error = 0;
 	tts_bytes = 0;
 	for (i = 0; i < STREAM_MAX; i++) tts_stream[i] = 0;
@@ -139,6 +160,12 @@ byte tts_compile(void) {
 			prev = c;
 			continue;
 		}
+#ifdef TTS_PIPER
+		short_vowel = consonant(n) && (n == n2 || (n == 'c' && n2 == 'k') ||
+		                               (n == 't' && n2 == 'z'));
+		long_vowel = n == 'h' || n == c;
+		if (start && vowel(c) && !append_pause(1)) goto too_long;
+#endif
 		unit = 255;
 		if (c == 't' && n == 's' && n2 == 'c' && n3 == 'h') {
 			unit = U_TSH; i += 3;
@@ -154,8 +181,11 @@ byte tts_compile(void) {
 			unit = U_AU; i++;
 		} else if (c == 'i' && n == 'e') {
 			unit = U_I; i++;
+#ifdef TTS_PIPER
+			if (n2 == 'h') i++;
+#endif
 		} else if (c == 'n' && n == 'g') {
-#ifdef TTS_HUMAN_VOWELS
+#if defined(TTS_HUMAN_VOWELS) || defined(TTS_PIPER)
 			unit = U_NG; i++;
 #else
 			if (!append_unit(U_N)) goto too_long;
@@ -167,6 +197,14 @@ byte tts_compile(void) {
 			unit = U_TS; i++;
 		} else if (c == 'p' && n == 'h') {
 			unit = U_F; i++;
+#ifdef TTS_PIPER
+		} else if (c == 'p' && n == 'f') {
+			unit = U_PF; i++;
+		} else if (c == 'e' && n == 'r' && word_end(n2)) {
+			unit = U_R_VOWEL; i++;
+		} else if (c == 's' && n == 's') {
+			unit = U_S; i++;
+#endif
 		} else if (c == 'q' && n == 'u') {
 			if (!append_unit(U_K)) goto too_long;
 			unit = U_V; i++;
@@ -174,6 +212,16 @@ byte tts_compile(void) {
 			unit = U_SH;
 		} else {
 			switch (c) {
+#ifdef TTS_PIPER
+			case 'a': unit = long_vowel ? U_A_LONG : U_A; break;
+			case 'e': unit = word_end(n) ? U_SCHWA : (long_vowel ? U_E_LONG : U_E); break;
+			case 'i': unit = short_vowel ? U_I_SHORT : U_I; break;
+			case 'o': unit = short_vowel ? U_O_SHORT : U_O; break;
+			case 'u': unit = short_vowel ? U_U_SHORT : U_U; break;
+			case 0x84: unit = short_vowel ? U_E : U_AE; break;
+			case 0x94: unit = short_vowel ? U_OE_SHORT : U_OE; break;
+			case 0x81: unit = short_vowel ? U_UE_SHORT : U_UE; break;
+#else
 			case 'a': unit = U_A; break;
 			case 'e': unit = (!n || n == ' ' || n == '.' || n == ',') ? U_SCHWA : U_E; break;
 			case 'i': unit = U_I; break;
@@ -182,12 +230,25 @@ byte tts_compile(void) {
 			case 0x84: unit = U_AE; break;
 			case 0x94: unit = U_OE; break;
 			case 0x81: unit = U_UE; break;
+#endif
 			case 0xe1: unit = U_S; break;
+#ifdef TTS_PIPER
+			case 'b': unit = word_end(n) ? U_P : U_B; break;
+#else
 			case 'b': unit = U_B; break;
+#endif
 			case 'c': unit = (n == 'e' || n == 'i' || n == 'y') ? U_TS : U_K; break;
+#ifdef TTS_PIPER
+			case 'd': unit = word_end(n) ? U_T : U_D; break;
+#else
 			case 'd': unit = U_D; break;
+#endif
 			case 'f': unit = U_F; break;
+#ifdef TTS_PIPER
+			case 'g': unit = word_end(n) ? U_K : U_G; break;
+#else
 			case 'g': unit = U_G; break;
+#endif
 			case 'h': unit = U_H; break;
 			case 'j': unit = U_J; break;
 			case 'k': unit = U_K; break;
@@ -196,8 +257,14 @@ byte tts_compile(void) {
 			case 'n': unit = U_N; break;
 			case 'p': unit = U_P; break;
 			case 'q': unit = U_K; break;
-			case 'r': unit = U_R; break;
+			case 'r':
+#ifdef TTS_PIPER
+				unit = vowel(prev) && word_end(n) ? U_R_VOWEL : U_R; break;
+			case 's': unit = vowel(n) ? U_Z : U_S; break;
+#else
+				unit = U_R; break;
 			case 's': unit = start && (n == 'a' || n == 'e' || n == 'i' || n == 'o' || n == 'u') ? U_Z : U_S; break;
+#endif
 			case 't': unit = U_T; break;
 			case 'v': unit = U_F; break;
 			case 'w': unit = U_V; break;
@@ -208,6 +275,10 @@ byte tts_compile(void) {
 			case 'z': unit = U_TS; break;
 			default: tts_error = ERR_CHAR; return 0;
 			}
+#ifdef TTS_PIPER
+			if (vowel(c) && (n == 'h' || n == c)) i++;
+			else if (consonant(c) && n == c) i++;
+#endif
 		}
 		if (!append_unit(unit)) goto too_long;
 		spoken = 1;
@@ -331,7 +402,9 @@ static void speak(void) {
 static void show_terminal(void) {
 	lcd_clear();
 	printf("GL6000SL TTS EXPERIMENT\n");
-#ifdef TTS_HUMAN_VOWELS
+#ifdef TTS_PIPER
+	printf("PIPER CC0\n");
+#elif defined(TTS_HUMAN_VOWELS)
 	printf("MENSCH LAUTE\n");
 #endif
 	printf("sag \"Text\"  ENTER=Start\n");
