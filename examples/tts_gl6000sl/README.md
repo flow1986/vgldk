@@ -15,6 +15,7 @@ und den Versuch nicht wiederholen.
 Für einen möglichen Vergleich mit menschlicher Stimme gibt es eine
 [Aufnahmeliste mit 43 Lautkandidaten](AUFNAHMELISTE.md), auch
 [druckfertig als PDF](AUFNAHMELISTE.pdf).
+Sie enthält Hinweise zum Pegel sowie Probe- und Vergleichsaufnahmen.
 Eine separate [Wikimedia-Mischversion](WIKIMEDIA_VOKALE.md) verwendet
 inzwischen 28 aus menschlichen Aufnahmen gewonnene Lautbausteine
 einschließlich `ng`; sechs Konsonanten bleiben synthetisch.
@@ -23,6 +24,11 @@ Für die erste eigene Sprachaufnahme gibt es eine
 mit Gesamtaufnahme und einzelnen Schnitten, ohne TTS.
 
 ## Piper-Variante: experimentelle Thorsten-Stimme
+
+**Rückmeldung vom 26.12.2026:** Die Piper-Ausgabe wurde als sehr undeutlich
+und kaum verständlich beschrieben. Ob sich die Rückmeldung auf eine
+PC-Hörprobe oder die echte Hardware bezieht, ist nicht angegeben. Als
+nächster Ansatz sind eigene Sprachaufnahmen geplant.
 
 Eine separate Variante verwendet 43 mit Piper erzeugte Lautbausteine.
 Text wird weiterhin **auf dem GL** mit einfachen Regeln in diese LPC-Daten
@@ -34,7 +40,7 @@ fehlende Übergänge und LPC können sie stark verändern.
 [Piper-Cartridge-BIN (64 KiB)](out/gl6000sl-tts-piper-20261226-190816-341689Z.bin)
 für OneROM im 27C512-Modus.
 
-**Noch kein Hardwaretest dieser Variante.** Beim Test der eigenen Aufnahme
+**Ein Hardwaretest dieser Variante ist nicht bestätigt.** Beim Test der eigenen Aufnahme
 wurden leichtes Knacksen und mögliche Obertöne gemeldet. Die Ursache ist
 offen; daher **vorerst nicht am Gerät testen**, bis sie genauer untersucht
 wurde. Bei ungewöhnlichem Knacken, Displayflackern, Spannungseinbruch oder
