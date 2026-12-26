@@ -28,7 +28,10 @@ typedef struct {
 	word bits;
 } unit_t;
 
-#ifdef TTS_PIPER
+#ifdef TTS_SELECTED
+#define TTS_PIPER
+#include "tts_units_selected.h"
+#elif defined(TTS_PIPER)
 #include "tts_units_piper.h"
 #elif defined(TTS_HUMAN_VOWELS)
 #include "tts_units_human.h"
@@ -483,7 +486,9 @@ static void draw_command(void) {
 static void show_terminal(void) {
 	lcd_clear();
 	printf("GL6000SL TTS EXPERIMENT\n");
-#ifdef TTS_PIPER
+#ifdef TTS_SELECTED
+	printf("PIPER AUSWAHL\n");
+#elif defined(TTS_PIPER)
 	printf("PIPER CC0\n");
 #elif defined(TTS_HUMAN_VOWELS)
 	printf("MENSCH LAUTE\n");

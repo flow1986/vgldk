@@ -1,0 +1,346 @@
+[
+  {
+    "number": 1,
+    "unit": "A",
+    "file": "01-A.wav",
+    "word": "Ball",
+    "selection": "Ausgangsprobe, nicht einzeln rückgemeldet",
+    "sha256": "fb697d40742ec5c972807bf6d1272e136f63be375c606a495bce0c686ec00e40"
+  },
+  {
+    "number": 2,
+    "unit": "E",
+    "file": "02-E.wav",
+    "word": "nett",
+    "selection": "Ausgangsprobe, nicht einzeln rückgemeldet",
+    "sha256": "58698b0e5cb46a473122697d272be5fa5f12f5eef3dfda1c4b01eece84434dbc"
+  },
+  {
+    "number": 3,
+    "unit": "I",
+    "file": "03-I.wav",
+    "word": "Lied",
+    "selection": "Ausgangsprobe, nicht einzeln rückgemeldet",
+    "sha256": "1977c04ca7a813d23426bee4302fcc88e224ac942f2228c3e51a3f607d6029aa"
+  },
+  {
+    "number": 4,
+    "unit": "O",
+    "file": "04-O.wav",
+    "word": "Ofen",
+    "selection": "Ausgangsprobe, nicht einzeln rückgemeldet",
+    "sha256": "35f7968ab7040ee9ea1ee03e7027118f7ede3b42d1a19fcbdd4ce8b8f79ca1eb"
+  },
+  {
+    "number": 5,
+    "unit": "U",
+    "file": "05-U.wav",
+    "word": "Uhu",
+    "selection": "Ausgangsprobe, nicht einzeln rückgemeldet",
+    "sha256": "3cfc7c20c199941fd464c91a88f58bb936d780b003c1ad1219096cb02c08e224"
+  },
+  {
+    "number": 6,
+    "unit": "AE",
+    "file": "06-AE.wav",
+    "word": "Märchen",
+    "selection": "Ausgangsprobe, nicht einzeln rückgemeldet",
+    "sha256": "3cc25d75568fc1270d5ee60d2d384512a1078fd6d98d8142b02f4a687995a1b2"
+  },
+  {
+    "number": 7,
+    "unit": "OE",
+    "file": "07-OE.wav",
+    "word": "schön",
+    "selection": "Ausgangsprobe, nicht einzeln rückgemeldet",
+    "sha256": "c804674e9f84f6f790d780396f890844ff045a45f6368da785f36a5355b95abd"
+  },
+  {
+    "number": 8,
+    "unit": "UE",
+    "file": "08-UE.wav",
+    "word": "Bühne",
+    "selection": "Ausgangsprobe, nicht einzeln rückgemeldet",
+    "sha256": "a2dac5adff3b92eeaa9f394b8cea29a420b12313e4b38a0c367d86d23f95e95f"
+  },
+  {
+    "number": 9,
+    "unit": "SCHWA",
+    "file": "09-SCHWA.wav",
+    "word": "Blume",
+    "selection": "Korrekturen A",
+    "sha256": "f39aefc551dbc10c77841ec3fe8d4edffdf85cf00c29f50a2de2a108d2f530e9"
+  },
+  {
+    "number": 10,
+    "unit": "EI",
+    "file": "10-EI.wav",
+    "word": "Reise",
+    "selection": "Ausgangsprobe, nicht einzeln rückgemeldet",
+    "sha256": "2cf4eea96139d860751508e4b6b80590fe0a000e9950c782f92d92cc8d6ff98b"
+  },
+  {
+    "number": 11,
+    "unit": "AU",
+    "file": "11-AU.wav",
+    "word": "Haus",
+    "selection": "Ausgangsprobe, nicht einzeln rückgemeldet",
+    "sha256": "6ab1b257c8af524f419baa3c5688cc09954fd9fdc97796ef63fbc9b0b9bc5480"
+  },
+  {
+    "number": 12,
+    "unit": "EU",
+    "file": "12-EU.wav",
+    "word": "Leute",
+    "selection": "Ausgangsprobe, nicht einzeln rückgemeldet",
+    "sha256": "e94480bae418f243d60668b73201554d67af098513a6ca1aafe3c6ba9abe975b"
+  },
+  {
+    "number": 13,
+    "unit": "B",
+    "file": "13-B.wav",
+    "word": "Ball",
+    "selection": "Nachbesserung B",
+    "sha256": "184b7c4cd22488bd34a76dda7ca20725a1c911f28d8848717f1dec223d3b22c8"
+  },
+  {
+    "number": 14,
+    "unit": "D",
+    "file": "14-D.wav",
+    "word": "Dach",
+    "selection": "Ausgangsprobe, nicht einzeln rückgemeldet",
+    "sha256": "d308601568752c5bd168b60fe4534cca1ac206c36c415a21c987f71bcf1f70ce"
+  },
+  {
+    "number": 15,
+    "unit": "F",
+    "file": "15-F.wav",
+    "word": "Fisch",
+    "selection": "Korrekturen B",
+    "sha256": "afb39c2a4f2e1c8489fdd61aa158eeaf1852ddd68cc04c2bf260f785281f79c0"
+  },
+  {
+    "number": 16,
+    "unit": "G",
+    "file": "16-G.wav",
+    "word": "Gabel",
+    "selection": "Ausgangsprobe, nicht einzeln rückgemeldet",
+    "sha256": "8772e4973a1d5f3c471b3f4195982a74791e1d454da0ff51e317d761eb5d6763"
+  },
+  {
+    "number": 17,
+    "unit": "H",
+    "file": "17-H.wav",
+    "word": "Hand",
+    "selection": "Ausgangsprobe, nicht einzeln rückgemeldet",
+    "sha256": "1f0610173fba7bf8601089e6b849719f4ca9e3015140b8206e786d1fcc1f29d1"
+  },
+  {
+    "number": 18,
+    "unit": "J",
+    "file": "18-J.wav",
+    "word": "Junge",
+    "selection": "Korrekturen A",
+    "sha256": "f7508dc972f285ff252a4857446185bd0cf1404f86f3db1a8ed1a29880bd69f4"
+  },
+  {
+    "number": 19,
+    "unit": "K",
+    "file": "19-K.wav",
+    "word": "Kanne",
+    "selection": "Ausgangsprobe, nicht einzeln rückgemeldet",
+    "sha256": "29dce5b4da004f3d297fdabe955cb22c9293b5f2ab27a1540095dd8880c4ef67"
+  },
+  {
+    "number": 20,
+    "unit": "L",
+    "file": "20-L.wav",
+    "word": "Löwe",
+    "selection": "Ausgangsprobe, nicht einzeln rückgemeldet",
+    "sha256": "60bc5ffa0801f784aaf532650e9043d21d98c0d55a5bb6c24c2af8923f380ae5"
+  },
+  {
+    "number": 21,
+    "unit": "M",
+    "file": "21-M.wav",
+    "word": "Mutter",
+    "selection": "Ausgangsprobe, nicht einzeln rückgemeldet",
+    "sha256": "20ec83ba24232aca447831c5c77e85b979131b76c3176002efe4c3805e150d25"
+  },
+  {
+    "number": 22,
+    "unit": "N",
+    "file": "22-N.wav",
+    "word": "Nest",
+    "selection": "Ausgangsprobe, nicht einzeln rückgemeldet",
+    "sha256": "e00c1a48112e5f89017b4bbf751f742b864263b6fc6ca681340d58931dfe9ce3"
+  },
+  {
+    "number": 23,
+    "unit": "P",
+    "file": "23-P.wav",
+    "word": "Paket",
+    "selection": "Ausgangsprobe, nicht einzeln rückgemeldet",
+    "sha256": "669a09e88d750662846bd075a90a1f0ad9bc0bff588f1132cba8d3e0a18100ba"
+  },
+  {
+    "number": 24,
+    "unit": "R",
+    "file": "24-R.wav",
+    "word": "Rose",
+    "selection": "Korrekturen A",
+    "sha256": "bbb655ccdde873d92fa70f0d52dc7758e8940ee6035b3ecf3221b2b422fdaf2d"
+  },
+  {
+    "number": 25,
+    "unit": "S",
+    "file": "25-S.wav",
+    "word": "essen",
+    "selection": "Korrekturen B",
+    "sha256": "81262f71dcbf82ec14ccc52a049d5290e37268800fb57b13f78a4e5da2c147d7"
+  },
+  {
+    "number": 26,
+    "unit": "SH",
+    "file": "26-SH.wav",
+    "word": "waschen",
+    "selection": "Korrekturen B",
+    "sha256": "8a3957d9c32df3cdef737ba64aa92215306c0e6b18476c036c93ec082f64c78d"
+  },
+  {
+    "number": 27,
+    "unit": "T",
+    "file": "27-T.wav",
+    "word": "Tag",
+    "selection": "Ausgangsprobe, nicht einzeln rückgemeldet",
+    "sha256": "417f62d376f89430d9fcbd85bad5ad8a283e2c7d9f960a31a32a863fa23156fe"
+  },
+  {
+    "number": 28,
+    "unit": "V",
+    "file": "28-V.wav",
+    "word": "Wind",
+    "selection": "Ausgangsprobe, nicht einzeln rückgemeldet",
+    "sha256": "954e815cc0e85c11798a9fcb300e685a36d68f3e98a546df66d34949f3d2e433"
+  },
+  {
+    "number": 29,
+    "unit": "Z",
+    "file": "29-Z.wav",
+    "word": "Wiese",
+    "selection": "Korrekturen B",
+    "sha256": "8a5c0b1a4bf3116309c6b40bf8c211a3ec05e9a4e3f3497babb853f9c9ba1f02"
+  },
+  {
+    "number": 30,
+    "unit": "TS",
+    "file": "30-TS.wav",
+    "word": "Zug",
+    "selection": "Ausgangsprobe, nicht einzeln rückgemeldet",
+    "sha256": "9d1cdf3a4660feca983353fac6819b2161463d53fcab1af036825eae13976cdd"
+  },
+  {
+    "number": 31,
+    "unit": "TSH",
+    "file": "31-TSH.wav",
+    "word": "Tschechien",
+    "selection": "Ausgangsprobe, nicht einzeln rückgemeldet",
+    "sha256": "5eac119f80a9ed8d76d15f99d3df178533ff315502872599fab8eafe14c8d7ac"
+  },
+  {
+    "number": 32,
+    "unit": "CH",
+    "file": "32-CH.wav",
+    "word": "mich",
+    "selection": "Ausgangsprobe, nicht einzeln rückgemeldet",
+    "sha256": "6770f34c0cdad03994784e63d31a3e34eed071660c78a00ac7a330b5baa1ce76"
+  },
+  {
+    "number": 33,
+    "unit": "ACH",
+    "file": "33-ACH.wav",
+    "word": "Dach",
+    "selection": "ACH-Alternativen A, am ehesten bevorzugt",
+    "sha256": "b512f8e10ec8aa57bb55448dd15482a843d75790dca19a6a611c2230266b1c55"
+  },
+  {
+    "number": 34,
+    "unit": "NG",
+    "file": "34-NG.wav",
+    "word": "singen",
+    "selection": "Ausgangsprobe, nicht einzeln rückgemeldet",
+    "sha256": "c0a3e9a014a8264f16eddd62b2b1cca1d88f795e6fe54b7c8ef7e5be265e75e0"
+  },
+  {
+    "number": 35,
+    "unit": "PF",
+    "file": "35-PF.wav",
+    "word": "Pferd",
+    "selection": "Nachbesserung B, beide Varianten akzeptiert",
+    "sha256": "38bc3f947c7c6c0b2076246a4fcb82bd0e39bb5124c62b1e442a605657e0ee35"
+  },
+  {
+    "number": 36,
+    "unit": "R_VOWEL",
+    "file": "36-R_VOWEL.wav",
+    "word": "Mutter",
+    "selection": "Korrekturen A, vorläufig bevorzugt",
+    "sha256": "dd9c6dcfa83543fee6d8d025c77d80b26f61df0cf7b59349c99e4667f787929b"
+  },
+  {
+    "number": 37,
+    "unit": "A_LONG",
+    "file": "37-A_LONG.wav",
+    "word": "Saal",
+    "selection": "Korrekturen A",
+    "sha256": "0627ae8bb167ffb5c4f45fd0aac5bb1f68011e4c6df629ed86790f4314860c8d"
+  },
+  {
+    "number": 38,
+    "unit": "E_LONG",
+    "file": "38-E_LONG.wav",
+    "word": "lesen",
+    "selection": "Ausgangsprobe, nicht einzeln rückgemeldet",
+    "sha256": "9fb9116c5421e93d4027c0a1d1368e5b3fe03c9efd9ae9f59fcbdb52983adfd1"
+  },
+  {
+    "number": 39,
+    "unit": "I_SHORT",
+    "file": "39-I_SHORT.wav",
+    "word": "Mitte",
+    "selection": "Ausgangsprobe, nicht einzeln rückgemeldet",
+    "sha256": "cf0c2b23c53e73ceae4814828f587acea9fae9c9552b240affff86da626e83a4"
+  },
+  {
+    "number": 40,
+    "unit": "O_SHORT",
+    "file": "40-O_SHORT.wav",
+    "word": "offen",
+    "selection": "Ausgangsprobe, nicht einzeln rückgemeldet",
+    "sha256": "890285a871bf2f322adff0f82dac69e71025e6eaa63c3d74f627aef07ebb1c54"
+  },
+  {
+    "number": 41,
+    "unit": "U_SHORT",
+    "file": "41-U_SHORT.wav",
+    "word": "Kuss",
+    "selection": "Ausgangsprobe, nicht einzeln rückgemeldet",
+    "sha256": "a6252aa7a887e7ad5a5df7e406ca19e964104692297556495740155ca0f5c6ca"
+  },
+  {
+    "number": 42,
+    "unit": "OE_SHORT",
+    "file": "42-OE_SHORT.wav",
+    "word": "Können",
+    "selection": "Ausgangsprobe, nicht einzeln rückgemeldet",
+    "sha256": "c401f416c820798360bfe1b43f8e46130e913209f13facbd0a3f4654e15fb00c"
+  },
+  {
+    "number": 43,
+    "unit": "UE_SHORT",
+    "file": "43-UE_SHORT.wav",
+    "word": "Glück",
+    "selection": "Ausgangsprobe, nicht einzeln rückgemeldet",
+    "sha256": "2f929a3d2ac61293e3a8b909a14ac54d0a4165beb7c0cb5e5124ab9a1acde855"
+  }
+]

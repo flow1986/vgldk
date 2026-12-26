@@ -49,6 +49,23 @@ check-piper: piper-cart
 	python3 tests/test_tts.py $(OUT)/gl6000sl-tts-piper.bin $(OUT)/gl6000sl_tts_piper.map
 	python3 tests/test_piper_units.py $(OUT)/gl6000sl-tts-piper.bin $(OUT)/gl6000sl_tts_piper.map
 
+.PHONY: selected-cart check-selected generate-selected-units
+$(OUT)/gl6000sl_tts_selected.ihx: $(NAME).c tts_units_selected.h $(OUT)/crt0.rel ../../include/vgldk.h ../../include/stdiomin.h ../../include/arch/gl6000sl/system.h ../../include/arch/gl6000sl/lcd.h ../../include/arch/gl6000sl/keyboard.h
+	sdcc -mz80 --std-c99 --no-std-crt0 --code-loc 0x8020 --data-loc 0xc000 \
+		-DVGLDK_SERIES=6000 -DTTS_SELECTED -I../../include -o $@ $(OUT)/crt0.rel $<
+
+$(OUT)/gl6000sl-tts-selected.bin: $(OUT)/gl6000sl_tts_selected.ihx $(SPEECH)/build_image.py FORCE
+	python3 $(SPEECH)/build_image.py $(OUT)/gl6000sl_tts_selected.ihx $@
+
+selected-cart: $(OUT)/gl6000sl-tts-selected.bin
+
+check-selected: selected-cart
+	python3 tests/test_tts.py $(OUT)/gl6000sl-tts-selected.bin $(OUT)/gl6000sl_tts_selected.map
+	python3 tests/test_piper_units.py $(OUT)/gl6000sl-tts-selected.bin $(OUT)/gl6000sl_tts_selected.map --selected
+
+generate-selected-units:
+	$(PYTHON) -c 'import runpy; runpy.run_path("tools/generate_selected_units.py", run_name="__main__")' --wizard "$(WIZARD)"
+
 generate-units:
 	$(PYTHON) -c 'import runpy; runpy.run_path("tools/generate_units.py", run_name="__main__")' --wizard "$(WIZARD)"
 

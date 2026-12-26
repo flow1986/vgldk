@@ -25,10 +25,10 @@ mit Gesamtaufnahme und einzelnen Schnitten, ohne TTS.
 
 ## Piper-Variante: experimentelle Thorsten-Stimme
 
-**Rückmeldung vom 26.12.2026:** Die Piper-Ausgabe wurde als sehr undeutlich
-und kaum verständlich beschrieben. Ob sich die Rückmeldung auf eine
-PC-Hörprobe oder die echte Hardware bezieht, ist nicht angegeben. Als
-nächster Ansatz sind eigene Sprachaufnahmen geplant.
+**Rückmeldung vom 26.12.2026:** Die LPC-PC-Hörproben und die direkt aus
+isolierten IPA-Lauten erzeugten Piper-Vokale wurden als unverständlich
+beschrieben. Dagegen waren die direkt von Piper gesprochenen ganzen Sätze
+verständlich. Ein Hardwaretest dieser Variante ist nicht bestätigt.
 
 Eine separate Variante verwendet 43 mit Piper erzeugte Lautbausteine.
 Text wird weiterhin **auf dem GL** mit einfachen Regeln in diese LPC-Daten
@@ -107,6 +107,53 @@ PC-Hörproben aus dem kompilierten Z80-Sprachstrom:
 [Zehn-Wort-Satz](hoerproben-piper/zehn-woerter.wav). Sie wurden mit
 ti_lpc Revision `41ea471` als TMS5220 decodiert (8 kHz, 16 Bit, Mono).
 Das sind **keine Aufnahmen des GL** und kein Sicherheitsnachweis.
+
+## Piper-Auswahl: Cart aus den angehörten Lauten
+
+[Piper-Auswahl-Cart (64 KiB)](out/gl6000sl-tts-selected-20261226-221217-257065Z.bin)
+für OneROM im 27C512-Modus; die Anzeige lautet `PIPER AUSWAHL`. Sie nutzt
+dieselben Textregeln wie die Piper-Variante oben, aber andere Lautbausteine.
+
+Die [43 verwendeten WAVs](wav-auswahl/) stammen aus Thorsten-Piper-Wörtern;
+das [Manifest](wav-auswahl/manifest.json) nennt Referenzwort, Auswahl und
+SHA-256. Die nicht beanstandeten Ausgangsproben wurden nicht alle einzeln
+bestätigt. Bei `PF` wurde die akzeptierte Variante B verwendet; `ACH`
+(33) und `R_VOWEL` (36) waren nur die jeweils bevorzugten Annäherungen.
+Die geschätzten Lautgrenzen können Nachbarlaute enthalten, insbesondere bei
+`B`, `J` und `PF`. Pipers Wort-Phonemisierung verwendet für `R`, `EU`,
+`R_VOWEL` und `A_LONG` `r`, `ɔø`, `ɜ` und `ɑː` statt `ʁ`, `ɔʏ`, `ɐ`
+und `aː`.
+
+Die angehörten WAVs sind **vor** der LPC-Codierung; die Verständlichkeit der
+Cart ist damit nicht bestätigt. Zur Codierung werden sie auf 8 kHz/16 Bit/
+Mono mit 75-Hz-Hochpass und 3,7-kHz-Tiefpass gefiltert, mit Pre-Emphasis
+0,18 und Pegelbegrenzung vorbereitet und durch Python Wizard mit
+`-T tms5220 -S` codiert. Der Header wurde mit dem oben genannten
+Werkzeugstand bytegenau reproduziert. Python Wizard meldet dabei
+`invalid value encountered in scalar divide`; gültige Frame-Struktur
+garantiert weder guten Klang noch sichere Hardware.
+
+PC-Hörproben aus dem **kompilierten Z80-LPC-Strom**:
+[Hallo Welt](hoerproben-auswahl/hallo-welt.wav) und
+[Zehn-Wort-Satz](hoerproben-auswahl/zehn-woerter.wav). Sie wurden mit
+ti_lpc Revision `41ea471` als TMS5220 decodiert (8 kHz, 16 Bit, Mono).
+Der Zehn-Wort-Satz belegt 1.649 von 2.560 Sprachpufferbytes. Andere Eingaben
+können länger sein. Dies sind keine Aufnahmen des GL und kein Sicherheitsnachweis.
+
+**Auch diese Variante vorerst nicht am Gerät testen:** Beim Test der eigenen
+Aufnahme wurden leichtes Knacksen und mögliche Obertöne gemeldet; die Ursache
+ist offen. Elektrische Sicherheit und Klang am Gerät sind nicht bestätigt.
+
+```sh
+make -C examples/tts_gl6000sl generate-selected-units \
+  PYTHON=/pfad/zur/venv/bin/python \
+  WIZARD=/pfad/zu/python_wizard/python_wizard
+GL6000SL_ROM=/pfad/zu/gl6000sl.zip make -C examples/tts_gl6000sl check-selected
+```
+
+Der normale `selected-cart`-Build verwendet den eingecheckten Header; ein
+Piper-Modell ist dafür nicht nötig. Der ROM-NMI-Test ist optional und nutzt
+ein lokales ROM, keinen echten Sprachchip.
 
 ## Bedienung
 

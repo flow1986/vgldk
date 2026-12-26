@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Verify Piper units and German rules in the compiled Z80 cartridge."""
 
+import hashlib
 import re
 import runpy
 import sys
@@ -9,8 +10,9 @@ from pathlib import Path
 
 
 root = Path(__file__).resolve().parents[1]
+selected = "--selected" in sys.argv[3:]
 harness = runpy.run_path(str(root / "tests" / "test_tts.py"))
-text = (root / "tts_units_piper.h").read_text(encoding="ascii")
+text = (root / ("tts_units_selected.h" if selected else "tts_units_piper.h")).read_text(encoding="ascii")
 arrays = {
     name: bytes(int(value, 16) for value in re.findall(r"0x([0-9a-f]{2})", body))
     for name, body in re.findall(r"static const byte unit_([A-Z_]+)\[\] = \{(.*?)\};", text, re.S)
@@ -38,7 +40,18 @@ def expected_stream(items):
 class PiperUnitTest(unittest.TestCase):
     def test_terminal_identifies_piper(self):
         output, _ = harness["run_terminal"]('sag "hallo"', "auto")
-        self.assertIn("PIPER CC0", output)
+        self.assertIn("PIPER AUSWAHL" if selected else "PIPER CC0", output)
+
+    @unittest.skipUnless(selected, "source hashes apply only to the selected variant")
+    def test_selected_units_match_source_files(self):
+        generator = runpy.run_path(str(root / "tools" / "generate_selected_units.py"))
+        recorded = dict(re.findall(r"/\* SOURCE ([A-Z_]+) ([0-9a-f]{64}) \*/", text))
+        sources = generator["sources"]()
+        self.assertEqual(len(sources), 43)
+        self.assertEqual(set(recorded), {name for name, _ in sources})
+        for name, path in sources:
+            with self.subTest(name=name):
+                self.assertEqual(hashlib.sha256(path.read_bytes()).hexdigest(), recorded[name])
 
     def test_each_unit_contains_only_valid_nonstop_frames(self):
         self.assertEqual(len(arrays), 43)
