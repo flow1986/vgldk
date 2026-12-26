@@ -7,6 +7,8 @@ für bessere Verständlichkeit: Neben der Quelle beeinflussen auch die
 LPC-Codierung, Aussprache-Regeln und vor allem Übergänge zwischen Lauten
 das Ergebnis.
 
+**Zum Ausdrucken:** [Aufnahmeliste als PDF](AUFNAHMELISTE.pdf).
+
 ## So aufnehmen
 
 Für jede Zeile der Tabelle **eine eigene WAV-Datei** mit dem angegebenen
@@ -40,12 +42,13 @@ fertigen Cart-Bausteine. Die Sprachlaute aus natürlich gesprochenen Wörtern
 gehen ineinander über; ich muss geeignete Ausschnitte und Übergänge
 untersuchen. Wie gut das mit einzelnen Lauten gelingt, ist offen.
 
-## Alle 33 derzeit verwendeten Bausteine
+## Alle 34 Lautbausteine
 
 Der fett gedruckte Teil im Beispiel markiert den gesuchten **Laut**, nicht
-den Buchstabennamen. `ID` entspricht der Bezeichnung im
-[Generator](tools/generate_units.py); manche IDs unterscheiden sich
-absichtlich von der deutschen Schreibweise.
+den Buchstabennamen. `ID` entspricht der Bezeichnung im Generator; manche
+IDs unterscheiden sich absichtlich von der deutschen Schreibweise. `NG` ist
+in der neueren Misch-Cart vorhanden; die ursprüngliche synthetische Cart
+verwendet stattdessen `N` + `G`.
 
 | Datei | ID | Beispielwort und gesuchter Laut |
 |---|---|---|
@@ -82,12 +85,10 @@ absichtlich von der deutschen Schreibweise.
 | `31_TSH.wav` | `TSH` | **Tsch**üss – tsch |
 | `32_CH.wav` | `CH` | i**ch** – weiches ch |
 | `33_ACH.wav` | `ACH` | Bu**ch** – ach-Laut, wie ch nach a/o/u |
+| `34_NG.wav` | `NG` | si**ng**en – Nasallaut wie am Ende von „lang“, ohne separates g |
 
-Ein `NG`-Baustein existiert derzeit **nicht**: Die Cart nähert `ng` durch
-`N` + `G` an. Optional zusätzlich `34_NG.wav` mit Si**ng**en aufnehmen
-und wenn möglich den Nasallaut am Wortende von „lang“ einzeln versuchen.
-Das könnte für eine spätere Verbesserung helfen, ist aber noch nicht
-implementiert.
+Für `NG` das Wort „singen“ natürlich sprechen und, wenn möglich, den
+Nasallaut am Ende von „lang“ einzeln halten. Kein zusätzliches „g“ sprechen.
 
 ## Zusätzliche Referenzen
 
@@ -115,7 +116,7 @@ Kopien für 8 kHz/Mono/16 Bit auf und erprobe den Python-Wizard-Encoder. Dann
 vergleiche ich PC-Hörproben und, falls sinnvoll, eine **separate**
 Hardware-Testcart mit der bisherigen Version. Eventuell sind zusätzliche
 Silben oder Übergänge nötig; ein vollständiges natürlich klingendes Deutsch
-lässt sich aus 33 isolierten Lauten nicht versprechen. Die WAV-Dateien
+lässt sich aus 34 isolierten Lauten nicht versprechen. Die WAV-Dateien
 werden nicht automatisch veröffentlicht: Vor einem Push der
 Sprachaufnahmen klären wir, ob du deine Stimme im öffentlichen Repository
 haben möchtest.
