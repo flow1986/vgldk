@@ -161,6 +161,70 @@ def run_terminal(command, completion, matrix=False):
     raise AssertionError(f"terminal did not finish: {''.join(output)!r}")
 
 
+EDITOR_SCANS = {
+    "s": (0x2c,), "a": (0x24,), "g": (0x05,), "h": (0x0d,), "l": (0x25,),
+    "o": (0x33,), "e": (0x03,), "i": (0x2b,), "u": (0x23,), " ": (0x40,),
+    "ä": (0x35,), "ö": (0x2d,), "ü": (0x04,), "ß": (0x12,),
+    "Ä": (0x06, 0x35), "Ö": (0x06, 0x2d), "Ü": (0x06, 0x04),
+    "ENTER": (0x3d,), "ESC": (0x2a,), "BACKSPACE": (0x22,),
+    "DELETE": (0x06, 0x14), "LEFT": (0x58,), "RIGHT": (0x68,),
+    "UP": (0x1f,), "DOWN": (0x60,), "TAB": (0x37, 0x2b), "CAPS": (0x1c,),
+}
+
+
+def run_editor_matrix(keys):
+    cpu = Z80Machine()
+    cpu.set_memory_block(0x8000, image[:0x4000])
+    cpu.pc = 0x8004
+    events = []
+    for key in keys:
+        events.extend((EDITOR_SCANS[key], ()))
+    state = {"row": 0xff, "pressed": (), "starts": 0, "speaking": False, "streams": []}
+
+    def write(port, value):
+        port &= 0xff
+        if port == 0x40:
+            state["row"] = value
+        elif port == 0x10 and value == 4:
+            state["starts"] += 1
+            if state["starts"] % 2 == 0:
+                pos = cpu.memory[0xf981] | cpu.memory[0xf982] << 8
+                end = cpu.memory[0xf983] | cpu.memory[0xf984] << 8
+                state["streams"].append(bytes(cpu.memory[pos:end + 1]))
+                cpu.set_memory_block(0xf981, (end + 1).to_bytes(2, "little"))
+                state["speaking"] = True
+        elif port == 0x10 and value == 0:
+            state["speaking"] = False
+
+    def read(port):
+        port &= 0xff
+        if port == 0x10:
+            return 0xf9
+        value = 0xff
+        for scan in state["pressed"]:
+            group, key = divmod(scan, 64)
+            row, col = divmod(key, 8)
+            if port == 0x41 + group and not state["row"] & (1 << row):
+                value &= ~(1 << col)
+        return value
+
+    cpu.set_output_callback(write)
+    cpu.set_input_callback(read)
+    cpu.set_breakpoint(symbols["_keyboard_inkey"])
+    for _ in range(50000):
+        cpu.ticks_to_stop = 100000
+        cpu.run()
+        if cpu.pc != symbols["_keyboard_inkey"]:
+            continue
+        if not state["speaking"] and not events:
+            addr = symbols["_tts_command"]
+            command = bytes(cpu.memory[addr:addr + 161]).split(b"\0", 1)[0].decode("cp437")
+            return command, cpu.memory[symbols["_tts_cursor"]], cpu.memory[symbols["_tts_error"]], cpu, state
+        state["pressed"] = () if state["speaking"] else events.pop(0)
+        cpu.step_over_breakpoint()
+    raise AssertionError("editor did not finish matrix input")
+
+
 class TTSTest(unittest.TestCase):
     def test_cart_shape(self):
         self.assertEqual(len(image), 65536)
@@ -226,6 +290,55 @@ class TTSTest(unittest.TestCase):
         _, state = run_terminal('sag "hallo"', "auto", matrix=True)
         self.assertIsNotNone(state["snapshot"])
         self.assertEqual(state["snapshot"][2], compile_command('sag "hallo"')[1])
+
+    def test_completion_and_umlauts_through_keyboard_matrix(self):
+        keys = ["s", "TAB", "ä", "ö", "ü", "Ä", "Ö", "Ü", "ß", "ENTER"]
+        command, cursor, error, _, state = run_editor_matrix(keys)
+        self.assertEqual((command, cursor, error), ("", 0, 0))
+        self.assertEqual(state["streams"], [compile_command("sag äöüÄÖÜß")[1]])
+        self.assertEqual(state["streams"][0], compile_command("sag äöüäöüß")[1])
+        command, _, _, _, _ = run_editor_matrix(["CAPS", "ä", "ö", "ü", "CAPS", "ä"])
+        self.assertEqual(command, "ÄÖÜä")
+
+    def test_cursor_insert_delete_and_escape_are_distinct(self):
+        keys = list("sag hao") + ["LEFT", "l", "l", "RIGHT", "BACKSPACE", "DELETE"]
+        command, cursor, error, _, _ = run_editor_matrix(keys)
+        self.assertEqual((command, cursor, error), ("sag hall", 8, 0))
+        command, cursor, _, _, _ = run_editor_matrix(list("sag hallo") + ["LEFT"] * 4 + ["DELETE"])
+        self.assertEqual((command, cursor), ("sag hllo", 5))
+        command, cursor, _, _, _ = run_editor_matrix(list("sag a") + ["LEFT", "ESC"])
+        self.assertEqual((command, cursor), ("", 0))
+
+    def test_completion_preserves_existing_text(self):
+        keys = list("s hallo") + ["LEFT"] * 6 + ["TAB"]
+        command, cursor, error, _, _ = run_editor_matrix(keys)
+        self.assertEqual((command, cursor, error), ("sag hallo", 4, 0))
+        command, cursor, error, _, _ = run_editor_matrix(["s", "a", "TAB"])
+        self.assertEqual((command, cursor, error), ("sag ", 4, 0))
+
+    def test_history_keeps_three_commands_and_restores_draft(self):
+        commands = sum((list(f"sag {v}") + ["ENTER"] for v in "aeio"), [])
+        keys = commands + list("sag u")
+        command, cursor, _, _, state = run_editor_matrix(keys + ["UP"] * 4)
+        self.assertEqual((command, cursor), ("sag e", 5))
+        self.assertEqual(len(state["streams"]), 4)
+        command, cursor, _, _, _ = run_editor_matrix(keys + ["UP"] * 3 + ["DOWN"] * 3)
+        self.assertEqual((command, cursor), ("sag u", 5))
+
+    def test_cursor_remains_visible_after_horizontal_scroll(self):
+        command, cursor, _, cpu, _ = run_editor_matrix(["a"] * 50)
+        self.assertEqual((command, cursor), ("a" * 50, 50))
+        for y in range(56, 64):
+            for x in range(234, 240):
+                address = 0xe000 + y * 30 + x // 8
+                self.assertTrue(cpu.memory[address] & (0x80 >> (x & 7)))
+
+    def test_full_line_and_completion_do_not_overwrite_buffer(self):
+        command, cursor, error, _, _ = run_editor_matrix(["a"] * 161)
+        self.assertEqual((command, cursor, error), ("a" * 160, 160, 4))
+        keys = ["s", " "] + ["a"] * 158 + ["LEFT"] * 159 + ["TAB"]
+        command, cursor, error, _, _ = run_editor_matrix(keys)
+        self.assertEqual((command, cursor, error), ("s " + "a" * 158, 1, 4))
 
     def test_escape_and_off_stop_playback(self):
         _, escaped = run_terminal('sag "hallo"', "escape")

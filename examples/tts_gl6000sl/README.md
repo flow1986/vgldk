@@ -31,7 +31,7 @@ Bausteine am PC und ist nicht auf der Cart. Die Stimme ist **nicht**
 gleichbedeutend mit der Qualität vollständiger Piper-Sätze: isolierte Laute,
 fehlende Übergänge und LPC können sie stark verändern.
 
-[Piper-Cartridge-BIN (64 KiB)](out/gl6000sl-tts-piper-20261226-190121-719403Z.bin)
+[Piper-Cartridge-BIN (64 KiB)](out/gl6000sl-tts-piper-20261226-190816-341689Z.bin)
 für OneROM im 27C512-Modus.
 
 **Noch kein Hardwaretest dieser Variante.** Beim Test der eigenen Aufnahme
@@ -112,15 +112,35 @@ sag "dieser satz soll heute aus dem kleinen computer gesprochen werden"
 ```
 
 Anführungszeichen sind optional: `sag hallo welt` geht ebenfalls.
-Groß-/Kleinschreibung ist egal. Die Anführungszeichen sind auf der deutschen
-Tastatur mit `SHIFT` + `2` erreichbar. `BACKSPACE` löscht das letzte
-Zeichen, `ESC` leert die Eingabe. Während der Wiedergabe beenden `ESC` oder
-`ENTER` die Ausgabe; `OFF` schaltet auch während der Berechnung oder
-Wiedergabe ab. Nach dem Ende soll das Terminal automatisch wieder erscheinen.
-Wenn die Wiedergabe nicht automatisch endet, mit `ESC` abbrechen.
+Groß-/Kleinschreibung ist egal. Auf der deutschen Tastatur erreicht man
+Anführungszeichen mit `SHIFT` + `2`.
 
-Buchstaben, Umlaute und `ß` sowie Leerzeichen, `, . ! ? -` werden
-angenommen. Ziffern werden **einzeln** gesprochen, `10` also als
+* `s` und danach **`SYMBOL` + `I`** vervollständigt `s` zu `sag `.
+  Diese Tastenkombination erzeugt im Tastaturtreiber das Tab-Zeichen;
+  eine eigene Tab-Taste wird nicht vorausgesetzt. Auch `sa` wird ergänzt.
+* **Links/Rechts** bewegen den sichtbaren Cursor. Text wird an der
+  Cursorposition eingefügt; bei längeren Eingaben scrollt die Eingabezeile
+  seitlich mit. `BACKSPACE` löscht links vom Cursor,
+  `SHIFT` + `EINFG`/`ENTF` das Zeichen unter dem Cursor.
+* **Hoch/Runter** blättern durch die drei letzten syntaktisch und hinsichtlich
+  des Sprachpuffers gültigen Befehle. Ein begonnener Entwurf wird beim ersten
+  Hoch gespeichert und nach dem neuesten Verlaufseintrag mit Runter
+  wiederhergestellt. Bearbeitungen an angezeigten alten Einträgen ändern
+  den gespeicherten Verlauf nicht. Der Verlauf liegt nur im RAM und geht
+  beim Neustart verloren.
+* `ESC` leert die aktuelle Eingabe. Während der Wiedergabe beenden `ESC`
+  oder `ENTER` die Ausgabe; `OFF` schaltet auch während Berechnung oder
+  Wiedergabe ab. Nach dem Ende soll das Terminal automatisch wieder
+  erscheinen. Wenn die Wiedergabe nicht automatisch endet, mit `ESC`
+  abbrechen.
+
+Die neuen Tastenkombinationen und der Cursor sind im Z80-Emulator mit
+Tastaturmatrix geprüft, aber noch nicht am echten Gerät bestätigt.
+
+Buchstaben, **ä, ö, ü und ß** sowie Leerzeichen, `, . ! ? -` werden direkt
+über die entsprechenden Tasten angenommen; `SHIFT` bzw. Feststelltaste
+erzeugt Großbuchstaben und große Umlaute. `ae` statt `ä` ist nicht nötig
+und wird nicht automatisch gleich ausgesprochen. Ziffern werden **einzeln** gesprochen, `10` also als
 „eins null“, nicht als „zehn“. Weitere Zeichen erzeugen eine sichtbare
 Fehlermeldung. Die Eingabe umfasst höchstens **160 Zeichen einschließlich
 Befehl und Anführungszeichen**. Ein separater 2.560-Byte-Sprachpuffer
@@ -181,9 +201,9 @@ konkreten Beispieldaten, nicht die Qualität oder Sicherheit anderer Eingaben.
   erzeugten Streams bestehen den Frame-/Stop-Test, was weder Audioqualität
   noch elektrische Sicherheit beweist.
 
-Der aktuelle Linker-Build belegt 9.050 Bytes im `8020–BFBF`-Fenster;
-7.238 Bytes bleiben dort für weitere Daten und Code. `_DATA` belegt
-2.747 Bytes ab `C000`, inklusive Eingabe- und Sprachpuffer; der Build
+Der aktuelle Standard-Linker-Build belegt 10.010 Bytes im `8020–BFBF`-Fenster;
+6.278 Bytes bleiben dort für weitere Daten und Code. `_DATA` belegt
+3.395 Bytes ab `C000`, inklusive Eingabe-, Verlaufs- und Sprachpuffer; der Build
 begrenzt diesen Bereich auf `C000–CDFF`, um Abstand zum Stack bei `D000`
 zu halten. Die anderen 48 KiB des Images sind nicht ohne getestetes Banking
 zusätzlicher unmittelbar nutzbarer Code-/Datenspeicher.

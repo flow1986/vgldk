@@ -1,6 +1,7 @@
 #define LCD_FONT_6x8
 #define FONT_FULL_ASCII
 #define VGLDK_NO_SOUND
+#define KEY_LEFT 136
 #include <vgldk.h>
 #include <stdiomin.h>
 
@@ -8,6 +9,7 @@ __sfr __at 0x10 speech_port_control;
 __sfr __at 0x11 speech_port_data;
 
 #define COMMAND_MAX 160
+#define HISTORY_MAX 3
 #define STREAM_MAX 2560
 #define SPEECH_STATE1 0xf97a
 #define SPEECH_STATE2 0xf97e
@@ -35,10 +37,14 @@ typedef struct {
 #endif
 
 char tts_command[COMMAND_MAX + 1];
+byte tts_length, tts_cursor;
 byte tts_stream[STREAM_MAX];
 word tts_bytes;
 byte tts_error;
 static word bitpos;
+static char history[HISTORY_MAX][COMMAND_MAX + 1];
+static char history_draft[COMMAND_MAX + 1];
+static byte history_count, history_index;
 
 static byte off_pressed(void);
 
@@ -399,6 +405,81 @@ static void speak(void) {
 	*(volatile byte *)SPEECH_STATE1 = 0;
 }
 
+static void copy_command(char *destination, const char *source) {
+	while ((*destination++ = *source++)) {}
+}
+
+static void load_command(const char *source) {
+	copy_command(tts_command, source);
+	tts_length = 0;
+	while (tts_command[tts_length]) tts_length++;
+	tts_cursor = tts_length;
+}
+
+static void save_history(void) {
+	byte index;
+	if (history_count < HISTORY_MAX) history_count++;
+	for (index = history_count - 1; index > 0; index--)
+		copy_command(history[index], history[index - 1]);
+	copy_command(history[0], tts_command);
+	history_index = 0;
+}
+
+static void browse_history(byte older) {
+	if (older) {
+		if (!history_count || history_index == history_count) return;
+		if (!history_index) copy_command(history_draft, tts_command);
+		history_index++;
+		load_command(history[history_index - 1]);
+	} else if (history_index) {
+		history_index--;
+		load_command(history_index ? history[history_index - 1] : history_draft);
+	}
+}
+
+static void insert_char(byte key) {
+	byte i;
+	for (i = tts_length; i > tts_cursor; i--) tts_command[i] = tts_command[i - 1];
+	tts_command[tts_cursor++] = key;
+	tts_command[++tts_length] = 0;
+}
+
+static void complete_command(void) {
+	byte missing;
+	if (tts_cursor == 1 && lower(tts_command[0]) == 's') missing = 2;
+	else if (tts_cursor == 2 && lower(tts_command[0]) == 's' &&
+	         lower(tts_command[1]) == 'a') missing = 1;
+	else return;
+	if (tts_cursor < tts_length && tts_command[tts_cursor] != ' ') return;
+	if ((word)tts_length + missing + (tts_cursor == tts_length) > COMMAND_MAX) {
+		tts_error = ERR_LONG;
+		return;
+	}
+	if (missing == 2) insert_char('a');
+	insert_char('g');
+	if (tts_cursor == tts_length) insert_char(' ');
+	else tts_cursor++;
+}
+
+static void draw_command(void) {
+	byte x, start = 0, col, shift;
+	byte *pixel;
+	if (tts_cursor >= LCD_TEXT_COLS - 1) start = tts_cursor - (LCD_TEXT_COLS - 2);
+	lcd_putchar_at(0, 7, '>');
+	for (x = 0; x < LCD_TEXT_COLS - 1; x++) {
+		byte index = start + x;
+		lcd_putchar_at(x + 1, 7, index < tts_length ? tts_command[index] : ' ');
+	}
+	col = 1 + tts_cursor - start;
+	shift = (col * font_char_width) & 7;
+	pixel = (byte *)LCD_ADDR + (word)7 * font_char_height * LCD_SCANLINE_SIZE
+	        + ((col * font_char_width) >> 3);
+	for (x = 0; x < font_char_height; x++, pixel += LCD_SCANLINE_SIZE) {
+		*pixel ^= 0xfc >> shift;
+		if (shift > 2) *(pixel + 1) ^= 0xfc << (8 - shift);
+	}
+}
+
 static void show_terminal(void) {
 	lcd_clear();
 	printf("GL6000SL TTS EXPERIMENT\n");
@@ -407,7 +488,8 @@ static void show_terminal(void) {
 #elif defined(TTS_HUMAN_VOWELS)
 	printf("MENSCH LAUTE\n");
 #endif
-	printf("sag \"Text\"  ENTER=Start\n");
+	printf("s+SYMBOL+I=sag  ENTER=Start\n");
+	printf("Links/Rechts: Cursor  Hoch/Runter\n");
 	printf("ESC=Loeschen  OFF=Aus\n");
 	if (tts_error == ERR_SYNTAX) printf("Syntax: sag \"Text\"\n");
 	else if (tts_error == ERR_EMPTY) printf("Bitte Text eingeben.\n");
@@ -415,14 +497,15 @@ static void show_terminal(void) {
 	else if (tts_error == ERR_LONG) printf("Text/Puffer zu lang.\n");
 	else if (tts_error == ERR_BUSY) printf("Speech-NMI belegt.\n");
 	else if (tts_error == ERR_READY) printf("Speech-Port nicht bereit.\n");
-	printf(">");
-	printf(tts_command);
+	draw_command();
 }
 
 void main(void) {
 	byte key;
-	word length = 0;
+	byte i;
 	tts_command[0] = 0;
+	tts_length = tts_cursor = 0;
+	history_count = history_index = 0;
 	tts_error = 0;
 	show_terminal();
 	while (1) {
@@ -433,27 +516,40 @@ void main(void) {
 			lcd_clear();
 			printf("BERECHNE... OFF=Aus");
 			if (tts_compile()) {
+				save_history();
 				speak();
 				if (!tts_error) {
-					length = 0;
+					tts_length = tts_cursor = 0;
 					tts_command[0] = 0;
 				}
 			}
 		} else if (key == KEY_ESCAPE) {
-			length = 0;
+			tts_length = tts_cursor = 0;
 			tts_command[0] = 0;
+			history_index = 0;
 			tts_error = 0;
-		} else if (key == KEY_BACKSPACE || key == KEY_DELETE) {
-			if (length) tts_command[--length] = 0;
+		} else if (key == KEY_LEFT) {
+			if (tts_cursor) tts_cursor--;
+		} else if (key == KEY_RIGHT) {
+			if (tts_cursor < tts_length) tts_cursor++;
+		} else if (key == KEY_UP || key == KEY_DOWN) {
+			browse_history(key == KEY_UP);
+			tts_error = 0;
+		} else if (key == 9) {
+			tts_error = 0;
+			complete_command();
+		} else if (key == KEY_BACKSPACE || key == (byte)KEY_DELETE) {
+			if (key == KEY_BACKSPACE && tts_cursor) tts_cursor--;
+			else if (key == KEY_BACKSPACE) continue;
+			if (tts_cursor < tts_length) {
+				for (i = tts_cursor; i < tts_length; i++) tts_command[i] = tts_command[i + 1];
+				tts_length--;
+			}
 			tts_error = 0;
 		} else if ((key >= 0x20 && key <= 0x7e) || key == 0x81 || key == 0x84 ||
 		           key == 0x94 || key == 0xe1 || key == 0x8e || key == 0x99 || key == 0x9a) {
-			if (length == COMMAND_MAX) tts_error = ERR_LONG;
-			else {
-				tts_command[length++] = key;
-				tts_command[length] = 0;
-				tts_error = 0;
-			}
+			if (tts_length == COMMAND_MAX) tts_error = ERR_LONG;
+			else { insert_char(key); tts_error = 0; }
 		}
 		show_terminal();
 	}
