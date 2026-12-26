@@ -124,6 +124,13 @@ Die geschätzten Lautgrenzen können Nachbarlaute enthalten, insbesondere bei
 `R_VOWEL` und `A_LONG` `r`, `ɔø`, `ɜ` und `ɑː` statt `ʁ`, `ɔʏ`, `ɐ`
 und `aː`.
 
+Für neue manuelle Schnitte gibt es ein separates
+[Audacity-ZIP mit 43 vollständigen Wörtern](thorsten-woerter-audacity.zip).
+Die Wörter wurden mit den gewünschten Referenzwörtern und um 10–15 %
+langsamer als Pipers Normaltempo neu erzeugt; sie sind noch **nicht** in der
+Cart. Die Anleitung im ZIP erläutert unter anderem, dass „unten“ ein kurzes
+U und „öffentlich“ ein kurzes Ö enthalten.
+
 Die angehörten WAVs sind **vor** der LPC-Codierung; die Verständlichkeit der
 Cart ist damit nicht bestätigt. Zur Codierung werden sie auf 8 kHz/16 Bit/
 Mono mit 75-Hz-Hochpass und 3,7-kHz-Tiefpass gefiltert, mit Pre-Emphasis
