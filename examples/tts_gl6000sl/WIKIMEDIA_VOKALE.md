@@ -1,24 +1,31 @@
-# TTS-Vergleich mit menschlich gesprochenen Vokalen
+# TTS-Vergleich mit menschlich gesprochenen Lauten
 
 Wikimedia Commons bietet tatsächlich menschlich eingesprochene IPA-Laute
-zum Download an. Diese **experimentelle Mischversion** ersetzt neun der
-33 TTS-Bausteine durch Aufnahmen von Menschen: `A`, `E`, `I`, `O`, `U`,
-`AE`, `OE`, `UE` und `SCHWA`. Die anderen 24 Bausteine einschließlich
-Konsonanten und Doppellaute stammen unverändert aus eSpeak-NG/Python Wizard.
-Es ist **keine vollständig menschliche Stimme**.
+zum Download an. Diese **experimentelle Mischversion** hat 34 Bausteine:
+28 aus menschlichen Aufnahmen und sechs synthetische. Menschlich sind
+`A E I O U AE OE UE SCHWA EI AU EU F H J L M N R S SH V Z TS TSH CH ACH NG`.
+`V` steht für deutsches `w`, `Z` für stimmhaftes `s`, `TS` für `z`,
+`TSH` für `tsch`. Die sechs Laute `B D G K P T` stammen weiterhin aus
+eSpeak-NG/Python Wizard; sie konnten aus den betrachteten Silben nicht
+hinreichend zuverlässig als kurze Einzelbausteine isoliert werden.
 
-Die Commons-Aufnahmen sind allgemeine IPA-Beispiele, keine durchgehend von
-einer Person eingesprochene deutsche TTS-Bibliothek. `E` und `AE` verwenden
-denselben offenen e-Laut. Manche Commons-Konsonanten enthalten umgebende
-Vokale, etwa „afa“ oder „aça“: sie wurden nicht ungeprüft als einzelne
-Konsonanten übernommen. Für einen vollständigen menschlichen Satz sind
-passende Aufnahmen und Schnittpunkte noch offen. Die ursprüngliche
-[Aufnahmeliste](AUFNAHMELISTE.md) bleibt daher nützlich.
+Der neue `NG`-Baustein ersetzt in dieser Mischversion die bisherige
+Näherung `N` + `G`; die ursprüngliche synthetische Cart behält diese
+Näherung. Die Commons-Aufnahmen sind allgemeine IPA-Beispiele und einzelne
+deutsche Wörter, keine durchgehend von einer Person eingesprochene deutsche
+TTS-Bibliothek. `E` und `AE` verwenden denselben offenen e-Laut. Die
+Schnitte wurden anhand von Wellenform und Spektrogramm ausgewählt, aber
+**nicht durch Abhören oder phonetische Begutachtung bestätigt**. Besonders
+bei kurzen Verschlusslauten, Affrikaten, Übergängen und Doppellauten können
+Vokalreste oder wichtige Lautanteile fehlen. Die LPC-Codierung verändert
+die Laute zusätzlich. Ob diese Version verständlicher ist, ist offen.
+Die [Aufnahmeliste](AUFNAHMELISTE.md) bleibt deshalb nützlich.
 
 ## Ausprobieren
 
-Die separate 64-KiB-Cart ist für OneROM im **27C512-Modus** gedacht. Nach
-dem Start zeigt sie `MENSCH VOKALE`. Die Bedienung ist ansonsten wie bei
+Die [neue 64-KiB-Cart](out/gl6000sl-tts-human-20261226-091704-995772Z.bin)
+ist für OneROM im **27C512-Modus** gedacht. Nach dem Start zeigt sie
+`MENSCH LAUTE`. Die Bedienung ist ansonsten wie bei
 der [bisherigen TTS-Cart](README.md):
 
 ```text
@@ -34,21 +41,26 @@ Stimmen, harten Übergänge und näherungsweisen Lautregeln können auch
 schlechter klingen als die ursprüngliche Cart – Verständlichkeit und
 elektrische Sicherheit sind nicht durch die Tests belegt.
 
-Die zwei WAVs wurden aus den tatsächlich im Z80-Emulator erzeugten
+Die WAVs wurden aus den tatsächlich im Z80-Emulator erzeugten
 LPC-Streams mit ti_lpc (`tms5220`, Revision `41ea471`) decodiert:
 
-* [Hallo Welt](hoerproben-mensch/hallo-welt.wav)
-* [Zehn-Wort-Satz](hoerproben-mensch/zehn-woerter.wav)
+* [Hallo Welt](hoerproben-mensch-erweitert/hallo-welt.wav)
+* [Zehn-Wort-Satz](hoerproben-mensch-erweitert/zehn-woerter.wav)
+* [Singen gehen – NG](hoerproben-mensch-erweitert/ng-vergleich.wav)
 
 Es sind PC-Hörproben, keine Aufnahme vom GL. Das Zehn-Wort-Beispiel belegt
-1.606 Bytes des 2.560-Byte-RAM-Puffers; andere Texte können zu lang sein.
+2.425 Bytes des 2.560-Byte-RAM-Puffers; andere Texte können zu lang sein.
 Im Z80-Test wurden Eingabe, Puffergrenzen und die Byteübertragung des
 Beispiels durch die Original-Firmware-NMI überprüft.
 
+Die [ältere Vokal-Mischcart](out/gl6000sl-tts-human-20261226-090613-081037Z.bin)
+und ihre [früheren Hörproben](hoerproben-mensch/) bleiben für den Vergleich
+erhalten. Deren Anzeige lautet `MENSCH VOKALE`.
+
 ## Herkunft und Lizenz
 
-Die folgenden Originaldateien stehen lokal unter
-[`wikimedia-vokale/`](wikimedia-vokale/) und stammen von Wikimedia Commons.
+Die Originaldateien stehen lokal unter [`wikimedia-vokale/`](wikimedia-vokale/)
+und [`wikimedia-laute/`](wikimedia-laute/) und stammen von Wikimedia Commons.
 Die Urheber sind auf den verlinkten Dateiseiten genannt. Alle hier
 verwendeten Tonaufnahmen stehen unter
 [Creative Commons Namensnennung – Weitergabe unter gleichen Bedingungen
@@ -58,6 +70,8 @@ und die in der Cart enthaltenen menschlichen Tondaten werden ebenfalls
 unter CC BY-SA 3.0 bereitgestellt. Der Programmcode verbleibt unter seiner
 bestehenden Projektlizenz; die Cart enthält Programmcode und diese
 separat gekennzeichneten Tondaten.
+
+### Ursprüngliche Vokale
 
 | Baustein | Lokale Datei | Quelle und Urheber | SHA-1 der Quelldatei |
 |---|---|---|---|
@@ -76,19 +90,54 @@ eine spätere Version als aktuell meldete. Die aktuelle Dateiseite beschreibt
 einen anderen Sprecher; maßgeblich für unsere Datei ist die verlinkte
 Historienversion.
 
+### Weitere Laute
+
+Lokale Dateien heißen wie der Baustein, zum Beispiel `wikimedia-laute/F.ogg`;
+`TS.ogg` enthält die unverändert übernommene `.oga`-Quelldatei. Alle
+Prüfsummen wurden mit den zum Abruf aktuellen Commons-Dateiversionen
+verglichen. Die Werte in Millisekunden sind die festen, anhand der
+Wellenform/Spektren ausgewählten Ausschnittsgrenzen. `EI`, `AU` und `EU`
+stammen aus den deutschen Wörtern „eins“, „Haus“ und „heute“; die übrigen
+Quellen sind IPA-Beispiele, teilweise mit umgebendem `a`.
+
+| Baustein | Original auf Commons | Urheber | Ausschnitt (ms) | SHA-1 |
+|---|---|---|---|---|
+| EI | [De-eins.ogg](https://commons.wikimedia.org/wiki/File:De-eins.ogg) | joni | 20–200 | `5c728d3b837c39d08e4add9ed050667f8e751a47` |
+| AU | [De-Haus.ogg](https://commons.wikimedia.org/wiki/File:De-Haus.ogg) | Kampy | 215–410 | `8053f6ae13cc499a70e93a36e3a293f3b9673e2c` |
+| EU | [De-heute.ogg](https://commons.wikimedia.org/wiki/File:De-heute.ogg) | Kampy | 55–245 | `abd9c64489f3948b44c5f0b8aabe259374c5b1f3` |
+| F | [Voiceless labiodental fricative](https://commons.wikimedia.org/wiki/File:Voiceless_labiodental_fricative.ogg) | Peter Isotalo | 190–450 | `ee060dc62b68ac348f87ab6afb511460855226b3` |
+| H | [Voiceless glottal fricative](https://commons.wikimedia.org/wiki/File:Voiceless_glottal_fricative.ogg) | Peter Isotalo | 220–430 | `82a56b02f8411629dcee4a61b5b2fb88cf41dc75` |
+| J | [Palatal approximant](https://commons.wikimedia.org/wiki/File:Palatal_approximant.ogg) | Peter Isotalo | 240–430 | `f9a1154118babeb39f1bd63785b5259a11431b0b` |
+| L | [Alveolar lateral approximant](https://commons.wikimedia.org/wiki/File:Alveolar_lateral_approximant.ogg) | Peter Isotalo | 240–480 | `c72c45678fbca0aca52b98fed9b1977b648de3b9` |
+| M | [Bilabial nasal](https://commons.wikimedia.org/wiki/File:Bilabial_nasal.ogg) | Peter Isotalo | 220–390 | `9aa284e454f590dd1cce25dbd4da61faef2f1af7` |
+| N | [Alveolar nasal](https://commons.wikimedia.org/wiki/File:Alveolar_nasal.ogg) | Peter Isotalo | 250–480 | `086d166308ec025f1c92de3021f54bc2d80562fc` |
+| R | [Voiced uvular fricative](https://commons.wikimedia.org/wiki/File:Voiced_uvular_fricative.ogg) | Peter Isotalo | 260–430 | `31d014e861e78c2c7b95352c15ef6b877d49dfda` |
+| S | [Voiceless alveolar sibilant](https://commons.wikimedia.org/wiki/File:Voiceless_alveolar_sibilant.ogg) | Peter Isotalo | 240–440 | `92d215b4003a0184eded8b5ce8b96083a546386d` |
+| SH | [Voiceless palato-alveolar sibilant](https://commons.wikimedia.org/wiki/File:Voiceless_palato-alveolar_sibilant.ogg) | Peter Isotalo | 200–450 | `5c23db9bb769b91ba24fb952bbbb01bc338ac206` |
+| V | [Voiced labiodental fricative](https://commons.wikimedia.org/wiki/File:Voiced_labiodental_fricative.ogg) | Peter Isotalo | 260–460 | `317301036b1d806633252ca25045dcb201409c98` |
+| Z | [Voiced alveolar sibilant](https://commons.wikimedia.org/wiki/File:Voiced_alveolar_sibilant.ogg) | Peter Isotalo | 230–430 | `aa501c317e153a943b6bba1c41e3e7fd92edc956` |
+| TS | [Voiceless alveolar sibilant affricate](https://commons.wikimedia.org/wiki/File:Voiceless_alveolar_sibilant_affricate.oga) | Peter Isotalo | 340–480 | `a68c6f601d29c736f010acb187643e23758b2eb2` |
+| TSH | [Voiceless palato-alveolar affricate](https://commons.wikimedia.org/wiki/File:Voiceless_palato-alveolar_affricate.ogg) | Peter Isotalo | 200–340 | `d6d7ff4b51d6de90994dd1fe0e50c6af7c7e7c54` |
+| CH | [Voiceless palatal fricative](https://commons.wikimedia.org/wiki/File:Voiceless_palatal_fricative.ogg) | Peter Isotalo | 320–600 | `a02ccfcd373caf0f5e41595e8d7c2c73cae84e26` |
+| ACH | [Voiceless velar fricative](https://commons.wikimedia.org/wiki/File:Voiceless_velar_fricative.ogg) | Peter Isotalo | 45–265 | `b03bd6116613b536f386fb53d51491a72d38db28` |
+| NG | [Velar nasal](https://commons.wikimedia.org/wiki/File:Velar_nasal.ogg) | Peter Isotalo | 220–380 | `2a61afbbfddff3ee4c9caf9827bd0829dd7b44de` |
+
 ## Verarbeitung und Build
 
 [generate_human_units.py](tools/generate_human_units.py) wandelt jede
-Quelle mit FFmpeg 6.1.1 zu 8-kHz-/16-Bit-Mono-PCM, wählt automatisiert
-das energiereichste 200-ms-Fenster (Schwa: 150 ms), begrenzt den Pegel
-und blendet die ersten und letzten 10 ms ein beziehungsweise aus. Um
+Quelle mit FFmpeg 6.1.1 zu 8-kHz-/16-Bit-Mono-PCM. Bei den ursprünglichen
+Vokalen wählt er automatisiert das energiereichste 200-ms-Fenster (Schwa:
+150 ms), mit maximal dreifacher Verstärkung. Bei den weiteren Lauten verwendet
+er die oben angegebenen festen Zeitfenster und skaliert auf 16.000
+Spitzenwert; leise Aufnahmen werden entsprechend stärker verstärkt.
+Alle Ausschnitte werden 10 ms ein- und ausgeblendet. Um
 Encoder-Randbedingungen zu reduzieren, kommen je 100 ms digitale Stille
 vor und nach dem Ausschnitt hinzu. Python Wizard, Revision
 `add73ebf3c8fed306225dffd2e0229aee1a38e8f`, codiert mit
 `-T tms5220 -S -f hex`. Führende und abschließende Null-Energieframes sowie
 der Stop-Frame werden für die Zusammensetzung entfernt. Ein vollständiger
-Anfangs-Koeffizientenframe wird überprüft. Die Auswahl der Ausschnitte ist
-automatisch und klanglich nicht am Gerät bestätigt.
+Anfangs-Koeffizientenframe wird überprüft. Die Ausschnitte sind klanglich
+nicht am Gerät bestätigt.
 
 Der Encoder meldet bei Stille `invalid value encountered in scalar divide`;
 die Warnung wird angezeigt. Ein syntaktisch gültiger LPC-Strom garantiert

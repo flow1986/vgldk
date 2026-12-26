@@ -155,8 +155,12 @@ byte tts_compile(void) {
 		} else if (c == 'i' && n == 'e') {
 			unit = U_I; i++;
 		} else if (c == 'n' && n == 'g') {
+#ifdef TTS_HUMAN_VOWELS
+			unit = U_NG; i++;
+#else
 			if (!append_unit(U_N)) goto too_long;
 			unit = U_G; i++;
+#endif
 		} else if (c == 'c' && n == 'k') {
 			unit = U_K; i++;
 		} else if (c == 't' && n == 'z') {
@@ -328,7 +332,7 @@ static void show_terminal(void) {
 	lcd_clear();
 	printf("GL6000SL TTS EXPERIMENT\n");
 #ifdef TTS_HUMAN_VOWELS
-	printf("MENSCH VOKALE\n");
+	printf("MENSCH LAUTE\n");
 #endif
 	printf("sag \"Text\"  ENTER=Start\n");
 	printf("ESC=Loeschen  OFF=Aus\n");

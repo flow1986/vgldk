@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Replace the synthetic vowel units with licensed human IPA recordings."""
+"""Replace selected synthetic units with licensed human recordings."""
 
 import argparse
 import re
@@ -19,10 +19,20 @@ SOURCES = {
     "O": ("o", 1600), "U": ("u", 1600), "AE": ("e", 1600),
     "OE": ("oe", 1600), "UE": ("ue", 1600), "SCHWA": ("schwa", 1200),
 }
+SEGMENTS = {
+    # Milliseconds in the original recording; see WIKIMEDIA_VOKALE.md.
+    "EI": (20, 200), "AU": (215, 410), "EU": (55, 245),
+    "F": (190, 450), "H": (220, 430), "J": (240, 430),
+    "L": (240, 480), "M": (220, 390), "N": (250, 480),
+    "R": (260, 430), "S": (240, 440), "SH": (200, 450),
+    "V": (260, 460), "Z": (230, 430), "TS": (340, 480),
+    "TSH": (200, 340), "CH": (320, 600), "ACH": (45, 265),
+    "NG": (220, 380),
+}
 
 
-def prepare_wav(source, destination, length):
-    with tempfile.TemporaryDirectory(prefix="human-vowel-") as directory:
+def prepare_wav(source, destination, length, start=None, gain_limit=3.0):
+    with tempfile.TemporaryDirectory(prefix="human-unit-") as directory:
         converted = Path(directory) / "converted.wav"
         subprocess.run(
             ["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", str(source),
@@ -31,15 +41,20 @@ def prepare_wav(source, destination, length):
         )
         with wave.open(str(converted), "rb") as wav:
             samples = struct.unpack(f"<{wav.getnframes()}h", wav.readframes(wav.getnframes()))
-    if len(samples) < length:
-        raise ValueError(f"{source}: recording too short")
-    starts = range(0, len(samples) - length + 1, 80)
-    start = max(starts, key=lambda offset: sum(sample * sample for sample in samples[offset:offset + length]))
+    if length <= 0 or len(samples) < length:
+        raise ValueError(f"{source}: invalid length or recording too short")
+    if start is None:
+        starts = range(0, len(samples) - length + 1, 80)
+        start = max(starts, key=lambda offset: sum(sample * sample for sample in samples[offset:offset + length]))
+    elif start < 0 or start + length > len(samples):
+        raise ValueError(f"{source}: segment outside recording")
     segment = samples[start:start + length]
     peak = max(abs(sample) for sample in segment)
     if peak < 100:
         raise ValueError(f"{source}: no usable audio")
-    gain = min(16000 / peak, 3.0)
+    gain = 16000 / peak
+    if gain_limit is not None:
+        gain = min(gain, gain_limit)
     output = [0] * 800
     for i, sample in enumerate(segment):
         fade = min(1.0, i / 80, (length - 1 - i) / 80)
@@ -64,8 +79,13 @@ def main():
     )
     with tempfile.TemporaryDirectory(prefix="tts-human-") as directory:
         wav = Path(directory) / "unit.wav"
-        for name, (source, length) in SOURCES.items():
-            prepare_wav(ROOT / "wikimedia-vokale" / f"{source}.ogg", wav, length)
+        units = [(name, ROOT / "wikimedia-vokale" / f"{source}.ogg", length, None)
+                 for name, (source, length) in SOURCES.items()]
+        units.extend((name, ROOT / "wikimedia-laute" / f"{name}.ogg",
+                      (end - start) * 8, start * 8)
+                     for name, (start, end) in SEGMENTS.items())
+        for name, source, length, start in units:
+            prepare_wav(source, wav, length, start, gain_limit=3.0 if start is None else None)
             result = subprocess.run(
                 [sys.executable, "-c", original["BOOTSTRAP"], str(wizard.parent), str(wizard),
                  "-T", "tms5220", "-S", "-f", "hex", str(wav)],
@@ -83,17 +103,24 @@ def main():
                 for start in range(0, len(data), 12)
             ]
             replacement = f"static const byte unit_{name}[] = {{\n" + "\n".join(rows) + "\n};"
-            header, count = re.subn(
-                rf"static const byte unit_{name}\[\] = \{{.*?\n\}};",
-                replacement, header, count=1, flags=re.S,
-            )
-            if count != 1:
-                raise ValueError(f"missing unit array {name}")
-            header, count = re.subn(
-                rf"\{{unit_{name}, \d+\}}", f"{{unit_{name}, {bits}}}", header, count=1,
-            )
-            if count != 1:
-                raise ValueError(f"missing unit entry {name}")
+            if name == "NG":
+                header, arrays = re.subn(r"(?=enum \{ U_A,)", replacement + "\n\n", header, count=1)
+                header, enum = re.subn(r"U_ACH \};", "U_ACH, U_NG };", header, count=1)
+                header, entry = re.subn(r"(\{unit_ACH, \d+\},\n)", rf"\1\t{{unit_NG, {bits}}},\n", header, count=1)
+                if (arrays, enum, entry) != (1, 1, 1):
+                    raise ValueError("could not add NG unit")
+            else:
+                header, count = re.subn(
+                    rf"static const byte unit_{name}\[\] = \{{.*?\n\}};",
+                    replacement, header, count=1, flags=re.S,
+                )
+                if count != 1:
+                    raise ValueError(f"missing unit array {name}")
+                header, count = re.subn(
+                    rf"\{{unit_{name}, \d+\}}", f"{{unit_{name}, {bits}}}", header, count=1,
+                )
+                if count != 1:
+                    raise ValueError(f"missing unit entry {name}")
             print(f"{name}: {frames} frames, {bits} bits")
     (ROOT / "tts_units_human.h").write_text(header, encoding="ascii")
 
