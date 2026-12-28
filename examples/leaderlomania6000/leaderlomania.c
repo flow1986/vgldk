@@ -161,9 +161,15 @@ static void number4(byte x, byte y, word n) {
 }
 
 static void number_sum(byte x, byte y, word n) {
-	if (n >= 100) lcd_draw_glypth_at(x, y, '0' + n / 100);
-	if (n >= 10) lcd_draw_glypth_at(x + 4, y, '0' + (n / 10) % 10);
-	lcd_draw_glypth_at(x + 8, y, '0' + n % 10);
+	if (n >= 100) {
+		lcd_draw_glypth_at(x, y, '0' + n / 100);
+		x += 4;
+	}
+	if (n >= 10) {
+		lcd_draw_glypth_at(x, y, '0' + (n / 10) % 10);
+		x += 4;
+	}
+	lcd_draw_glypth_at(x, y, '0' + n % 10);
 }
 
 static void frame(byte x, byte y, byte width, byte height) {
@@ -236,14 +242,36 @@ static void render_forces(byte side, byte x) {
 		for (party = 0; party < 3; party++)
 			sum += forces_count[side][unit][party];
 		if (!sum) continue;
-		y = 12 + unit * 8;
+		y = 12 + unit * 9;
 		lcd_draw_glypth_at(x, y + 1, unit_names[unit][0]);
 		unit_sprite(x + 6, y, unit);
+		number_sum(x + 14, y + 1, sum);
 		for (party = 0; party < 3; party++) {
 			if (forces_count[side][unit][party])
-				symbol(x + 14 + party * 5, y, forces_owner[side][unit][party]);
+				symbol(x + 27 + party * 5, y, forces_owner[side][unit][party]);
 		}
-		number_sum(x + 30, y + 1, sum);
+	}
+}
+
+static void render_force_dividers(void) {
+	byte i;
+	/* One dot every three pixels, starting at x=44 and x=136. */
+	byte *left = (byte *)LCD_ADDR + 20 * LCD_SCANLINE_SIZE + 5;
+	byte *right = (byte *)LCD_ADDR + 20 * LCD_SCANLINE_SIZE + 17;
+	for (i = 0; i < 8; i++) {
+		left[0] |= 0x09;
+		left[1] |= 0x24;
+		left[2] |= 0x92;
+		left[3] |= 0x49;
+		left[4] |= 0x24;
+		left[5] |= 0x90;
+		right[0] |= 0x92;
+		right[1] |= 0x49;
+		right[2] |= 0x24;
+		right[3] |= 0x92;
+		right[4] |= 0x49;
+		left += 9 * LCD_SCANLINE_SIZE;
+		right += 9 * LCD_SCANLINE_SIZE;
 	}
 }
 
@@ -257,23 +285,30 @@ static void cursor_toggle(void) {
 	}
 }
 
-static void status(void) {
-	word i;
-	byte *p = (byte *)LCD_ADDR + 90 * LCD_SCANLINE_SIZE;
-	for (i = 0; i < 8 * LCD_SCANLINE_SIZE; i++) *p++ = 0;
-	text(0, 90, "(S):");
-	lcd_draw_glypth_at(16, 90, '0' + speed);
-	text(24, 90, paused ? "PAUSE" : "LAEUFT");
-	text(56, 90, "T:");
-	number4(64, 90, demo_tick);
-	if (audio_error == 1) text(84, 90, "SPRACHE BELEGT");
-	else if (audio_error == 2) text(84, 90, "SPRACHE FEHLER");
-	else if (audio_active) text(84, 90, "SPRACHE LAEUFT");
-	else text(84, 90, "1/2 SPRACHE");
-	if (selected_unit < 9) {
-		text(156, 90, "E:");
-		text(164, 90, unit_names[selected_unit]);
+static void clear_status_area(byte column, byte y, byte width) {
+	byte row, i;
+	byte *p = (byte *)LCD_ADDR + (word)y * LCD_SCANLINE_SIZE + column;
+	for (row = 0; row < 6; row++) {
+		for (i = 0; i < width; i++) p[i] = 0;
+		p += LCD_SCANLINE_SIZE;
 	}
+}
+
+static void status(void) {
+	clear_status_area(24, 2, 6);
+	clear_status_area(24, 76, 6);
+	clear_status_area(24, 84, 6);
+	clear_status_area(24, 92, 6);
+	clear_status_area(0, 90, 5);
+	text(192, 2, "T:");
+	number4(200, 2, demo_tick);
+	if (audio_error == 1) text(192, 76, "SPR BELEGT");
+	else if (audio_error == 2) text(192, 76, "SPR FEHLER");
+	else if (audio_active) text(192, 76, "SPR LAEUFT");
+	text(192, 84, "(S):");
+	lcd_draw_glypth_at(208, 84, '0' + speed);
+	text(192, 92, paused ? "PAUSE" : "LAEUFT");
+	if (selected_unit < 9) text(4, 90, unit_names[selected_unit]);
 }
 
 static void refresh_status(void) {
@@ -390,6 +425,7 @@ static void render_scene(void) {
 	text(136, 2, "ANGREIF");
 	render_forces(0, 44);
 	render_forces(1, 136);
+	render_force_dividers();
 	for (i = 0; i < 4; i++) {
 		health = building_health[i];
 		if (!health) continue;
@@ -407,7 +443,6 @@ static void render_scene(void) {
 
 static void render_menu(void) {
 	byte i;
-	text(192, 2, "TESTCART");
 	text(192, 16, "(B)AU");
 	text(192, 28, "(F)ORSCH");
 	text(192, 40, "(A)RMEE");
@@ -437,7 +472,7 @@ void redraw(void) {
 	render_scene();
 	render_menu();
 	if (menu) render_overlay();
-	frame(42, 0, 142, 87);
+	frame(42, 0, 142, 99);
 	status();
 	cursor_toggle();
 }
@@ -597,11 +632,12 @@ void process_key(byte key) {
 			}
 			return;
 		}
-		if (island[selected] && cursor_y >= 12 && cursor_y < 84 &&
+		if (island[selected] && cursor_y >= 12 && cursor_y < 93 &&
 		    ((cursor_x >= 44 && cursor_x < 85) ||
 		     (cursor_x >= 136 && cursor_x < 177))) {
 			byte side = cursor_x >= 136;
-			entry = (cursor_y - 12) / 8;
+			entry = (cursor_y - 12) / 9;
+			if ((cursor_y - 12) % 9 == 8) return;
 			if (forces_count[side][entry][0] || forces_count[side][entry][1] ||
 			    forces_count[side][entry][2]) {
 				selected_unit = entry;

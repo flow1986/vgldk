@@ -5,9 +5,9 @@ Diese überarbeitete Version wurde noch nicht auf dem Gerät getestet.**
 
 ## Aktuelle Testcart
 
-[27C512-Testcart herunterladen](out/leaderlomania-test-20261228-002124-118397Z.bin)
+[27C512-Testcart herunterladen](out/leaderlomania-test-20261228-002938-148688Z.bin)
 – 65.536 Bytes, SHA-256
-`72259665e6edad9f9b2a352db21c1b503af0a94da4ab6988e821d9b970fb954e`.
+`aeaab9b6bd57d7f1690849b84995be501a534fb929ffc219577988f8c34e2c35`.
 Das Image enthält Code und Daten nur in der ersten 16-KiB-Bank. Zum Flashen
 OneROM auf **27C512** stellen; Cartridge nur bei ausgeschaltetem Gerät
 einsetzen oder entfernen. Vorher vorhandenen OneROM-Inhalt und wichtige
@@ -33,17 +33,18 @@ Linie und angrenzendes Land als Punkte mit je zwei freien Pixeln Abstand.
 Er richtet sich nach den Nachbarfeldern der Beispielinsel.
 Die neun möglichen Beispieltrupp-Typen pro Seite zeigen das geplante
 Platzbudget für drei Angriffstypen pro Epoche bei drei gleichzeitig
-dargestellten Epochen. Pro Typ erscheinen bis zu drei Partei-Symbole und
-eine gemeinsame Summe ihrer Truppen; Parteien mit Anzahl null und Typen
-mit Gesamtsumme null werden nicht angezeigt. Leere Typ-Zeilen bleiben frei,
-damit Verteidiger und Angreifer weiterhin zeilenweise vergleichbar sind.
+dargestellten Epochen. Pro Typ folgen auf das Einheitensymbol zunächst die
+gemeinsame Summe und danach bis zu drei Partei-Symbole. Parteien mit Anzahl
+null und Typen mit Gesamtsumme null werden nicht angezeigt. Gepunktete Linien
+trennen die Typ-Zeilen; leere Zeilen bleiben frei, damit Verteidiger und
+Angreifer weiterhin zeilenweise vergleichbar sind.
 Vor dem Einheitensprite steht der Anfangsbuchstabe des Demo-Namens. Die 4×6-
-Schrift ist in der acht Pixel hohen Zeile um einen Pixel nach unten versetzt;
+Schrift ist gegenüber dem acht Pixel hohen Sprite um einen Pixel nach unten versetzt;
 zwischen Buchstabe und Sprite bleiben zwei Pixelspalten frei. Die neun
 Typen haben unterschiedliche 8×8-Symbole, meist für die jeweilige Waffe oder
 das Fahrzeug; jeder Typ ist zum Test auf mindestens einer Seite vorhanden.
 Die Erkennbarkeit auf dem Gerät ist noch zu prüfen. Mit Cursor und Enter auf
-eine vorhandene Zeile klicken, um den vollständigen Namen unten rechts
+eine vorhandene Zeile klicken, um den vollständigen Namen unten links
 anzuzeigen. Bei einem Feldwechsel verschwindet er wieder. Die Namen sind
 Platzhalter:
 Keule, Speer, Bogen, Axt, Lanze, Reiter, Muskete, Panzer und Flugzeug.
@@ -76,7 +77,8 @@ an.
 
 ### Geschwindigkeit einschätzen
 
-`T:0000` zählt Testschritte bis 9999 und beginnt danach wieder bei 0000.
+`T:0000` über dem Menü zählt Testschritte bis 9999 und beginnt danach wieder
+bei 0000. Geschwindigkeit und Lauf-/Pausenstatus stehen unter dem Menü.
 Bei laufendem Zähler `R` drücken, 10 Sekunden mit einer externen Stoppuhr
 messen und den angezeigten Wert durch 10 teilen: Das ergibt **Testschritte
 pro Sekunde**. Für alle drei `S`-Stufen und gegebenenfalls bei Bewegung des
@@ -92,8 +94,8 @@ Die Testschritte sind absichtlich durch 6.000, 3.000 beziehungsweise
 eine Wartezeit. Das ist keine Messung der maximalen Spielgeschwindigkeit.
 
 Das vollständige Neuzeichnen und die Menüanzeige wurden optimiert. Im
-Z80-Modell benötigt der aktuelle komplette Neuaufbau etwa 2,22 Millionen
-statt 4,00 Millionen Zyklen, das Öffnen des Baumenüs etwa 2,69 Millionen statt
+Z80-Modell benötigt der aktuelle komplette Neuaufbau etwa 2,16 Millionen
+statt 4,00 Millionen Zyklen, das Öffnen des Baumenüs etwa 2,62 Millionen statt
 8,12 Millionen. Das sind Modellwerte ohne Nachweis der tatsächlichen
 Gerätezeit; das fertige Spiel und seine KI sind damit nicht gemessen.
 
@@ -104,7 +106,9 @@ Gerätezeit; das fertige Spiel und seine KI sind damit nicht gemessen.
 vorcodierten Daten stammen aus dem
 [gesicherten LPC-Header](../../chat-sicherung/tts_units_custom_cut_20261227.h).
 Es sind **keine** vollständigen Kampfrufe wie „arg“ oder „ugh“. Die Samples
-starten nie automatisch. Wenn der Sprachkanal belegt oder nicht bereit ist,
+starten nie automatisch. Der frühere Hinweis `1/2 SPRACHE` wird nicht mehr
+ständig angezeigt; während einer Ausgabe oder bei Fehlern erscheint weiterhin
+ein Status unter dem Menü. Wenn der Sprachkanal belegt oder nicht bereit ist,
 wird ein Fehler angezeigt. Laufende Ausgabe nicht mit einer zweiten Probe
 überlagern. Während des Tests laufen Eingabe und Testzähler im Modell weiter.
 Das zeigt weder das NMI-Timing noch das Verhalten des echten Sprachchips.

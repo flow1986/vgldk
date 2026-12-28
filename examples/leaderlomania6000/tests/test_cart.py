@@ -182,10 +182,10 @@ class CartridgeTest(unittest.TestCase):
         before = bytes(m.cpu.memory[0xE000:0xEBB8])
         self.assertGreater(sum(bool(value) for value in before), 100)
         for xpos, expected in (
-            (58, [4, 14, 31, 14, 4]),
-            (63, [17, 10, 4, 10, 17]),
-            (68, [31, 17, 17, 17, 31]),
-            (150, [17, 10, 4, 10, 17]),
+            (71, [4, 14, 31, 14, 4]),
+            (76, [17, 10, 4, 10, 17]),
+            (81, [31, 17, 17, 17, 31]),
+            (163, [17, 10, 4, 10, 17]),
         ):
             symbol = [
                 sum(bool(before[y * 30 + x // 8] & (0x80 >> (x & 7))) << (xpos + 4 - x)
@@ -231,8 +231,8 @@ class CartridgeTest(unittest.TestCase):
         m = Machine()
         for x in range(42, 184):
             self.assertTrue(pixel(m.cpu, x, 0))
-            self.assertTrue(pixel(m.cpu, x, 86))
-        for y in range(0, 87):
+            self.assertTrue(pixel(m.cpu, x, 98))
+        for y in range(0, 99):
             self.assertTrue(pixel(m.cpu, 42, y))
             self.assertTrue(pixel(m.cpu, 183, y))
         for y in range(30, 73):
@@ -298,25 +298,30 @@ class CartridgeTest(unittest.TestCase):
 
     def test_only_present_units_show_up_to_three_symbols_and_one_sum(self):
         m = Machine()
+        unit_pixels = {
+            (x, y): pixel(m.cpu, x, y)
+            for x in (*range(44, 58), *range(136, 150))
+            for y in range(12, 20)
+        }
         for i, shape in enumerate(((4, 14, 31, 14, 4), (17, 10, 4, 10, 17),
                                    (31, 17, 17, 17, 31))):
-            self.assertEqual(screen_symbol(m.cpu, 58 + i * 5, 12), list(shape))
-        for x, character in ((78, "2"), (82, "0"), (170, "1"), (174, "7")):
+            self.assertEqual(screen_symbol(m.cpu, 71 + i * 5, 12), list(shape))
+        for x, character in ((58, "2"), (62, "0"), (150, "1"), (154, "7")):
             self.assertEqual(screen_glyph(m.cpu, x, 13), font_glyph(m.cpu, character))
         for side, row in ((44, 7), (136, 2), (136, 4)):
-            for y in range(12 + row * 8, 20 + row * 8):
+            for y in range(12 + row * 9, 20 + row * 9):
                 for x in range(side, side + 47):
                     self.assertFalse(pixel(m.cpu, x, y))
-        self.assertEqual(screen_symbol(m.cpu, 63, 36), [0] * 5)
-        self.assertEqual(screen_symbol(m.cpu, 68, 36), [4, 10, 17, 10, 4])
-        for x, character in ((78, "1"), (82, "0")):
-            self.assertEqual(screen_glyph(m.cpu, x, 37), font_glyph(m.cpu, character))
+        self.assertEqual(screen_symbol(m.cpu, 76, 39), [0] * 5)
+        self.assertEqual(screen_symbol(m.cpu, 81, 39), [4, 10, 17, 10, 4])
+        for x, character in ((58, "1"), (62, "0")):
+            self.assertEqual(screen_glyph(m.cpu, x, 40), font_glyph(m.cpu, character))
 
         base = symbols["_forces_count"]
         m.cpu.memory[base + 2] = 0
         m.call("redraw")
-        self.assertEqual(screen_symbol(m.cpu, 68, 12), [0] * 5)
-        for x, character in ((78, "1"), (82, "7")):
+        self.assertEqual(screen_symbol(m.cpu, 81, 12), [0] * 5)
+        for x, character in ((58, "1"), (62, "7")):
             self.assertEqual(screen_glyph(m.cpu, x, 13), font_glyph(m.cpu, character))
         m.cpu.memory[base] = 0
         m.cpu.memory[base + 1] = 0
@@ -328,10 +333,18 @@ class CartridgeTest(unittest.TestCase):
             for offset in range(3):
                 m.cpu.memory[base + side * 27 + offset] = 99
         m.call("redraw")
-        for x in (74, 166):
+        for x in (58, 150):
             for i, character in enumerate("297"):
                 self.assertEqual(screen_glyph(m.cpu, x + i * 4, 13),
                                  font_glyph(m.cpu, character))
+        for (x, y), expected in unit_pixels.items():
+            self.assertEqual(pixel(m.cpu, x, y), expected)
+        for x, owners in ((71, (1, 2, 3)), (163, (2, 3, 4))):
+            shapes = ((4, 14, 31, 14, 4), (17, 10, 4, 10, 17),
+                      (31, 17, 17, 17, 31), (4, 10, 17, 10, 4))
+            for i, owner in enumerate(owners):
+                self.assertEqual(screen_symbol(m.cpu, x + i * 5, 12),
+                                 list(shapes[owner - 1]))
 
     def test_every_unit_row_matches_its_nonzero_groups(self):
         m = Machine()
@@ -346,7 +359,7 @@ class CartridgeTest(unittest.TestCase):
                 self.assertTrue(all(count <= 99 for count in counts))
                 owners = [m.cpu.memory[symbols["_forces_owner"] + offset + i]
                           for i in range(3)]
-                y = 12 + unit * 8
+                y = 12 + unit * 9
                 sprite = tuple(sum(pixel(m.cpu, x + 6 + dx, y + dy) << (7 - dx)
                                    for dx in range(8)) for dy in range(8))
                 for dy in range(8):
@@ -361,17 +374,31 @@ class CartridgeTest(unittest.TestCase):
                     self.assertFalse(any(sprite))
                 for i, (count, owner) in enumerate(zip(counts, owners)):
                     expected = list(shapes[owner - 1]) if count else [0] * 5
-                    self.assertEqual(screen_symbol(m.cpu, x + 14 + i * 5, y), expected)
+                    self.assertEqual(screen_symbol(m.cpu, x + 27 + i * 5, y), expected)
                 initial = "KSBALRMPF"[unit] if sum(counts) else " "
                 expected = font_glyph(m.cpu, initial) if initial != " " else [0] * 6
                 self.assertEqual(screen_glyph(m.cpu, x, y + 1), expected)
                 total = str(sum(counts)) if sum(counts) else ""
-                total = total.rjust(3)
+                total = total.ljust(3)
                 for i, character in enumerate(total):
                     expected = font_glyph(m.cpu, character) if character != " " else [0] * 6
-                    self.assertEqual(screen_glyph(m.cpu, x + 30 + i * 4, y + 1), expected)
+                    self.assertEqual(screen_glyph(m.cpu, x + 14 + i * 4, y + 1), expected)
         self.assertEqual(len(sprites), 9)
         self.assertEqual(len(set(sprites.values())), 9)
+
+    def test_sums_are_next_to_sprite_at_digit_boundaries(self):
+        m = Machine()
+        for side, x in enumerate((44, 136)):
+            base = symbols["_forces_count"] + side * 27
+            for counts, total in (((9, 0, 0), "9"), ((10, 0, 0), "10"),
+                                  ((99, 0, 0), "99"), ((99, 1, 0), "100"),
+                                  ((99, 99, 99), "297")):
+                for i, count in enumerate(counts):
+                    m.cpu.memory[base + i] = count
+                m.call("redraw")
+                for i, character in enumerate(total.ljust(3)):
+                    expected = font_glyph(m.cpu, character) if character != " " else [0] * 6
+                    self.assertEqual(screen_glyph(m.cpu, x + 14 + i * 4, 13), expected)
 
     def test_selecting_present_unit_shows_name_and_clears_on_field_change(self):
         names = ("KEULE", "SPEER", "BOGEN", "AXT", "LANZE",
@@ -382,12 +409,12 @@ class CartridgeTest(unittest.TestCase):
         m.call("process_key", 1)
         m.call("process_key", 5)
         self.assertEqual(m.byte("selected_unit"), 0)
-        for i, character in enumerate("E:KEULE"):
-            self.assertEqual(screen_glyph(m.cpu, 156 + i * 4, 90),
+        for i, character in enumerate("KEULE"):
+            self.assertEqual(screen_glyph(m.cpu, 4 + i * 4, 90),
                              font_glyph(m.cpu, character))
         m = Machine()
         m.set_byte("cursor_x", 48)
-        m.set_byte("cursor_y", 68)
+        m.set_byte("cursor_y", 76)
         m.call("redraw")
         m.call("process_key", 5)
         self.assertEqual(m.byte("selected_unit"), 255)
@@ -396,20 +423,20 @@ class CartridgeTest(unittest.TestCase):
                 offset = (side * 9 + unit) * 3
                 m.cpu.memory[symbols["_forces_count"] + offset] = 1
                 m.set_byte("cursor_x", 48 + side * 92)
-                m.set_byte("cursor_y", 12 + unit * 8)
+                m.set_byte("cursor_y", ((12 + unit * 9 + 3) // 4) * 4)
                 m.call("redraw")
                 m.call("process_key", 5)
                 self.assertEqual(m.byte("selected_unit"), unit)
-                for i, character in enumerate("E:" + name):
-                    self.assertEqual(screen_glyph(m.cpu, 156 + i * 4, 90),
+                for i, character in enumerate(name):
+                    self.assertEqual(screen_glyph(m.cpu, 4 + i * 4, 90),
                                      font_glyph(m.cpu, character))
-                for x in range(156 + (2 + len(name)) * 4, 204):
+                for x in range(4 + len(name) * 4, 40):
                     for y in range(90, 96):
                         self.assertFalse(pixel(m.cpu, x, y))
         m.call("process_key", 7)
         self.assertEqual(m.byte("selected_unit"), 8)
-        for i, character in enumerate("E:FLUGZEUG"):
-            self.assertEqual(screen_glyph(m.cpu, 156 + i * 4, 90),
+        for i, character in enumerate("FLUGZEUG"):
+            self.assertEqual(screen_glyph(m.cpu, 4 + i * 4, 90),
                              font_glyph(m.cpu, character))
         m.set_byte("cursor_x", 16)
         m.set_byte("cursor_y", 24)
@@ -425,7 +452,7 @@ class CartridgeTest(unittest.TestCase):
 
     def test_hotkey_labels_and_removed_speed_menu_entry(self):
         m = Machine()
-        for x, y, label in ((0, 90, "(S):"), (192, 16, "(B)AU"),
+        for x, y, label in ((192, 84, "(S):"), (192, 16, "(B)AU"),
                             (192, 28, "(F)ORSCH"), (192, 40, "(A)RMEE"),
                             (192, 52, "(LEER)PAUSE"), (192, 64, "(ESC) STOP")):
             for i, character in enumerate(label):
@@ -440,6 +467,77 @@ class CartridgeTest(unittest.TestCase):
         self.assertEqual(m.byte("menu"), 0)
         m.call("process_key", 7)
         self.assertEqual(m.byte("speed"), 2)
+
+    def test_dotted_rows_and_relocated_status_survive_updates(self):
+        m = Machine()
+        m.set_byte("cursor_x", 4)
+        m.set_byte("cursor_y", 80)
+        m.call("redraw")
+        for row in range(8):
+            for x in (44, 136):
+                for dx in range(42):
+                    self.assertEqual(pixel(m.cpu, x + dx, 20 + row * 9),
+                                     dx % 3 == 0)
+        for x, y, label in ((192, 2, "T:0000"), (192, 84, "(S):1"),
+                            (192, 92, "LAEUFT")):
+            for i, character in enumerate(label):
+                self.assertEqual(screen_glyph(m.cpu, x + i * 4, y),
+                                 font_glyph(m.cpu, character))
+        for y in range(76, 82):
+            for x in range(192, 236):
+                self.assertFalse(pixel(m.cpu, x, y))
+        before = {(x, y): pixel(m.cpu, x, y)
+                  for y in range(1, 98) for x in range(43, 183)}
+        for key in (7, 8, 8, 9, 6):
+            m.call("process_key", key)
+            for (x, y), expected in before.items():
+                self.assertEqual(pixel(m.cpu, x, y), expected)
+        m.set_word(symbols["_counter"], 2999)
+        m.call("update_demo")
+        for (x, y), expected in before.items():
+            self.assertEqual(pixel(m.cpu, x, y), expected)
+        for i, character in enumerate("T:0001"):
+            self.assertEqual(screen_glyph(m.cpu, 192 + i * 4, 2),
+                             font_glyph(m.cpu, character))
+
+    def test_divider_is_not_a_unit_hit_and_status_preserves_cursor(self):
+        m = Machine()
+        m.set_byte("cursor_x", 48)
+        m.set_byte("cursor_y", 20)
+        m.call("redraw")
+        m.call("process_key", 5)
+        self.assertEqual(m.byte("selected_unit"), 255)
+        m.call("process_key", 2)
+        m.call("process_key", 5)
+        self.assertEqual(m.byte("selected_unit"), 1)
+        m.set_byte("cursor_x", 200)
+        m.set_byte("cursor_y", 84)
+        m.call("redraw")
+        m.call("process_key", 7)
+        m.call("process_key", 1)
+        m.call("process_key", 1)
+        for i, character in enumerate("(S):2"):
+            self.assertEqual(screen_glyph(m.cpu, 192 + i * 4, 84),
+                             font_glyph(m.cpu, character))
+
+    def test_speech_status_is_only_shown_when_active_or_unavailable(self):
+        m = Machine()
+        m.call("process_key", 9)
+        for i, character in enumerate("SPR LAEUFT"):
+            self.assertEqual(screen_glyph(m.cpu, 192 + i * 4, 76),
+                             font_glyph(m.cpu, character))
+        m.call("process_key", 6)
+        m.cpu.memory[0xF97A] = 1
+        m.call("process_key", 9)
+        for i, character in enumerate("SPR BELEGT"):
+            self.assertEqual(screen_glyph(m.cpu, 192 + i * 4, 76),
+                             font_glyph(m.cpu, character))
+        m.cpu.memory[0xF97A] = 0
+        m.cpu.set_input_callback(lambda port: 0xFF)
+        m.call("process_key", 9)
+        for i, character in enumerate("SPR FEHLER"):
+            self.assertEqual(screen_glyph(m.cpu, 192 + i * 4, 76),
+                             font_glyph(m.cpu, character))
 
     def test_destroyed_building_is_hidden_and_can_reappear(self):
         m = Machine()
@@ -475,7 +573,7 @@ class CartridgeTest(unittest.TestCase):
                 self.assertEqual(pixel(m.cpu, 14 + dx, 31 + dy),
                                  dx % 4 < 3 and dy % 4 < 3)
         m.set_word(symbols["_demo_tick"], 0)
-        m.set_word(symbols["_counter"], 5999)
+        m.set_word(symbols["_counter"], 2999)
         m.call("update_demo")
         after = bytes(m.cpu.memory[0xE000:0xEA8C])
         changed = {
@@ -590,7 +688,7 @@ class CartridgeTest(unittest.TestCase):
             for i, character in enumerate("WASSER"):
                 self.assertEqual(screen_glyph(m.cpu, 100 + i * 4, 40),
                                  font_glyph(m.cpu, character))
-            for y in range(1, 86):
+            for y in range(1, 98):
                 for x in range(43, 183):
                     if not (100 <= x < 124 and 40 <= y < 46):
                         self.assertFalse(pixel(m.cpu, x, y))
@@ -617,8 +715,9 @@ class CartridgeTest(unittest.TestCase):
         m.cpu.clear_breakpoint(symbols["_lcd_clear"])
         self.assertEqual(m.byte("audio_active"), 0)
         self.assertEqual(m.byte("blink_phase"), 1)
-        for x, character in ((84, "1"), (88, "/"), (92, "2")):
-            self.assertEqual(screen_glyph(m.cpu, x, 90), font_glyph(m.cpu, character))
+        for y in range(76, 82):
+            for x in range(192, 236):
+                self.assertFalse(pixel(m.cpu, x, y))
 
     def test_overlay_menu_and_rows_are_framed(self):
         m = Machine()
@@ -678,11 +777,13 @@ class CartridgeTest(unittest.TestCase):
 
     def test_sound_and_status_changes_do_not_clear_screen(self):
         m = Machine()
-        before = bytes(m.cpu.memory[0xE000:0xEA8C])
+        before = {(x, y): pixel(m.cpu, x, y)
+                  for y in range(1, 98) for x in range(43, 183)}
         m.cpu.set_breakpoint(symbols["_lcd_clear"])
         for key in (9, 7, 8, 15, 6, 10, 6):
             m.call("process_key", key)
-            self.assertEqual(bytes(m.cpu.memory[0xE000:0xEA8C]), before)
+            for (x, y), expected in before.items():
+                self.assertEqual(pixel(m.cpu, x, y), expected)
         m.cpu.clear_breakpoint(symbols["_lcd_clear"])
 
     def test_menu_speed_pause_and_background_progress(self):
