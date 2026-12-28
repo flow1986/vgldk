@@ -33,7 +33,7 @@ class Machine(common["Machine"]):
 
 
 def sector(machine, index, offset):
-    return machine.cpu.memory[symbols["_game_map"] + index * 12 + offset]
+    return machine.cpu.memory[symbols["_game_map"] + index * 19 + offset]
 
 
 def select(machine, x, y):
@@ -44,6 +44,76 @@ def select(machine, x, y):
 
 
 class GameCartTest(unittest.TestCase):
+    def test_worker_assignment_is_visible_and_reversible(self):
+        m = Machine()
+        for key in (18, 20):
+            m.call("process_key", key)
+            self.assertEqual(m.byte("action_message"), 1)
+        for x, expected in ((104, "23"), (12, "01"), (28, "01")):
+            for i, char in enumerate(expected):
+                self.assertEqual(glyph(m.cpu, x + 4 * i, 80 if x == 104 else 78),
+                                 font(m.cpu, char))
+        for key in (19, 21):
+            m.call("process_key", key)
+            self.assertEqual(m.byte("action_message"), 1)
+        for x, y, expected in ((104, 80, "25"), (12, 78, "00"), (28, 78, "00")):
+            for i, char in enumerate(expected):
+                self.assertEqual(glyph(m.cpu, x + 4 * i, y), font(m.cpu, char))
+        m.call("process_key", 19)
+        self.assertEqual(m.byte("action_message"), 2)
+
+    def test_economy_research_and_factory_through_controls(self):
+        m = Machine()
+        ai = symbols["_game_map"] + 15 * 19
+        m.cpu.memory[ai + 1] = 0
+        m.cpu.memory[ai + 2] = 0
+        m.cpu.memory[ai + 9] = 0
+        for key in (11, 18, 18, 20, 20):
+            m.call("process_key", key)
+            self.assertEqual(m.byte("action_message"), 1)
+        m.call("process_key", 12)
+        self.assertEqual(m.byte("action_message"), 2)
+        for _ in range(10):
+            m.call("game_tick")
+        m.call("process_key", 12)
+        self.assertEqual(m.byte("action_message"), 1)
+        m.call("game_tick")
+        m.call("refresh_game")
+        for i, char in enumerate("03"):
+            self.assertEqual(glyph(m.cpu, 92 + i * 4, 2), font(m.cpu, char))
+        for _ in range(9):
+            m.call("game_tick")
+        self.assertEqual(sector(m, 0, 4), 1)
+        self.assertEqual(sector(m, 0, 13), 0)
+        m.call("process_key", 13)
+        self.assertEqual(m.byte("action_message"), 2)
+        for _ in range(16):
+            m.call("game_tick")
+        m.call("process_key", 22)
+        self.assertEqual(m.byte("action_message"), 1)
+        for _ in range(2):
+            m.call("game_tick")
+        m.call("process_key", 13)
+        self.assertEqual(m.byte("action_message"), 1)
+        self.assertEqual(sector(m, 0, 7), 1)
+        self.assertEqual(sector(m, 0, 15), 100)
+        for _ in range(20):
+            m.call("game_tick")
+        for key in (23, 20):
+            m.call("process_key", key)
+            self.assertEqual(m.byte("action_message"), 1)
+        for _ in range(20):
+            m.call("game_tick")
+        m.call("process_key", 12)
+        self.assertEqual(m.byte("action_message"), 1)
+        for _ in range(20):
+            m.call("game_tick")
+        self.assertEqual(sector(m, 0, 4), 2)
+        m.call("process_key", 13)
+        self.assertEqual(m.byte("action_message"), 1)
+        self.assertEqual(sector(m, 0, 8), 1)
+        self.assertEqual(sector(m, 0, 16), 100)
+
     def test_complete_ai_game_matches_host_each_step(self):
         source = Path(__file__).resolve().parents[1]
         with tempfile.TemporaryDirectory() as directory:
@@ -53,7 +123,7 @@ class GameCartTest(unittest.TestCase):
                 check=True, capture_output=True, text=True,
             )
             host = ctypes.CDLL(str(library))
-            host_map = (ctypes.c_ubyte * (16 * 12)).in_dll(host, "game_map")
+            host_map = (ctypes.c_ubyte * (16 * 19)).in_dll(host, "game_map")
             host_result = ctypes.c_ubyte.in_dll(host, "game_result")
             host.game_init()
             m = Machine()
@@ -61,7 +131,7 @@ class GameCartTest(unittest.TestCase):
                 host.game_tick()
                 m.call("game_tick")
                 start = symbols["_game_map"]
-                self.assertEqual(bytes(m.cpu.memory[start:start + 16 * 12]), bytes(host_map), step)
+                self.assertEqual(bytes(m.cpu.memory[start:start + 16 * 19]), bytes(host_map), step)
                 self.assertEqual(m.byte("game_result"), host_result.value)
                 if host_result.value:
                     break
@@ -71,11 +141,11 @@ class GameCartTest(unittest.TestCase):
 
     def test_combat_uses_all_297_troops_on_z80(self):
         m = Machine()
-        start = symbols["_game_map"] + 12 + 6
+        start = symbols["_game_map"] + 19 + 6
         m.cpu.set_memory_block(start, bytes([99] * 6))
         m.call("game_tick")
-        self.assertEqual(sector(m, 1, 6), 69)
-        self.assertEqual(sector(m, 1, 9), 69)
+        self.assertEqual(sector(m, 1, 6), 39)
+        self.assertEqual(sector(m, 1, 9), 39)
         self.assertEqual(sector(m, 1, 0), 0)
 
     def test_actions_movement_tick_and_partial_redraw(self):
@@ -88,9 +158,9 @@ class GameCartTest(unittest.TestCase):
         self.assertEqual(sector(m, 0, 3), 100)
         self.assertEqual(sector(m, 0, 2), 10)
         m.call("process_key", 13)
-        self.assertEqual(sector(m, 0, 1), 20)
-        self.assertEqual(sector(m, 0, 2), 5)
-        self.assertEqual(sector(m, 0, 6), 20)
+        self.assertEqual(sector(m, 0, 1), 24)
+        self.assertEqual(sector(m, 0, 2), 9)
+        self.assertEqual(sector(m, 0, 6), 16)
         self.assertEqual(m.byte("action_message"), 1)
         m.call("process_key", 12)
         self.assertEqual(m.byte("action_message"), 2)
@@ -103,9 +173,10 @@ class GameCartTest(unittest.TestCase):
         self.assertEqual(m.byte("move_from"), 255)
         self.assertEqual(m.byte("selected"), 1)
         self.assertEqual(sector(m, 0, 6), 0)
-        self.assertEqual(sector(m, 1, 6), 20)
-        m.set_word(symbols["_counter"], 5999)
-        m.call("update_demo")
+        self.assertEqual(sector(m, 1, 6), 16)
+        for _ in range(3):
+            m.set_word(symbols["_counter"], 5999)
+            m.call("update_demo")
         self.assertEqual(sector(m, 1, 0), 1)
         partial = bytes(m.cpu.memory[0xE000:0xEBB8])
         m.call("redraw")
@@ -130,7 +201,7 @@ class GameCartTest(unittest.TestCase):
         self.assertEqual(m.word(symbols["_counter"]), 5999)
         self.assertEqual(sector(m, 0, 1), 25)
         m.call("process_key", 13)
-        self.assertEqual(sector(m, 0, 6), 20)
+        self.assertEqual(sector(m, 0, 6), 16)
         m.call("process_key", 15)
         self.assertEqual(m.byte("paused"), 0)
         self.assertEqual(sector(m, 0, 6), 15)
@@ -231,6 +302,38 @@ class GameCartTest(unittest.TestCase):
         else:
             self.fail("G was not dispatched")
         self.assertEqual(cpu.a, 17)
+
+    def test_real_keyboard_scans_new_controls(self):
+        for scan, key in ((0x3E, 18), (0x36, 19), (0x03, 20),
+                          (0x3A, 21), (0x1E, 22), (0x25, 23)):
+            with self.subTest(scan=scan):
+                cpu = Z80Machine()
+                cpu.set_memory_block(0x8000, image[:0x4000])
+                state = {"row": 0xFF}
+
+                def write(port, value):
+                    if port & 0xFF == 0x40:
+                        state["row"] = value
+
+                def read(port):
+                    if port & 0xFF == 0x10:
+                        return 0
+                    if port & 0xFF == 0x41 and not state["row"] & (1 << (scan >> 3)):
+                        return 0xFF ^ (1 << (scan & 7))
+                    return 0xFF
+
+                cpu.set_input_callback(read)
+                cpu.set_output_callback(write)
+                cpu.pc = 0x8004
+                cpu.set_breakpoint(symbols["_process_key"])
+                for _ in range(500):
+                    cpu.ticks_to_stop = 1000000
+                    cpu.run()
+                    if cpu.pc == symbols["_process_key"]:
+                        break
+                else:
+                    self.fail(f"scan {scan:02x} was not dispatched")
+                self.assertEqual(cpu.a, key)
 
     def test_game_image_has_separate_three_image_retention(self):
         with tempfile.TemporaryDirectory() as directory:

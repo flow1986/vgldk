@@ -1,20 +1,19 @@
 # Leaderlomania 6000 – Testcart und Machbarkeitsprüfung
 
-Stand: 28.12.2026. Ein erster stark vereinfachter Offline-Spielprototyp ist
-im Modell spielbar, **aber noch nicht auf dem Gerät getestet**. Die ältere
-Grafikdemo lief laut Nutzer flackerfrei; bei deren Mess-Cart wurden nach
-verschiedenen Eingaben einschließlich Sprache 74 Bytes Stack-Schreibspur
-gemeldet. Das ist kein garantierter Höchstwert und gilt nicht automatisch
-für die neue Spiel-Cart.
+Stand: 28.12.2026. Die neue Wirtschaftsversion ist im Modell getestet,
+**aber noch nicht auf dem Gerät**. Die ältere Grafikdemo lief laut Nutzer
+flackerfrei; bei deren Mess-Cart wurden nach verschiedenen Eingaben
+einschließlich Sprache 74 Bytes Stack-Schreibspur gemeldet. Das ist kein
+garantierter Höchstwert und gilt nicht automatisch für diese Spiel-Cart.
 
 ## Spielbare 27C512-Prototyp-Cart
 
-[Spiel-Cart herunterladen](out/leaderlomania-game-20261228-111641-767531Z.bin)
+[Neue Spiel-Cart herunterladen](out/leaderlomania-game-20261228-131541-112041Z.bin)
 – 65.536 Bytes, SHA-256
-`b9e15435b06f6fcc9c63abd8be250c0cf3ab2934f2d1a387a64eeb3524bd2976`.
+`224ff269b0503e64b532b03a77d90a7df8ad544c12ae5e35b8b62f4cf0f7faa4`.
 Die Cart enthält ein vereinfachtes Echtzeitspiel Mensch gegen Computer auf
-der bekannten 4×4-Karte mit Wasserfeldern. **Erstversion: Geschwindigkeit,
-Lesbarkeit, Stabilität und Stackbedarf müssen am GL6000SL geprüft werden.**
+der bekannten 4×4-Karte. Geschwindigkeit, Lesbarkeit, Stabilität und
+Stackbedarf müssen am GL6000SL geprüft werden.
 
 **Vorher sichern:** Gerätedaten und vorhandenen OneROM-Inhalt sichern; der
 Cartridge-Start verändert RAM und Bildschirm. OneROM als **27C512**
@@ -24,93 +23,99 @@ sind optional; die Warnungen unter „Optionale Sprachproben“ gelten auch hier
 
 ### Schnellstart
 
-1. Du beginnst oben links auf `1-1`, die KI unten rechts auf `4-4`.
-   Links stehen deine Truppen (`DU`), rechts die der KI. Das erste
-   Partei-Symbol und das obere linke Kartenviertel gehören dir, das zweite
-   Symbol und obere rechte Viertel der KI. Kartenmarker blinken, wenn dort
-   Truppen stehen. Das Besitzersymbol ist davon unabhängig.
-2. Mit Pfeiltasten den Cursor bewegen und mit Enter ein Kartenfeld wählen.
-   `V` in der Feldansicht ist die Bevölkerung, `R` der Rohstoffvorrat und
-   `F` die Forschungsstufe 1–3. Oben steht `T` für Simulationsschritte.
-   Wasser kann angesehen, aber weder besiedelt noch durchquert werden.
-3. Auf einem **eigenen** Landfeld rekrutiert `A` fünf Truppen, wenn mindestens
-   fünf Bevölkerung und fünf Rohstoffe vorhanden sind. `B` baut eine Mine
-   für 15 Rohstoffe; `F` erforscht die nächste Stufe für 20 Rohstoffe.
-   Die eingerahmten Einträge rechts sind mit Cursor/Enter ebenfalls bedienbar;
-   in dieser Version lösen sie die Aktion direkt aus, ohne Untermenü.
-4. Zum Bewegen ein Feld mit eigenen Truppen auswählen und `G` drücken.
-   Dann den Cursor auf ein **direkt waagerecht oder senkrecht benachbartes
-   Landfeld** setzen und Enter drücken. Alle eigenen Truppentypen ziehen
-   gemeinsam. `ESC` bricht die Zielwahl ab; während einer Sprachprobe stoppt
-   es zunächst die Sprache. `NICHT MOEGL` meldet eine ungültige oder
-   unbezahlbare Aktion; bei ungültigem Ziel bleibt die Zielwahl offen, sofern
-   kein Sprachstatus diese Meldung überdeckt. Feld und Ziel lassen sich auch
-   während Pause wählen.
-5. Mit `S` Geschwindigkeit 1–3 wechseln, mit Leertaste pausieren/fortsetzen.
-   In Pause läuft die Simulation nicht, Aktionen bleiben aber möglich.
-   `R` startet **sofort eine neue Partie**, `OFF` schaltet aus.
-   `D` zeigt die Stack-Schreibspur; nochmals `D` kehrt zum Spiel zurück.
-   `R` setzt die Stack-Markierungen nicht zurück; dafür ist ein
-   Cart-Neustart nötig.
-   `1` und `2` sind weiterhin optionale manuelle Sprachproben, keine
-   automatischen Kampfsounds.
+1. Du beginnst oben links auf `1-1`, die KI unten rechts auf `4-4`. Mit
+   Pfeiltasten den Cursor bewegen und mit Enter ein Kartenfeld wählen.
+   Links stehen deine Truppen (`DU`), rechts die der KI; Kartenmarker
+   blinken bei Truppenpräsenz. Wasser kann nicht betreten werden.
+2. In einem eigenen Feld zeigt `V` die **freien** Personen, `M` die
+   Rohstoffarbeiter und das `F` links daneben die Forscher. In der Mitte
+   stehen `R` für gewöhnlichen Rohstoff, `E` für seltenen Rohstoff und `F`
+   für die Waffen-/Forschungsstufe 1–3. Oben zeigt `P` den laufenden
+   Forschungsfortschritt und `T` die Simulationsschritte.
+3. Jede Betätigung von `M` teilt eine freie Person den Rohstoffarbeitern zu;
+   `N` nimmt eine zurück. `E` teilt einen Forscher zu, `W` nimmt einen
+   zurück. `B` baut eine Mine. `F` startet ein Forschungsprojekt und `A`
+   bewaffnet **eine** freie Person. `C` baut eine Fabrik, `L` ein Labor.
+   `NICHT MOEGL` bedeutet, dass eine Voraussetzung fehlt. Die fünf
+   Menükästchen rechts sind auch per Cursor/Enter bedienbar: Sie teilen
+   jeweils einen Arbeiter bzw. Forscher zu, bauen eine Mine, starten die
+   Forschung oder bewaffnen eine Person. Zurücknehmen, Fabrik und Labor
+   erfolgen über die genannten Tasten.
+4. Zum Bewegen ein Feld mit eigenen Truppen auswählen, `G` drücken und mit
+   Cursor/Enter ein direkt waagerecht oder senkrecht benachbartes Landfeld
+   wählen. Alle eigenen Truppentypen ziehen gemeinsam; `ESC` bricht die
+   Zielwahl ab. Auf neutralem Land bauen anwesende Truppen automatisch eine
+   Burg, sofern keine Gegner dort sind. Auf eigenen Feldern verteidigen sie
+   automatisch. Kampf und Belagerung laufen automatisch.
+5. `S` wechselt Geschwindigkeit 1–3, Leertaste pausiert und setzt fort.
+   Aktionen und Feldwahl bleiben in Pause möglich. `R` startet **sofort eine
+   neue Partie**, `OFF` schaltet aus. `D` zeigt die Stack-Schreibspur;
+   nochmals `D` kehrt zurück. `R` setzt die Markierungen nicht zurück.
+   `1` und `2` sind optionale manuelle Sprachproben; `ESC` stoppt zuerst
+   eine laufende Probe. Die früheren Warnungen zu Sprachversuchen gelten.
 
-**Erster kurzer Versuch:** Direkt nach dem Start Leertaste für Pause drücken,
-auf `1-1` viermal `A` betätigen, dann mit `G` und Enter nacheinander
-`1-2`, `1-3`, `2-3`, `3-3`, `3-4`, `4-4` als Ziel wählen.
-Für jeden Schritt `G` erneut drücken. Danach mit Leertaste fortsetzen: Der
-Kampf und die Belagerung laufen automatisch. Das ist eine mögliche
-Modelltest-Partie, keine Garantie für Tempo oder Bedienbarkeit am Gerät.
-Vor `OFF` mit `D` die Stackanzeige fotografieren.
+**Erster Wirtschaftstest:** Pausieren, auf `1-1` mit `M` fünf Arbeiter und
+mit `E` zwei Forscher zuweisen, dann `B` für die Mine drücken. Fortsetzen.
+Wenn `R` mindestens 20 zeigt, `F` drücken: `P` steigt mit den Forschern;
+nach Abschluss kehren sie zu `V` zurück. Bei mindestens 25 `R` und fünf
+`E` mit `C` die Fabrik bauen; danach bewaffnet `A` eine Person mit einem
+Speer. Für das Labor und die nächste Forschung wird weiteres `E` benötigt.
+Die KI greift währenddessen an; bei Bedarf pausieren und mit `A` vorher
+Verteidiger ausbilden. Vor `OFF` mit `D` die Stackanzeige fotografieren.
 
 ### Regeln dieser frühen Version
 
-* Jede Seite beginnt mit einem Turm `100`, 25 Bevölkerung, 25 Rohstoffen
-  und 15 Keulen. Alle Landfelder werden gleichzeitig simuliert. Pro vier
-  Schritte wächst Bevölkerung um eins, pro zwei Schritte entstehen ein
-  Rohstoff bzw. zwei mit Mine; beides ist auf 99 begrenzt.
-* Forschung ist **sektorlokal**: Stufen 1, 2 und 3 rekrutieren Keule,
-  Speer bzw. Bogen. Die drei Typen haben derzeit dieselbe Kampfwirkung.
-  Pro Partei und Typ passen höchstens 99 Truppen auf ein Feld. Eine Bewegung
-  wird vollständig abgelehnt, wenn sie diese Grenze überschreiten würde.
-  Auf umkämpften Feldern ist keine Rekrutierung möglich.
-* Treffen beide Armeen aufeinander, verlieren sie gleichzeitig je Schritt
-  `1 + gegnerische Gesamtstärke / 10` Truppen, abgerundet; Verluste treffen
-  zunächst Keulen, dann Speere und Bogen. Sind keine verteidigenden Truppen
-  mehr da, beschädigen Angreifer den Turm um `1 + eigene Gesamtstärke / 5`
-  je Schritt. Bei null wechselt das Feld den Besitzer: Der neue Turm hat
-  Zustand 50, Bevölkerung 10; Vorrat, Mine und Forschung werden
-  zurückgesetzt. Ein neutrales Feld mit nur einer anwesenden Partei wird beim
-  nächsten Schritt mit Turm 50 und Bevölkerung 10 übernommen.
-* Die KI rekrutiert vereinfacht, baut gelegentlich Minen und zieht entlang
-  kürzester Landwege zu deinen Feldern. Sie handelt alle sechs
-  Simulationsschritte. Hat eine Seite keine eigenen Felder mehr, gewinnt
-  die andere; die Anzeige lautet `DU SIEGST` oder `KI SIEGT`.
-* Dies ist **keine vollständige Umsetzung des Vorbilds**: keine Bündnisse,
-  Verteidiger im Gebäude, getrennten Arbeiter, weiteren Gebäudetypen,
-  Einheitenvorteile, Epochenkette, Kampagne, Speichern, Maus oder Netzwerk.
-  Einheiten lassen sich noch nicht einzeln aufteilen; eine Mine wird nicht
-  separat beschädigt. Die KI und das Balancing sind provisorisch.
+* Start pro Seite: Turm 100, 25 freie Personen, 25 `R`, 15 Keulen. Alle
+  vier Schritte entstehen bei mindestens einer freien Person
+  `1 + freie Personen / 20` neue freie Personen, abgerundet. Zugewiesene
+  Personen beschleunigen das Wachstum nicht. Alle zwei Schritte erzeugt
+  jeder Rohstoffarbeiter ein `R`. Eine Mine mit mindestens einem Arbeiter
+  erzeugt zusätzlich alle vier Schritte ein `E`. Werte sind auf 99 je
+  angezeigtem Bestand begrenzt; das Balancing ist eine Modellannahme.
+* Gebäude entstehen sofort: Mine 15 `R`, Fabrik 25 `R` + 5 `E`, Labor
+  20 `R` + 5 `E`. Forschung kostet je Projekt 20 `R`; das zweite Projekt
+  braucht zusätzlich Labor und 5 `E`. Ein Forscher liefert pro Schritt
+  einen von 20 benötigten Punkten. `P` zeigt währenddessen 01–20 und sonst
+  00; nach Abschluss kehren Forscher zurück, soweit bei `V` Platz ist.
+  Forschungsstände und Vorräte sind sektorlokal.
+* `A` bildet je eine Keule, einen Speer oder einen Bogen passend zur
+  Forschungsstufe aus und kostet 1, 2 bzw. 3 `R`. Speer und Bogen brauchen
+  eine Fabrik, Bogen zusätzlich 1 `E`. Pro Partei und Typ sind höchstens
+  99 Einheiten pro Feld möglich; übervolle Bewegungen werden abgelehnt.
+  Rekrutierung ist auf umkämpften Feldern nicht möglich.
+* Neutraler Burgbau benötigt acht Baupunkte, pro ungestörtem Schritt
+  `1 + Truppen / 8` Punkte, abgerundet. Feindkontakt oder Abzug unterbricht
+  den Bau. Beim Abschluss wird, sofern Platz ist, eine Einheit zu einer
+  freien Person. Bei Turmeroberung bleiben Bevölkerung, Zuweisungen,
+  Rohstoffe, Gebäude und Forschung erhalten und gehören nun dem Eroberer.
+* Keule, Speer und Bogen zählen als Kampfstärke 1, 2 und 3. Beide Seiten
+  verlieren gleichzeitig `1 + gegnerische Stärke / 10` Personen je
+  Schritt, schwächste Einheiten zuerst. Ohne verteidigende Truppen verliert
+  der Turm `1 + Angreiferstärke / 5` Zustand je Schritt. Die KI handelt
+  alle sechs Schritte; ohne eigene Burg hat eine Seite verloren.
+* **Grenzen:** Nur zwei Rohstoffarten, drei Waffentypen und einfache KI;
+  keine Teilbewegung oder getrennten Gebäude-Verteidigungsplätze. Waffen
+  älterer Stufen lassen sich nach Forschung noch nicht auswählen.
+  Kein separater Gebäudeschaden, Speichern, Bündnis oder Kampagne.
+  Die Regeln und Zeiten sind ein Testmodell, keine originalen Formeln.
 
 ### Messung und Tests
 
-Der Build belegt laut Linkerkarte 14.957 Bytes Code in der ersten
-16-KiB-Bank; 1.395 Bytes bleiben bis `0xC000`. Die drei weiteren 16-KiB-
-Banken benötigen weiterhin Bankwechsel. `_DATA` belegt 1.218 Bytes inklusive
+Der Build belegt laut Linkerkarte 16.350 Bytes Code ab `0x8020`; bis
+`0xC000` bleiben nur **2 Bytes**. Die drei weiteren 16-KiB-Banken benötigen
+weiterhin Bankwechsel. `_DATA` belegt 1.330 Bytes inklusive
 768 Bytes reserviertem Mess-Stack; der Bildschirm benötigt zusätzlich
 3.000 Bytes. Die Messung unter `D` zeigt nur veränderte Stack-Markierungen,
 keine garantierte freie Reserve oder vollständige Firmwarebelegung. Der
 Bereich und seine Grenzen sind unter „RAM- und Stack-Mess-Cart“ erklärt;
 bei `WARNUNG: GRENZE ERREICHT!` ausschalten und Ergebnis mitteilen.
 
-Ein kompletter Sieg über die Z80-Bedienung sowie eine Niederlage gegen die
-KI wurden im Modell getestet; die KI-Partie wurde schrittweise mit dem
-Hostmodell verglichen. Dazu kommen Regel-, Grenz-, Zufalls- und
-Stackmessungsprüfungen. Ein beispielhafter KI-Schritt mit Bildschirmupdate
-lag im Modell bei etwa 581.000 Zyklen – **kein Hardware-FPS-Wert**. Der
-Spielbildschirm wird während der Simulation bereichsweise aktualisiert;
-bei Feldwechsel und Neustart wird vollständig neu gezeichnet. Ob das auf
-dem Gerät flüssig und flackerfrei ist, bleibt zu prüfen.
+Host-Regeltests sowie 13 Z80-Spieltests und sechs Stacktests bestanden.
+Sie prüfen unter anderem Wachstum, Arbeitszuweisung, Forschung,
+Gebäudevoraussetzungen, unterschiedliche Burgbaugeschwindigkeiten, Tasten,
+Kampf, eine komplette Partie und den Vergleich der KI-Partie mit dem
+Hostmodell. Der Spielbildschirm wird während der Simulation bereichsweise
+aktualisiert. Flüssigkeit und Flackerfreiheit bleiben am Gerät zu prüfen.
 
 Nachbauen: `make -C examples/leaderlomania6000 game-cart` mit SDCC/SDAS,
 einem C-Hostcompiler, Python 3 und `z80==1.2.0`. Es entstehen

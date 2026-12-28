@@ -42,6 +42,12 @@ __sfr __at 0x11 speech_data;
 #define K_RESET 15
 #ifdef PLAYABLE
 #define K_MOVE 17
+#define K_MINE_ADD 18
+#define K_MINE_REMOVE 19
+#define K_RESEARCH_ADD 20
+#define K_RESEARCH_REMOVE 21
+#define K_FACTORY 22
+#define K_LAB 23
 byte move_from, action_message;
 #endif
 #ifdef STACK_DIAG
@@ -334,7 +340,11 @@ static void status(void) {
 #endif
 	text(192, 84, "(S):");
 	lcd_draw_glypth_at(208, 84, '0' + speed);
+#ifdef PLAYABLE
+	text(192, 92, paused ? "( ) PAUSE" : "( ) LAEUFT");
+#else
 	text(192, 92, paused ? "PAUSE" : "LAEUFT");
+#endif
 	if (selected_unit < 9) text(4, 90, unit_names[selected_unit]);
 }
 
@@ -469,6 +479,8 @@ static void render_scene(void) {
 #ifdef PLAYABLE
 	text(44, 2, "DU");
 	text(136, 2, "KI");
+	text(84, 2, "P:");
+	number2(92, 2, game_map[selected].progress);
 #else
 	text(44, 2, "VERTEID");
 	text(136, 2, "ANGREIF");
@@ -492,21 +504,27 @@ static void render_scene(void) {
 #ifdef PLAYABLE
 	text(96, 80, "V:");
 	number2(104, 80, game_map[selected].population);
+	text(116, 80, "F:");
+	lcd_draw_glypth_at(124, 80, '1' + game_map[selected].level);
 	text(96, 89, "R:");
 	number2(104, 89, game_map[selected].ore);
-	text(116, 89, "F:");
-	lcd_draw_glypth_at(124, 89, '1' + game_map[selected].level);
+	text(116, 89, "E:");
+	number2(124, 89, game_map[selected].rare);
+	text(4, 78, "M:");
+	number2(12, 78, game_map[selected].workers);
+	text(20, 78, "F:");
+	number2(28, 78, game_map[selected].researchers);
 #endif
 }
 
 static void render_menu(void) {
 	byte i;
 #ifdef PLAYABLE
-	text(192, 16, "(B) MINE");
-	text(192, 28, "(F) FORSCH");
-	text(192, 40, "(A) TRUPP");
-	text(192, 52, "(G) SENDEN");
-	text(192, 64, "(LEER)PAUSE");
+	text(192, 16, "(M/N) ROH");
+	text(192, 28, "(E/W) FOR");
+	text(192, 40, "(B/C/L) BAU");
+	text(192, 52, "(F) FORSCH");
+	text(192, 64, "(A)TR (G)GO");
 #else
 	text(192, 16, "(B)AU");
 	text(192, 28, "(F)ORSCH");
@@ -549,7 +567,8 @@ static void sync_game_view(void) {
 		}
 	building_health[0] = game_map[selected].tower;
 	building_health[1] = game_map[selected].mine;
-	building_health[2] = building_health[3] = 0;
+	building_health[2] = game_map[selected].factory;
+	building_health[3] = game_map[selected].lab;
 }
 
 void refresh_game(void) {
@@ -774,9 +793,11 @@ void process_key(byte key) {
 		if (cursor_x < 188 || cursor_y < 14 || cursor_y >= 74) return;
 		entry = (cursor_y - 14) / 12;
 		if ((cursor_y - 14) % 12 >= 10) return;
-		if (entry < 3) key = K_BUILD + entry;
-		else if (entry == 3) key = K_MOVE;
-		else key = K_PAUSE;
+		if (entry == 0) key = K_MINE_ADD;
+		else if (entry == 1) key = K_RESEARCH_ADD;
+		else if (entry == 2) key = K_BUILD;
+		else if (entry == 3) key = K_RESEARCH;
+		else key = K_ARMY;
 	}
 	if (key == K_ESCAPE) {
 		if (audio_active) audio_stop();
@@ -797,10 +818,15 @@ void process_key(byte key) {
 			move_from = selected;
 			action_message = 0;
 		} else action_message = 2;
-	} else if (key >= K_BUILD && key <= K_ARMY) {
+	} else if ((key >= K_BUILD && key <= K_ARMY) ||
+		   (key >= K_MINE_ADD && key <= K_LAB)) {
 		byte success = key == K_BUILD ? game_build(selected, GAME_HUMAN) :
 			key == K_RESEARCH ? game_research(selected, GAME_HUMAN) :
-			game_recruit(selected, GAME_HUMAN);
+			key == K_ARMY ? game_recruit(selected, GAME_HUMAN) :
+			key == K_FACTORY || key == K_LAB ?
+				game_build_kind(selected, GAME_HUMAN, key == K_FACTORY ? 1 : 2) :
+				game_assign(selected, GAME_HUMAN,
+					key >= K_RESEARCH_ADD, !(key & 1));
 		action_message = success ? 1 : 2;
 		refresh_game();
 		return;
@@ -924,6 +950,12 @@ static byte read_key(void) {
 	if (pressed(0x0b)) return K_RESET;
 #ifdef PLAYABLE
 	if (pressed(0x05)) return K_MOVE;
+	if (pressed(0x3e)) return K_MINE_ADD;
+	if (pressed(0x36)) return K_MINE_REMOVE;
+	if (pressed(0x03)) return K_RESEARCH_ADD;
+	if (pressed(0x3a)) return K_RESEARCH_REMOVE;
+	if (pressed(0x1e)) return K_FACTORY;
+	if (pressed(0x25)) return K_LAB;
 #endif
 #ifdef STACK_DIAG
 	if (pressed(0x34)) return K_DIAG;
