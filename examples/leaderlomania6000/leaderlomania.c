@@ -37,6 +37,11 @@ __sfr __at 0x11 speech_data;
 #define K_ARMY 13
 #define K_OFF 14
 #define K_RESET 15
+#ifdef STACK_DIAG
+#define K_DIAG 16
+#define STACK_SIZE 768
+byte stack_arena[STACK_SIZE];
+#endif
 
 #define MAP_X 4
 #define MAP_Y 12
@@ -316,6 +321,24 @@ static void refresh_status(void) {
 	status();
 	cursor_toggle();
 }
+
+#ifdef STACK_DIAG
+void show_stack(void) {
+	word i;
+	volatile byte *arena = stack_arena;
+	for (i = 0; i < STACK_SIZE && arena[i] == 0xa5; i++) {}
+	lcd_clear();
+	text(8, 8, "LEADERLOMANIA STACK TEST");
+	text(8, 22, "STACK SPUR AB:");
+	number4(72, 22, STACK_SIZE - i);
+	text(92, 22, "BYTE");
+	text(8, 34, "BEREICH: 0768 BYTE");
+	if (i < 32) text(8, 46, "WARNUNG: GRENZE ERREICHT!");
+	else text(8, 46, "GRENZE NICHT ERREICHT");
+	text(8, 62, "WERT NOTIEREN / FOTOGRAFIEREN");
+	text(8, 74, "(D) ZURUECK    (OFF) AUS");
+}
+#endif
 
 static void render_map_cell(byte i) {
 	byte j, bits, left_mask, right_mask, shift, x, y, owner = owners[i];
@@ -728,11 +751,17 @@ static byte read_key(void) {
 	if (pressed(0x3c)) return K_RESEARCH;
 	if (pressed(0x24)) return K_ARMY;
 	if (pressed(0x0b)) return K_RESET;
+#ifdef STACK_DIAG
+	if (pressed(0x34)) return K_DIAG;
+#endif
 	return 0;
 }
 
 void main(void) {
 	byte key;
+#ifdef STACK_DIAG
+	byte diagnostic = 0;
+#endif
 	init_state();
 	redraw();
 	while (1) {
@@ -743,11 +772,28 @@ void main(void) {
 		} else if (key != previous_key) {
 			previous_key = key;
 			repeat_count = 0;
+#ifdef STACK_DIAG
+			if (key == K_DIAG) {
+				diagnostic = !diagnostic;
+				if (diagnostic) {
+					audio_stop();
+					show_stack();
+				}
+				else redraw();
+			} else if (!diagnostic || key == K_OFF)
+#endif
 			process_key(key);
-		} else if (key <= K_RIGHT && ++repeat_count == 1000) {
+		} else if (key <= K_RIGHT
+#ifdef STACK_DIAG
+			   && !diagnostic
+#endif
+			   && ++repeat_count == 1000) {
 			repeat_count = 700;
 			process_key(key);
 		}
-		update_demo();
+#ifdef STACK_DIAG
+		if (!diagnostic)
+#endif
+			update_demo();
 	}
 }

@@ -1,8 +1,9 @@
 # Leaderlomania 6000 – Testcart und Machbarkeitsprüfung
 
 Stand: 28.12.2026. **Grafik-/Bedienungs-Testcart; noch kein Spiel.**
-Der Nutzer meldet für die unten verlinkte Cart: Sie läuft auf dem Gerät
-und flackert nicht. RAM- und Stack-Spitzen sind noch nicht gemessen.
+Der Nutzer meldet für die normale Testcart: Sie läuft auf dem Gerät
+und flackert nicht. Die neue Mess-Cart ist noch nicht auf dem Gerät
+getestet; RAM- und Stack-Spitzen sind noch nicht auf Hardware gemessen.
 
 ## Aktuelle Testcart
 
@@ -381,21 +382,87 @@ Netzwerkverdrahtung gilt durch dieses Konzept als getestet.
 Ein konkreter Aufwand oder eine verlässliche Bild- bzw. Spielrate lässt sich
 ohne diese Messungen nicht seriös zusagen.
 
-### RAM- und Stack-Messung beim nächsten Mal
+### RAM- und Stack-Mess-Cart
 
-Die aktuelle Linkerkarte weist 222 Bytes statische Daten ab `0xC000` aus;
-der Startcode setzt den Stackpointer auf `0xD000`. Der Bildschirm benötigt
-zusätzlich 3.000 Bytes. Daraus allein lässt sich weder der maximale
-Stackbedarf noch eine sichere freie RAM-Reserve ableiten.
+[Mess-Cart für 27C512 herunterladen](out/leaderlomania-stack-20261228-105004-677482Z.bin)
+– 65.536 Bytes, SHA-256
+`af2bcfca7ddde9ff52c8207c082db3e2325fe124bbc0766449a81625d8183143`.
+Diese Variante enthält dieselbe Demo mit einem zusätzlichen Messbildschirm.
+**Sie wurde noch nicht auf echter Hardware getestet.**
 
-Als nächsten Schritt eine gesonderte Messversion der Testcart vorbereiten:
-Zuerst die nutzbaren RAM-Bereiche und eine sichere Messmethode prüfen,
-insbesondere Firmwarezustand sowie Interrupts und Sprach-NMI berücksichtigen.
-Keine unbestätigten RAM-Bereiche mit Testmustern überschreiben; vorher
-wichtige Gerätedaten sichern. Die vorhandene Cart zeigt keine Stack-Spitze an.
+**Vorbereitung:** Wichtige Gerätedaten und den bisherigen OneROM-Inhalt
+sichern. Bereits der Cart-Start verändert RAM und Bildschirm; auch der
+Messbereich wird überschrieben. Firmwarebelegung und Bankaliasing sind auf
+dem konkreten Gerät nicht vollständig nachgewiesen. Den OneROM als 27C512
+programmieren; Cart nur bei ausgeschaltetem Gerät einsetzen oder entfernen.
+Bei Hängenbleiben oder unerwartetem Verhalten ausschalten.
 
-Auf dem Gerät anschließend Kartenfelder, Cursor, Menüs und Geschwindigkeiten
-durchprobieren und die angezeigten Messwerte vor `OFF` notieren. Falls
-Sprachtests nach den obigen Sicherheitshinweisen vertretbar sind, Ergebnisse
-mit und ohne Sprache getrennt erfassen. Gemessene Spitzen gelten nur für die
-ausgeführten Abläufe und beweisen keinen allgemeinen Worst Case.
+**Test ohne Sprache:**
+
+1. Gerät mit der Mess-Cart starten. Wie in der normalen Demo mit den Pfeilen
+   den Cursor bewegen, mit Enter verschiedene Land- und Wasserfelder und
+   Truppen auswählen. `B`, `F` und `A` öffnen Menüs, `ESC` schließt sie.
+   Mit `S` alle drei Geschwindigkeiten ausprobieren, mit Leertaste pausieren
+   und fortsetzen.
+2. `D` drücken. Der Messbildschirm zeigt `STACK SPUR AB: .... BYTE` und
+   entweder `GRENZE NICHT ERREICHT` oder eine Warnung. **Den ganzen Bildschirm
+   fotografieren oder Zahl und Meldung aufschreiben, bevor `OFF` gedrückt
+   wird.** Mit `D` geht es zurück zur Demo; während der Messbildschirm offen
+   ist, stehen Demo und Zähler still.
+3. Optional weitere Aktionen ausführen und erneut `D` drücken. Das Muster
+   wird dabei nicht zurückgesetzt. Erst ein Neustart beginnt eine neue
+   Messung; `R` setzt nur den Demo-Zähler zurück.
+4. Falls `WARNUNG: GRENZE ERREICHT!` erscheint, Wert fotografieren und mit
+   `OFF` ausschalten. Dann keine verlässliche Reserve ableiten: Der Stack
+   könnte benachbarte Daten bereits beschädigt haben.
+
+**Optionaler separater Test mit Sprache:** Nach `OFF` und erneutem Start
+den Test wiederholen. Nur wenn die Hinweise unter „Optionale Sprachproben“
+beachtet werden und der Nutzer den Versuch durchführen möchte: `1` und `2`
+einzeln abspielen, jeweils bis zum Ende warten und dabei auch andere
+Demoaktionen ausprobieren. Anschließend `D` drücken und Wert und Meldung
+fotografieren. `D` stoppt eine noch laufende Sprachprobe. Bei Knacken,
+Flackern, Spannungseinbruch oder Hängen sofort ausschalten und den
+Sprachversuch nicht wiederholen. Beide Fotos mit Angabe „ohne“ bzw. „mit
+Sprache“ zurückmelden; falls ein Sprachfehler angezeigt wurde, auch diesen.
+
+**Was gemessen wird:** Der Linker reserviert für diese Variante 768 Bytes
+Stack innerhalb von `_DATA`. Beim Start werden ausschließlich diese
+768 Bytes mit `A5` markiert; zunächst läuft der Start noch auf dem bisherigen
+Stack bei `0xD000`. Danach beginnt der Stack am oberen Ende des reservierten
+Bereichs und wächst nach unten. Für die verlinkte BIN liegt er bei
+`0xC015–0xC314`, der anfängliche Stackpointer bei `0xC315`. `D` sucht die
+tiefste veränderte Markierung und zeigt deren Abstand zum oberen Ende als
+`STACK SPUR AB` in Bytes. Auch die Messfunktion selbst und auf dem gleichen
+Stack ausgeführte Interrupt-/NMI-Routinen können Spuren hinterlassen.
+Die Warnung erscheint, wenn die ersten 32 Bytes des Bereichs verändert sind.
+
+Der Wert ist **nur eine beobachtete Schreibspur**, kein garantierter maximaler
+Stackverbrauch: unbeschriebene Stackplätze und zufällig wieder `A5` geschriebene
+Bytes können übersehen werden. Ein Interrupt während des Auslesens kann erst
+bei einer späteren Abfrage sichtbar werden. Ein Überlauf kann Daten zerstören,
+bevor eine Warnung sichtbar ist. Die Instrumentierung und der verschobene
+Stack können das Verhalten gegenüber der normalen Cart ändern. Früheste
+Startaktivität vor dem Stackwechsel, andere Firmware-RAM-Bereiche, andere
+RAM-Banken und ungetestete Abläufe werden damit nicht vollständig vermessen.
+Ein `GRENZE NICHT ERREICHT` beweist daher weder sichere freie RAM-Reserve noch
+einen Worst Case.
+
+Zum Einordnen: Die normale Cart hat laut Linkerkarte 222 Bytes `_DATA`;
+ihre Stackspitze ist unbekannt. Die Mess-Cart reserviert insgesamt
+990 Bytes `_DATA`, darin die 768 Stack-Bytes und 222 weitere Datenbytes.
+Der Bildschirm benötigt zusätzlich 3.000 Bytes; Firmware und weitere
+Speicherbelegungen sind darin nicht enthalten.
+
+**Nachbauen und Modellprüfung:**
+
+```sh
+make -C examples/leaderlomania6000 stack-cart
+```
+
+Der Build prüft den reservierten Bereich, Anzeige, Warnschwelle, `D`/`OFF`,
+eine synthetische NMI-Stackspur und die bestehenden Demo-Modelltests. Er
+erzeugt eine zeitgestempelte 64-KiB-BIN und behält die drei neuesten
+Mess-Cart-BINs separat von den normalen Testcart-BINs. Die simulierte NMI
+ist nicht die echte Firmware-NMI; echtes Timing, Hardwareverhalten und
+elektrische Sicherheit sind dadurch nicht verifiziert.
