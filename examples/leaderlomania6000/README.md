@@ -1,28 +1,71 @@
 # Leaderlomania 6000 – Testcart und Machbarkeitsprüfung
 
-Stand: 27.12.2026. **Erste Grafik-/Bedienungs-Testcart; noch kein Spiel
-und kein Hardwaretest dieser Cart.**
+Stand: 28.12.2026. **Grafik-/Bedienungs-Testcart; noch kein Spiel.
+Diese überarbeitete Version wurde noch nicht auf dem Gerät getestet.**
 
-## Erste Testcart
+## Aktuelle Testcart
 
-[27C512-Testcart herunterladen](out/leaderlomania-test-20261227-225747-108480Z.bin)
+[27C512-Testcart herunterladen](out/leaderlomania-test-20261228-002124-118397Z.bin)
 – 65.536 Bytes, SHA-256
-`e616322cbcc6d605808395ee6311ecf494f4b605b67acd022ad1ba4df542dbfe`.
+`72259665e6edad9f9b2a352db21c1b503af0a94da4ab6988e821d9b970fb954e`.
 Das Image enthält Code und Daten nur in der ersten 16-KiB-Bank. Zum Flashen
 OneROM auf **27C512** stellen; Cartridge nur bei ausgeschaltetem Gerät
 einsetzen oder entfernen. Vorher vorhandenen OneROM-Inhalt und wichtige
 Gerätedaten sichern; der Cartridge-Start benutzt Arbeits- und Bildschirm-RAM.
 
-Der Bildschirm zeigt eine 4×4-Beispielkarte mit vier Partei-Symbolen,
-vier 16×16-Gebäude, je zwölf 8×8-Beispieltrupps mit Zahlen sowie ein Menü
-in 4×6-Schrift. Die Gebäude, Trupps und Werte sind nur Darstellung – es
-gibt noch keine Wirtschaft, Forschung, Kämpfe, KI oder Netzwerk. Die
-Sektoransicht ändert sich bei der Auswahl noch nicht.
+Der Bildschirm zeigt eine Insel in einem 4×4-Kartenbereich mit vier
+Partei-Symbolen, Platz für vier 16×16-Gebäude, je neun mögliche
+8×8-Beispieltrupp-Typen und eingerahmte Menüs in 4×6-Schrift. `FELD 1-1` bezeichnet oben
+links, `FELD 1-4` oben rechts: zuerst die Zeile, dann die Spalte. Das
+gewählte Kartenfeld ist invertiert. Nur Landfelder haben einen eigenen
+Rahmen; Wasserfelder zeigen Wellen. Feld `2-2` ist ein vollständig von
+Land umgebenes Wasserloch. Auch Wasser kann ausgewählt werden: Dann zeigt
+die Hauptansicht `WASSER`, aber keine Gebäude, Truppen oder Geländeränder.
+Das Innere jedes Landfeldes hat 8×8 Pixel. Vier 3×3-Marker darin stehen für
+die Truppen der vier Parteien; zwischen den Markern bleibt jeweils eine
+Pixelreihe frei. Die Anordnung der vier Partei-Symbole unter `TRUPP` erklärt
+die Positionen. Die blinkenden Marker zeigen Demo-Belegungen mit bis zu vier
+Parteien und können das Besitzersymbol zeitweise überdecken; danach erscheint
+es wieder.
+Sie wechseln zweimal pro Testschritt; bei Pause bleibt das Blinken stehen.
+Der Geländerand um die Gebäude zeigt angrenzendes Wasser als durchgehende
+Linie und angrenzendes Land als Punkte mit je zwei freien Pixeln Abstand.
+Er richtet sich nach den Nachbarfeldern der Beispielinsel.
+Die neun möglichen Beispieltrupp-Typen pro Seite zeigen das geplante
+Platzbudget für drei Angriffstypen pro Epoche bei drei gleichzeitig
+dargestellten Epochen. Pro Typ erscheinen bis zu drei Partei-Symbole und
+eine gemeinsame Summe ihrer Truppen; Parteien mit Anzahl null und Typen
+mit Gesamtsumme null werden nicht angezeigt. Leere Typ-Zeilen bleiben frei,
+damit Verteidiger und Angreifer weiterhin zeilenweise vergleichbar sind.
+Vor dem Einheitensprite steht der Anfangsbuchstabe des Demo-Namens. Die 4×6-
+Schrift ist in der acht Pixel hohen Zeile um einen Pixel nach unten versetzt;
+zwischen Buchstabe und Sprite bleiben zwei Pixelspalten frei. Die neun
+Typen haben unterschiedliche 8×8-Symbole, meist für die jeweilige Waffe oder
+das Fahrzeug; jeder Typ ist zum Test auf mindestens einer Seite vorhanden.
+Die Erkennbarkeit auf dem Gerät ist noch zu prüfen. Mit Cursor und Enter auf
+eine vorhandene Zeile klicken, um den vollständigen Namen unten rechts
+anzuzeigen. Bei einem Feldwechsel verschwindet er wieder. Die Namen sind
+Platzhalter:
+Keule, Speer, Bogen, Axt, Lanze, Reiter, Muskete, Panzer und Flugzeug.
+Vorgesehen sind höchstens 99 Truppen je Charakter und Typ und somit höchstens
+297 für drei Gruppen. Die Demo-Daten halten das ein; eine spätere
+Spielmechanik muss diese Grenze bei Änderungen durchsetzen.
+Die früheren Buchstaben `T M F L` für Turm, Mine, Fabrik und
+Forschungslabor wurden entfernt. Die Gebäude sind noch Platzhalter und
+stehen weiter auseinander. In ihrer Mitte bleiben jeweils 8×8 Pixel frei
+für ein späteres Verteidigersprite; eine Gebäudeverteidigung ist noch nicht
+implementiert. Die sichtbaren Werte `100`, `75` und `30`
+demonstrieren eine mögliche Zustandsanzeige; das vierte Gebäude hat Zustand
+`0` und verschwindet samt Zahl. Schäden werden noch nicht berechnet.
+Gebäude, Trupps und Werte sind nur Darstellung – es gibt noch keine
+Wirtschaft, Forschung, Kämpfe, KI oder Netzwerk. Die Sektoransicht
+zeigt für jedes Landfeld dieselben Demodaten; nur der Geländerand passt sich
+an.
 
 | Taste | Funktion |
 |---|---|
 | Pfeile | Cursor bewegen; längeres Halten wiederholt die Bewegung |
-| Enter | Kartenfeld oder rechten Menüeintrag unter dem Cursor auswählen |
+| Enter | Kartenfeld, vorhandenen Trupp oder Menüeintrag unter dem Cursor auswählen |
 | B / F / A | Beispielmenü Bau / Forschung / Armee öffnen |
 | ESC | Zuerst laufende Sprachprobe stoppen, sonst Menü schließen |
 | S | Testgeschwindigkeit 1 → 2 → 3 → 1 |
@@ -44,6 +87,15 @@ Stufenwerte sind keine kalibrierten Zeitangaben.
 Testschritte enthalten noch keine Spielsimulation, und der Bildschirm wird
 nicht bei jedem Schritt vollständig neu gezeichnet. Der Zähler hilft nur,
 die Testcart und spätere Builds unter denselben Bedingungen zu vergleichen.
+Die Testschritte sind absichtlich durch 6.000, 3.000 beziehungsweise
+1.500 Hauptschleifendurchläufe begrenzt; auch die Tastenwiederholung hat
+eine Wartezeit. Das ist keine Messung der maximalen Spielgeschwindigkeit.
+
+Das vollständige Neuzeichnen und die Menüanzeige wurden optimiert. Im
+Z80-Modell benötigt der aktuelle komplette Neuaufbau etwa 2,22 Millionen
+statt 4,00 Millionen Zyklen, das Öffnen des Baumenüs etwa 2,69 Millionen statt
+8,12 Millionen. Das sind Modellwerte ohne Nachweis der tatsächlichen
+Gerätezeit; das fertige Spiel und seine KI sind damit nicht gemessen.
 
 ### Optionale Sprachproben
 
@@ -58,7 +110,11 @@ wird ein Fehler angezeigt. Laufende Ausgabe nicht mit einer zweiten Probe
 Das zeigt weder das NMI-Timing noch das Verhalten des echten Sprachchips.
 
 Bei früheren Versuchen gab es Knacksen und mögliche Obertöne; die Ursache ist
-offen. **Auch diese Kombination ist nicht als elektrisch sicher bestätigt.**
+offen. Bei einer früheren Cart wurde beim Sprachstart der ganze Bildschirm
+neu gezeichnet. Nachdem dies entfernt wurde, meldete der Nutzer, dass die
+Sprachausgabe nicht mehr flackert. Ein elektrisches Risiko ist dadurch
+nicht ausgeschlossen.
+**Auch diese Kombination ist nicht als elektrisch sicher bestätigt.**
 Die Grafik kann ohne Sprachausgabe getestet werden. Bei ungewöhnlichem
 Knacken, Displayflackern, Spannungseinbruch oder Hängen sofort ausschalten
 und den Versuch nicht wiederholen.
@@ -72,7 +128,9 @@ make -C examples/leaderlomania6000 cart
 ```
 
 Der Build prüft Linkergrenzen, 64-KiB-Format, Tastaturmatrix, Cursor,
-Parteizeichen, Menüs, Zähler und beide LPC-Streams im Z80-Modell. Die
+Kartenränder, Wasserloch und Wasserauswahl, Koordinaten, Marker,
+Gruppensummen, Namensauswahl, Geländeränder, Gebäudezustände, Menüs, Zähler, Zeichenkosten
+und beide LPC-Streams im Z80-Modell. Die
 Wiedergabe wird simuliert, nicht mit einem echten Chip geprüft. Erzeugt wird
 eine BIN mit UTC-Zeitstempel; nur die drei neuesten BINs dieser Testcart
 bleiben erhalten.
@@ -160,8 +218,8 @@ eines anderen kommerziellen Spiels nicht automatisch frei verwendbar.
 * Vier gut unterscheidbare Partei-Symbole, möglichst 4 × 4 oder 5 × 5 Pixel,
   sollen sowohl Trupps als auch Sektorbesitzer auf der Karte kennzeichnen.
   Besitz und anwesende Truppen sind nicht dasselbe: Umkämpfte Felder müssen
-  zusätzliche Parteien gesondert sichtbar machen. Die Darstellung für
-  mehrere anwesende Parteien muss noch erprobt werden.
+  zusätzliche Parteien gesondert sichtbar machen. Die vier Kartenviertel
+  der Testcart sind dafür ein noch am Gerät zu erprobender Vorschlag.
 * Zahlen und Menüs benötigen kleine, lesbare Schrift. Das Repository bietet
   bereits 4 × 6 und 4 × 7 neben den in TTS und MegaCart verwendeten
   6 × 8 Pixeln. Laut Nutzerrückmeldung ist 4 × 6 gerade noch lesbar; die
@@ -222,6 +280,16 @@ folgende Mechaniken als Orientierung für die eigene Umsetzung:
 
 Diese Liste beschreibt das Vorbild und die gewünschte Richtung, keine
 fertige oder vollständig nachgebildete Implementierung.
+
+### Gebäudeabwehr: möglicher vereinfachter Einstieg
+
+Gebäudeabwehr muss nicht von vornherein entfallen: Ein möglicher erster
+Schritt wäre höchstens ein zugewiesener Verteidigertyp pro Gebäude, ohne
+zusätzliches Sprite. Ein Byte je Gebäude für „leer“ oder den Typ ergäbe
+bei 16 Feldern mit je vier Gebäuden 64 Bytes; Gebäudezustand, Kampfzeitgeber,
+weitere Spielzustände und KI kämen hinzu. Wirkung, Bedienung und Balance
+wären noch festzulegen und auf dem Gerät zu messen. Die Testcart enthält
+noch weder Verteidiger noch Kampflogik.
 
 ## Sprache und Kampfsounds: spätere Möglichkeit
 

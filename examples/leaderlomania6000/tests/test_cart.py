@@ -95,6 +95,28 @@ def frame_energies(stream):
             return energies
 
 
+def pixel(cpu, x, y):
+    value = cpu.memory[0xE000 + y * 30 + x // 8]
+    return bool(value & (0x80 >> (x & 7)))
+
+
+def screen_glyph(cpu, x, y):
+    return [
+        sum(pixel(cpu, x + dx, y + dy) << (3 - dx) for dx in range(4))
+        for dy in range(6)
+    ]
+
+
+def font_glyph(cpu, character):
+    address = symbols["_console_font_4x6_font_bitmap"] + ord(character) * 6
+    return [value >> 4 for value in cpu.memory[address:address + 6]]
+
+
+def screen_symbol(cpu, x, y):
+    return [sum(pixel(cpu, x + dx, y + dy) << (4 - dx) for dx in range(5))
+            for dy in range(5)]
+
+
 class CartridgeTest(unittest.TestCase):
     def test_timestamped_27c512_and_retention(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -160,10 +182,10 @@ class CartridgeTest(unittest.TestCase):
         before = bytes(m.cpu.memory[0xE000:0xEBB8])
         self.assertGreater(sum(bool(value) for value in before), 100)
         for xpos, expected in (
-            (43, [4, 14, 31, 14, 4]),
-            (139, [17, 10, 4, 10, 17]),
-            (151, [31, 17, 17, 17, 31]),
-            (163, [4, 10, 17, 10, 4]),
+            (58, [4, 14, 31, 14, 4]),
+            (63, [17, 10, 4, 10, 17]),
+            (68, [31, 17, 17, 17, 31]),
+            (150, [17, 10, 4, 10, 17]),
         ):
             symbol = [
                 sum(bool(before[y * 30 + x // 8] & (0x80 >> (x & 7))) << (xpos + 4 - x)
@@ -177,8 +199,491 @@ class CartridgeTest(unittest.TestCase):
         self.assertEqual(m.byte("cursor_x"), 8)
         self.assertEqual(bytes(m.cpu.memory[0xE000:0xEBB8]), before)
         m.call("process_key", 4)
+        m.call("process_key", 4)
         m.call("process_key", 5)
         self.assertEqual(m.byte("selected"), 1)
+
+    def test_map_borders_coordinates_selection_and_troop_blink(self):
+        m = Machine()
+        for x, character in ((24, "1"), (28, "-"), (32, "1")):
+            self.assertEqual(screen_glyph(m.cpu, x, 2), font_glyph(m.cpu, character))
+        self.assertTrue(pixel(m.cpu, 5, 18))
+        self.assertTrue(pixel(m.cpu, 23, 13))
+        m.set_word(symbols["_demo_tick"], 0)
+        m.set_word(symbols["_counter"], 5999)
+        m.call("update_demo")
+        self.assertFalse(pixel(m.cpu, 23, 13))
+        m.set_byte("cursor_x", 32)
+        m.set_byte("cursor_y", 16)
+        m.call("process_key", 5)
+        self.assertEqual(m.byte("selected"), 3)
+        self.assertFalse(pixel(m.cpu, 5, 18))
+        self.assertTrue(pixel(m.cpu, 38, 19))
+        for x, character in ((24, "1"), (28, "-"), (32, "4")):
+            self.assertEqual(screen_glyph(m.cpu, x, 2), font_glyph(m.cpu, character))
+        m.set_byte("cursor_y", 40)
+        m.call("process_key", 5)
+        self.assertEqual(m.byte("selected"), 15)
+        for x, character in ((24, "4"), (28, "-"), (32, "4")):
+            self.assertEqual(screen_glyph(m.cpu, x, 2), font_glyph(m.cpu, character))
+
+    def test_scene_and_menu_have_frames_and_separate_buildings(self):
+        m = Machine()
+        for x in range(42, 184):
+            self.assertTrue(pixel(m.cpu, x, 0))
+            self.assertTrue(pixel(m.cpu, x, 86))
+        for y in range(0, 87):
+            self.assertTrue(pixel(m.cpu, 42, y))
+            self.assertTrue(pixel(m.cpu, 183, y))
+        for y in range(30, 73):
+            for x in (112, 113):
+                self.assertFalse(pixel(m.cpu, x, y))
+        for y in (46, 47, 48, 55, 56):
+            for x in range(96, 130):
+                self.assertFalse(pixel(m.cpu, x, y))
+        first_rows = (b"\xf9\x9f", b"\x18\x18", b"\x11\x11")
+        for building, first_row in enumerate(first_rows):
+            x = 96 + (building & 1) * 18
+            y = 30 + (building >> 1) * 27
+            for dx in range(16):
+                self.assertEqual(pixel(m.cpu, x + dx, y),
+                                 bool(first_row[dx // 8] & (0x80 >> (dx & 7))))
+            for dy in range(16):
+                for dx in range(16):
+                    self.assertEqual(pixel(m.cpu, x + dx, y + dy),
+                                     pixel(m.cpu, x + dx, y + 15 - dy))
+            for dy in range(4, 12):
+                for dx in range(4, 12):
+                    self.assertFalse(pixel(m.cpu, x + dx, y + dy))
+        for y in range(49, 73):
+            for x in range(114, 130):
+                self.assertFalse(pixel(m.cpu, x, y))
+        for y in (14, 23, 26, 35, 38, 47, 50, 59, 62, 71):
+            for x in range(188, 239):
+                self.assertTrue(pixel(m.cpu, x, y))
+        for top in (14, 26, 38, 50, 62):
+            for y in range(top, top + 10):
+                self.assertTrue(pixel(m.cpu, 188, y))
+                self.assertTrue(pixel(m.cpu, 238, y))
+        for x, y, label in ((98, 23, "100"), (118, 23, "75"), (100, 50, "30")):
+            for offset, character in enumerate(label):
+                self.assertEqual(screen_glyph(m.cpu, x + offset * 4, y),
+                                 font_glyph(m.cpu, character))
+
+    def test_terrain_edge_reflects_adjacent_water_and_land(self):
+        m = Machine()
+        land = (1, 1, 1, 1, 1, 0, 1, 0, 0, 1, 1, 1, 0, 0, 1, 1)
+
+        def is_land(row, column):
+            return 0 <= row < 4 and 0 <= column < 4 and land[row * 4 + column]
+
+        for row in range(4):
+            for column in range(4):
+                if not is_land(row, column):
+                    continue
+                m.set_byte("cursor_x", 8 + column * 8)
+                m.set_byte("cursor_y", 16 + row * 8)
+                m.call("process_key", 5)
+                self.assertEqual(m.byte("selected"), row * 4 + column)
+                for i in range(4, 37):
+                    self.assertEqual(pixel(m.cpu, 92 + i, 19),
+                                     not is_land(row - 1, column) or i % 3 == 0)
+                    self.assertEqual(pixel(m.cpu, 92 + i, 75),
+                                     not is_land(row + 1, column) or i % 3 == 0)
+                for i in range(4, 53):
+                    self.assertEqual(pixel(m.cpu, 92, 19 + i),
+                                     not is_land(row, column - 1) or i % 3 == 0)
+                    self.assertEqual(pixel(m.cpu, 132, 19 + i),
+                                     not is_land(row, column + 1) or i % 3 == 0)
+
+    def test_only_present_units_show_up_to_three_symbols_and_one_sum(self):
+        m = Machine()
+        for i, shape in enumerate(((4, 14, 31, 14, 4), (17, 10, 4, 10, 17),
+                                   (31, 17, 17, 17, 31))):
+            self.assertEqual(screen_symbol(m.cpu, 58 + i * 5, 12), list(shape))
+        for x, character in ((78, "2"), (82, "0"), (170, "1"), (174, "7")):
+            self.assertEqual(screen_glyph(m.cpu, x, 13), font_glyph(m.cpu, character))
+        for side, row in ((44, 7), (136, 2), (136, 4)):
+            for y in range(12 + row * 8, 20 + row * 8):
+                for x in range(side, side + 47):
+                    self.assertFalse(pixel(m.cpu, x, y))
+        self.assertEqual(screen_symbol(m.cpu, 63, 36), [0] * 5)
+        self.assertEqual(screen_symbol(m.cpu, 68, 36), [4, 10, 17, 10, 4])
+        for x, character in ((78, "1"), (82, "0")):
+            self.assertEqual(screen_glyph(m.cpu, x, 37), font_glyph(m.cpu, character))
+
+        base = symbols["_forces_count"]
+        m.cpu.memory[base + 2] = 0
+        m.call("redraw")
+        self.assertEqual(screen_symbol(m.cpu, 68, 12), [0] * 5)
+        for x, character in ((78, "1"), (82, "7")):
+            self.assertEqual(screen_glyph(m.cpu, x, 13), font_glyph(m.cpu, character))
+        m.cpu.memory[base] = 0
+        m.cpu.memory[base + 1] = 0
+        m.call("redraw")
+        for y in range(12, 20):
+            for x in range(44, 91):
+                self.assertFalse(pixel(m.cpu, x, y))
+        for side in range(2):
+            for offset in range(3):
+                m.cpu.memory[base + side * 27 + offset] = 99
+        m.call("redraw")
+        for x in (74, 166):
+            for i, character in enumerate("297"):
+                self.assertEqual(screen_glyph(m.cpu, x + i * 4, 13),
+                                 font_glyph(m.cpu, character))
+
+    def test_every_unit_row_matches_its_nonzero_groups(self):
+        m = Machine()
+        shapes = ((4, 14, 31, 14, 4), (17, 10, 4, 10, 17),
+                  (31, 17, 17, 17, 31), (4, 10, 17, 10, 4))
+        sprites = {}
+        for side, x in enumerate((44, 136)):
+            for unit in range(9):
+                offset = (side * 9 + unit) * 3
+                counts = [m.cpu.memory[symbols["_forces_count"] + offset + i]
+                          for i in range(3)]
+                self.assertTrue(all(count <= 99 for count in counts))
+                owners = [m.cpu.memory[symbols["_forces_owner"] + offset + i]
+                          for i in range(3)]
+                y = 12 + unit * 8
+                sprite = tuple(sum(pixel(m.cpu, x + 6 + dx, y + dy) << (7 - dx)
+                                   for dx in range(8)) for dy in range(8))
+                for dy in range(8):
+                    self.assertFalse(pixel(m.cpu, x + 4, y + dy))
+                    self.assertFalse(pixel(m.cpu, x + 5, y + dy))
+                if sum(counts):
+                    self.assertTrue(any(sprite))
+                    if unit in sprites:
+                        self.assertEqual(sprite, sprites[unit])
+                    sprites[unit] = sprite
+                else:
+                    self.assertFalse(any(sprite))
+                for i, (count, owner) in enumerate(zip(counts, owners)):
+                    expected = list(shapes[owner - 1]) if count else [0] * 5
+                    self.assertEqual(screen_symbol(m.cpu, x + 14 + i * 5, y), expected)
+                initial = "KSBALRMPF"[unit] if sum(counts) else " "
+                expected = font_glyph(m.cpu, initial) if initial != " " else [0] * 6
+                self.assertEqual(screen_glyph(m.cpu, x, y + 1), expected)
+                total = str(sum(counts)) if sum(counts) else ""
+                total = total.rjust(3)
+                for i, character in enumerate(total):
+                    expected = font_glyph(m.cpu, character) if character != " " else [0] * 6
+                    self.assertEqual(screen_glyph(m.cpu, x + 30 + i * 4, y + 1), expected)
+        self.assertEqual(len(sprites), 9)
+        self.assertEqual(len(set(sprites.values())), 9)
+
+    def test_selecting_present_unit_shows_name_and_clears_on_field_change(self):
+        names = ("KEULE", "SPEER", "BOGEN", "AXT", "LANZE",
+                 "REITER", "MUSKETE", "PANZER", "FLUGZEUG")
+        m = Machine()
+        for _ in range(10):
+            m.call("process_key", 4)
+        m.call("process_key", 1)
+        m.call("process_key", 5)
+        self.assertEqual(m.byte("selected_unit"), 0)
+        for i, character in enumerate("E:KEULE"):
+            self.assertEqual(screen_glyph(m.cpu, 156 + i * 4, 90),
+                             font_glyph(m.cpu, character))
+        m = Machine()
+        m.set_byte("cursor_x", 48)
+        m.set_byte("cursor_y", 68)
+        m.call("redraw")
+        m.call("process_key", 5)
+        self.assertEqual(m.byte("selected_unit"), 255)
+        for side in range(2):
+            for unit, name in enumerate(names):
+                offset = (side * 9 + unit) * 3
+                m.cpu.memory[symbols["_forces_count"] + offset] = 1
+                m.set_byte("cursor_x", 48 + side * 92)
+                m.set_byte("cursor_y", 12 + unit * 8)
+                m.call("redraw")
+                m.call("process_key", 5)
+                self.assertEqual(m.byte("selected_unit"), unit)
+                for i, character in enumerate("E:" + name):
+                    self.assertEqual(screen_glyph(m.cpu, 156 + i * 4, 90),
+                                     font_glyph(m.cpu, character))
+                for x in range(156 + (2 + len(name)) * 4, 204):
+                    for y in range(90, 96):
+                        self.assertFalse(pixel(m.cpu, x, y))
+        m.call("process_key", 7)
+        self.assertEqual(m.byte("selected_unit"), 8)
+        for i, character in enumerate("E:FLUGZEUG"):
+            self.assertEqual(screen_glyph(m.cpu, 156 + i * 4, 90),
+                             font_glyph(m.cpu, character))
+        m.set_byte("cursor_x", 16)
+        m.set_byte("cursor_y", 24)
+        m.call("redraw")
+        m.call("process_key", 5)
+        self.assertEqual(m.byte("selected"), 5)
+        self.assertEqual(m.byte("selected_unit"), 255)
+        m.set_byte("cursor_x", 48)
+        m.set_byte("cursor_y", 12)
+        m.call("redraw")
+        m.call("process_key", 5)
+        self.assertEqual(m.byte("selected_unit"), 255)
+
+    def test_hotkey_labels_and_removed_speed_menu_entry(self):
+        m = Machine()
+        for x, y, label in ((0, 90, "(S):"), (192, 16, "(B)AU"),
+                            (192, 28, "(F)ORSCH"), (192, 40, "(A)RMEE"),
+                            (192, 52, "(LEER)PAUSE"), (192, 64, "(ESC) STOP")):
+            for i, character in enumerate(label):
+                self.assertEqual(screen_glyph(m.cpu, x + i * 4, y),
+                                 font_glyph(m.cpu, character))
+        m.set_byte("cursor_x", 200)
+        m.set_byte("cursor_y", 76)
+        m.call("redraw")
+        m.call("process_key", 5)
+        self.assertEqual(m.byte("speed"), 1)
+        self.assertEqual(m.byte("paused"), 0)
+        self.assertEqual(m.byte("menu"), 0)
+        m.call("process_key", 7)
+        self.assertEqual(m.byte("speed"), 2)
+
+    def test_destroyed_building_is_hidden_and_can_reappear(self):
+        m = Machine()
+        for y in range(49, 73):
+            for x in range(114, 130):
+                self.assertFalse(pixel(m.cpu, x, y))
+        health = symbols["_building_health"] + 3
+        m.cpu.memory[health] = 1
+        m.call("redraw")
+        self.assertEqual(screen_glyph(m.cpu, 120, 50), font_glyph(m.cpu, "1"))
+        self.assertTrue(pixel(m.cpu, 117, 57))
+        for y in range(61, 69):
+            for x in range(118, 126):
+                self.assertFalse(pixel(m.cpu, x, y))
+        m.cpu.memory[health] = 0
+        m.call("redraw")
+        for y in range(49, 73):
+            for x in range(114, 130):
+                self.assertFalse(pixel(m.cpu, x, y))
+
+    def test_troop_blink_preserves_cursor_and_other_pixels(self):
+        m = Machine()
+        m.set_byte("cursor_x", 5)
+        m.set_byte("cursor_y", 13)
+        m.call("redraw")
+        before = bytes(m.cpu.memory[0xE000:0xEA8C])
+        for dy in range(8):
+            for dx in range(8):
+                self.assertEqual(pixel(m.cpu, 23 + dx, 13 + dy),
+                                 dy < 3 and dx % 4 < 3)
+        for dy in range(8):
+            for dx in range(8):
+                self.assertEqual(pixel(m.cpu, 14 + dx, 31 + dy),
+                                 dx % 4 < 3 and dy % 4 < 3)
+        m.set_word(symbols["_demo_tick"], 0)
+        m.set_word(symbols["_counter"], 5999)
+        m.call("update_demo")
+        after = bytes(m.cpu.memory[0xE000:0xEA8C])
+        changed = {
+            (x, y) for y in range(90) for x in range(240)
+            if bool(before[y * 30 + x // 8] & (0x80 >> (x & 7))) !=
+            bool(after[y * 30 + x // 8] & (0x80 >> (x & 7)))
+        }
+        allowed = {
+            (5 + (i & 3) * 9 + dx, 13 + (i >> 2) * 9 + dy)
+            for i, mask in ((0, 1), (2, 3), (3, 4), (10, 8),
+                            (6, 7), (9, 15), (14, 2))
+            for dx in range(8) for dy in range(8)
+        }
+        self.assertTrue(changed)
+        self.assertLessEqual(changed, allowed)
+        for y in range(8):
+            expected = (31, 17, 17, 17, 31)[y - 1] if 1 <= y <= 5 else 0
+            for x in range(8):
+                bit = bool(expected & (16 >> (x - 1))) if 1 <= x <= 5 else False
+                self.assertEqual(pixel(m.cpu, 14 + x, 31 + y), bit)
+        m.call("process_key", 4)
+        self.assertTrue(pixel(m.cpu, 5, 13))
+        m.call("process_key", 15)
+        self.assertFalse(pixel(m.cpu, 5, 13))
+
+    def test_map_quadrants_and_all_field_selection(self):
+        land = (1, 1, 1, 1, 1, 0, 1, 0, 0, 1, 1, 1, 0, 0, 1, 1)
+        owners = (1, 1, 0, 0, 1, 0, 2, 0, 0, 3, 0, 2, 0, 0, 4, 4)
+        troops = (1, 0, 3, 4, 0, 0, 7, 0, 0, 15, 8, 0, 0, 0, 2, 0)
+        shapes = ((4, 14, 31, 14, 4), (17, 10, 4, 10, 17),
+                  (31, 17, 17, 17, 31), (4, 10, 17, 10, 4))
+        m = Machine()
+        m.set_byte("cursor_x", 200)
+        m.set_byte("cursor_y", 88)
+        m.call("redraw")
+        for phase in (0, 1):
+            for i, (owner, mask) in enumerate(zip(owners, troops)):
+                for dy in range(8):
+                    for dx in range(8):
+                        has_symbol = (owner and 1 <= dx <= 5 and 1 <= dy <= 5
+                                      and bool(shapes[owner - 1][dy - 1] & (16 >> (dx - 1))))
+                        has_troop = (not phase and
+                                     dx % 4 < 3 and dy % 4 < 3 and
+                                     mask & (1 << ((dy // 4) * 2 + dx // 4)))
+                        if not phase and mask and (dx % 4 == 3 or dy % 4 == 3):
+                            has_symbol = False
+                        wave = (dx - 1 in range(6) and
+                                dy in (1 + (dx - 1 in (0, 3, 4)),
+                                       4 + (dx - 1 in (0, 3, 4))))
+                        expected = (bool(has_symbol or has_troop) if land[i] else wave) ^ (i == 0)
+                        self.assertEqual(pixel(m.cpu, 5 + (i & 3) * 9 + dx,
+                                               13 + (i >> 2) * 9 + dy), expected,
+                                         f"field={i} x={dx} y={dy} phase={phase}")
+            for row in range(4):
+                for column in range(4):
+                    i = row * 4 + column
+                    for offset in range(1, 9):
+                        x, y = 4 + column * 9, 12 + row * 9
+                        self.assertEqual(pixel(m.cpu, x + offset, y),
+                                         bool(land[i] or (row > 0 and land[i - 4])))
+                        self.assertEqual(pixel(m.cpu, x, y + offset),
+                                         bool(land[i] or (column > 0 and land[i - 1])))
+                        self.assertEqual(pixel(m.cpu, x + offset, y + 9),
+                                         bool(land[i] or (row < 3 and land[i + 4])))
+                        self.assertEqual(pixel(m.cpu, x + 9, y + offset),
+                                         bool(land[i] or (column < 3 and land[i + 1])))
+            if not phase:
+                m.set_word(symbols["_counter"], 5999)
+                m.call("update_demo")
+        for row in range(4):
+            for column in range(4):
+                m.set_byte("cursor_x", 8 + column * 8)
+                m.set_byte("cursor_y", 16 + row * 8)
+                m.call("process_key", 5)
+                i = row * 4 + column
+                self.assertEqual(m.byte("selected"), i)
+
+    def test_marker_blinks_twice_per_demo_step_and_stops_when_paused(self):
+        m = Machine()
+        for speed, period in ((1, 6000), (2, 3000), (3, 1500)):
+            m.call("process_key", 15)
+            m.set_byte("speed", speed)
+            self.assertTrue(pixel(m.cpu, 23, 13))
+            m.set_word(symbols["_counter"], period // 2 - 1)
+            m.call("update_demo")
+            self.assertEqual(m.byte("blink_phase"), 1)
+            self.assertEqual(m.word(symbols["_demo_tick"]), 0)
+            self.assertFalse(pixel(m.cpu, 23, 13))
+            m.set_word(symbols["_counter"], period - 1)
+            m.call("update_demo")
+            self.assertEqual(m.byte("blink_phase"), 0)
+            self.assertEqual(m.word(symbols["_demo_tick"]), 1)
+            self.assertTrue(pixel(m.cpu, 23, 13))
+        m.set_word(symbols["_counter"], 749)
+        m.call("process_key", 8)
+        m.call("update_demo")
+        self.assertEqual(m.byte("blink_phase"), 0)
+        self.assertEqual(m.word(symbols["_counter"]), 749)
+        m.call("process_key", 8)
+        m.call("update_demo")
+        self.assertEqual(m.byte("blink_phase"), 1)
+        m.call("process_key", 15)
+        self.assertEqual(m.byte("blink_phase"), 0)
+
+    def test_water_including_enclosed_hole_displays_no_island(self):
+        m = Machine()
+        for row, column in ((1, 1), (1, 3), (2, 0), (3, 0), (3, 1)):
+            m.set_byte("cursor_x", 8 + column * 8)
+            m.set_byte("cursor_y", 16 + row * 8)
+            m.call("process_key", 5)
+            self.assertEqual(m.byte("selected"), row * 4 + column)
+            for i, character in enumerate("WASSER"):
+                self.assertEqual(screen_glyph(m.cpu, 100 + i * 4, 40),
+                                 font_glyph(m.cpu, character))
+            for y in range(1, 86):
+                for x in range(43, 183):
+                    if not (100 <= x < 124 and 40 <= y < 46):
+                        self.assertFalse(pixel(m.cpu, x, y))
+            m.set_byte("cursor_x", 200)
+            m.set_byte("cursor_y", 88)
+            m.call("redraw")
+            water_x, water_y = 5 + column * 9, 13 + row * 9
+            self.assertTrue(pixel(m.cpu, water_x, water_y))
+            self.assertFalse(pixel(m.cpu, water_x + 2, water_y + 1))
+        m.set_byte("cursor_x", 8)
+        m.set_byte("cursor_y", 16)
+        m.call("process_key", 5)
+        self.assertEqual(m.byte("selected"), 0)
+        self.assertTrue(pixel(m.cpu, 96, 30))
+
+    def test_blink_and_audio_completion_update_together(self):
+        m = Machine()
+        m.call("process_key", 9)
+        self.assertEqual(m.byte("audio_active"), 1)
+        m.set_word(0xF981, m.word(0xF983) + 1)
+        m.set_word(symbols["_counter"], 2999)
+        m.cpu.set_breakpoint(symbols["_lcd_clear"])
+        m.call("update_demo")
+        m.cpu.clear_breakpoint(symbols["_lcd_clear"])
+        self.assertEqual(m.byte("audio_active"), 0)
+        self.assertEqual(m.byte("blink_phase"), 1)
+        for x, character in ((84, "1"), (88, "/"), (92, "2")):
+            self.assertEqual(screen_glyph(m.cpu, x, 90), font_glyph(m.cpu, character))
+
+    def test_overlay_menu_and_rows_are_framed(self):
+        m = Machine()
+        before = bytes(m.cpu.memory[0xE000:0xEBB8])
+        for key in (11, 12, 13):
+            m.call("process_key", key)
+            for x in range(80, 184):
+                self.assertTrue(pixel(m.cpu, x, 16))
+                self.assertTrue(pixel(m.cpu, x, 75))
+            for y in (18, 26, 30, 38, 42, 50, 54, 62):
+                for x in range(82, 182):
+                    self.assertTrue(pixel(m.cpu, x, y))
+            for y in range(16, 76):
+                self.assertTrue(pixel(m.cpu, 80, y))
+                self.assertTrue(pixel(m.cpu, 183, y))
+        m.call("process_key", 6)
+        self.assertEqual(m.byte("menu"), 0)
+        self.assertEqual(bytes(m.cpu.memory[0xE000:0xEBB8]), before)
+
+    def test_redraw_and_open_menu_cycle_cost(self):
+        for name, argument, ceiling in (("redraw", 0, 2500000),
+                                        ("process_key", 11, 3000000)):
+            with self.subTest(name=name):
+                m = Machine()
+                m.cpu.pc = symbols["_" + name]
+                m.cpu.sp = 0xCFF0
+                m.cpu.a = argument
+                m.cpu.set_memory_block(m.cpu.sp, b"\x00\x40")
+                m.cpu.set_breakpoint(0x4000)
+                m.cpu.ticks_to_stop = ceiling
+                while m.cpu.pc != 0x4000 and m.cpu.ticks_to_stop:
+                    m.cpu.run()
+                self.assertEqual(m.cpu.pc, 0x4000, f"{name} exceeds {ceiling} Z80 cycles")
+
+    def test_all_menu_buttons_can_be_selected(self):
+        for entry in range(5):
+            with self.subTest(entry=entry):
+                m = Machine()
+                if entry == 4:
+                    m.call("process_key", 9)
+                m.set_byte("cursor_x", 200)
+                m.set_byte("cursor_y", 16 + entry * 12)
+                m.call("redraw")
+                m.call("process_key", 5)
+                if entry < 3:
+                    self.assertEqual(m.byte("menu"), entry + 1)
+                elif entry == 3:
+                    self.assertEqual(m.byte("paused"), 1)
+                else:
+                    self.assertEqual(m.byte("audio_active"), 0)
+        m = Machine()
+        m.set_byte("cursor_x", 200)
+        m.set_byte("cursor_y", 24)
+        m.call("redraw")
+        m.call("process_key", 5)
+        self.assertEqual(m.byte("menu"), 0)
+
+    def test_sound_and_status_changes_do_not_clear_screen(self):
+        m = Machine()
+        before = bytes(m.cpu.memory[0xE000:0xEA8C])
+        m.cpu.set_breakpoint(symbols["_lcd_clear"])
+        for key in (9, 7, 8, 15, 6, 10, 6):
+            m.call("process_key", key)
+            self.assertEqual(bytes(m.cpu.memory[0xE000:0xEA8C]), before)
+        m.cpu.clear_breakpoint(symbols["_lcd_clear"])
 
     def test_menu_speed_pause_and_background_progress(self):
         m = Machine()

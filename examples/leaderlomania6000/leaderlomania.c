@@ -7,6 +7,11 @@ typedef struct {
 	word bits;
 } unit_t;
 
+typedef struct {
+	byte count;
+	byte owner;
+} detachment_t;
+
 #include "../../chat-sicherung/tts_units_custom_cut_20261227.h"
 
 __sfr __at 0x10 speech_control;
@@ -33,18 +38,65 @@ __sfr __at 0x11 speech_data;
 #define K_OFF 14
 #define K_RESET 15
 
-byte cursor_x, cursor_y, selected, speed, paused, menu;
+#define MAP_X 4
+#define MAP_Y 12
+#define MAP_STEP 9
+#define MAP_SIZE (4 * MAP_STEP)
+
+byte cursor_x, cursor_y, selected, speed, paused, menu, blink_phase;
+byte selected_unit;
 byte audio_active, audio_error;
 word audio_end, demo_tick;
+byte building_health[4], forces_owner[2][9][3], forces_count[2][9][3];
 static word saved_pos, saved_end, saved_state2;
 byte audio_buffer[64];
 word counter;
 static byte previous_key;
 static word repeat_count;
 
+static const byte island[16] = {
+	1, 1, 1, 1, 1, 0, 1, 0,
+	0, 1, 1, 1, 0, 0, 1, 1
+};
+
 static const byte owners[16] = {
-	1, 1, 0, 0, 1, 0, 2, 2,
-	0, 3, 0, 2, 3, 3, 4, 4
+	1, 1, 0, 0, 1, 0, 2, 0,
+	0, 3, 0, 2, 0, 0, 4, 4
+};
+
+static const byte troops[16] = {
+	1, 0, 3, 4, 0, 0, 7, 0,
+	0, 15, 8, 0, 0, 0, 2, 0
+};
+
+static const detachment_t demo_forces[2][9][3] = {
+	{
+		{{12, 1}, {5, 2}, {3, 3}},
+		{{7, 1}, {0, 2}, {0, 3}},
+		{{3, 1}, {0, 2}, {0, 3}},
+		{{4, 2}, {0, 3}, {6, 4}},
+		{{2, 2}, {0, 2}, {0, 3}},
+		{{8, 1}, {11, 2}, {1, 4}},
+		{{2, 3}, {0, 2}, {0, 4}},
+		{{0, 1}, {0, 2}, {0, 3}},
+		{{1, 4}, {0, 2}, {0, 3}}
+	},
+	{
+		{{9, 2}, {3, 3}, {5, 4}},
+		{{0, 1}, {4, 3}, {0, 4}},
+		{{0, 1}, {0, 2}, {0, 3}},
+		{{11, 2}, {0, 3}, {1, 4}},
+		{{0, 1}, {0, 2}, {0, 3}},
+		{{7, 2}, {8, 3}, {9, 4}},
+		{{6, 1}, {0, 2}, {0, 4}},
+		{{0, 1}, {3, 4}, {0, 3}},
+		{{2, 3}, {0, 2}, {0, 4}}
+	}
+};
+
+static const char * const unit_names[9] = {
+	"KEULE", "SPEER", "BOGEN", "AXT", "LANZE",
+	"REITER", "MUSKETE", "PANZER", "FLUGZEUG"
 };
 
 static const byte symbols[4][5] = {
@@ -54,19 +106,27 @@ static const byte symbols[4][5] = {
 	{4, 10, 17, 10, 4}
 };
 
-static const byte soldiers[8] = {
-	0x18, 0x18, 0x3c, 0x7e, 0x18, 0x18, 0x24, 0x42
+static const byte unit_sprites[9][8] = {
+	{0x3c, 0x7e, 0x7e, 0x3c, 0x18, 0x18, 0x18, 0x00},
+	{0x04, 0x02, 0xfe, 0x02, 0x04, 0x00, 0x00, 0x00},
+	{0x58, 0x64, 0x42, 0x42, 0x42, 0x64, 0x58, 0x00},
+	{0x10, 0x70, 0xf8, 0x70, 0x10, 0x10, 0x10, 0x00},
+	{0x10, 0x1c, 0x1e, 0x10, 0x10, 0x10, 0x10, 0x00},
+	{0x60, 0x70, 0x30, 0x7c, 0xfe, 0x54, 0x44, 0x00},
+	{0x00, 0x06, 0xfe, 0x3c, 0x18, 0x10, 0x00, 0x00},
+	{0x38, 0x3e, 0x7e, 0xfe, 0xaa, 0x7c, 0x00, 0x00},
+	{0x10, 0x10, 0xba, 0xfe, 0x38, 0x10, 0x28, 0x00}
 };
 
 static const byte buildings[4][16] = {
-	{0xf9, 0x9f, 0x81, 0x81, 0xff, 0xff, 0x81, 0x81,
-	 0x99, 0x99, 0x81, 0x81, 0x87, 0xe1, 0x87, 0xe1},
+	{0xf9, 0x9f, 0x81, 0x81, 0xff, 0xff, 0xc0, 0x03,
+	 0xf0, 0x0f, 0x90, 0x09, 0x90, 0x09, 0xf0, 0x0f},
 	{0x18, 0x18, 0x3c, 0x3c, 0x7e, 0x7e, 0xff, 0xff,
-	 0x81, 0x81, 0x99, 0x99, 0xa5, 0xa5, 0xff, 0xff},
+	 0x90, 0x09, 0xd0, 0x0b, 0x90, 0x09, 0xf0, 0x0f},
 	{0x11, 0x11, 0x33, 0x33, 0x77, 0x77, 0xff, 0xff,
-	 0x89, 0x91, 0x89, 0x91, 0x89, 0x91, 0xff, 0xff},
+	 0xb0, 0x0d, 0x90, 0x09, 0xb0, 0x0d, 0xf0, 0x0f},
 	{0x18, 0x18, 0x3c, 0x3c, 0x7e, 0x7e, 0x81, 0x81,
-	 0xa5, 0xa5, 0x99, 0x99, 0x81, 0x81, 0xff, 0xff}
+	 0xf0, 0x0f, 0xa0, 0x05, 0xa0, 0x05, 0xf0, 0x0f}
 };
 
 static void pixel(byte x, byte y, byte on) {
@@ -74,6 +134,11 @@ static void pixel(byte x, byte y, byte on) {
 	byte mask = (byte)(0x80u >> (x & 7));
 	if (on) *p |= mask;
 	else *p &= (byte)~mask;
+}
+
+static void invert_pixel(byte x, byte y) {
+	byte *p = (byte *)LCD_ADDR + (word)y * LCD_SCANLINE_SIZE + (x >> 3);
+	*p ^= (byte)(0x80u >> (x & 7));
 }
 
 static void text(byte x, byte y, const char *s) {
@@ -95,46 +160,91 @@ static void number4(byte x, byte y, word n) {
 	lcd_draw_glypth_at(x + 12, y, '0' + n % 10);
 }
 
-static void square(byte x, byte y, byte width, byte height, byte on) {
-	byte i, j;
-	for (j = 0; j < height; j++)
-		for (i = 0; i < width; i++) pixel(x + i, y + j, on);
+static void number_sum(byte x, byte y, word n) {
+	if (n >= 100) lcd_draw_glypth_at(x, y, '0' + n / 100);
+	if (n >= 10) lcd_draw_glypth_at(x + 4, y, '0' + (n / 10) % 10);
+	lcd_draw_glypth_at(x + 8, y, '0' + n % 10);
+}
+
+static void frame(byte x, byte y, byte width, byte height) {
+	byte i, mask, left_mask, right_mask;
+	byte *top = (byte *)LCD_ADDR + (word)y * LCD_SCANLINE_SIZE + (x >> 3);
+	byte *bottom = top + (word)(height - 1) * LCD_SCANLINE_SIZE;
+	byte *left = top;
+	byte *right = top + ((x + width - 1) >> 3) - (x >> 3);
+	left_mask = (byte)(0x80u >> (x & 7));
+	right_mask = (byte)(0x80u >> ((x + width - 1) & 7));
+	mask = left_mask;
+	for (i = 0; i < width; i++) {
+		*top |= mask;
+		*bottom |= mask;
+		mask >>= 1;
+		if (!mask) {
+			mask = 0x80;
+			top++;
+			bottom++;
+		}
+	}
+	for (i = 0; i < height; i++) {
+		*left |= left_mask;
+		*right |= right_mask;
+		left += LCD_SCANLINE_SIZE;
+		right += LCD_SCANLINE_SIZE;
+	}
+}
+
+static void sprite_row(byte *p, byte shift, byte data) {
+	*p |= data >> shift;
+	if (shift) p[1] |= data << (8 - shift);
 }
 
 static void symbol(byte x, byte y, byte owner) {
-	byte i, j, mask;
+	byte j, shift = x & 7;
+	byte *p = (byte *)LCD_ADDR + (word)y * LCD_SCANLINE_SIZE + (x >> 3);
 	if (!owner || owner > 4) return;
 	for (j = 0; j < 5; j++) {
-		mask = 16;
-		for (i = 0; i < 5; i++, mask >>= 1)
-			if (symbols[owner - 1][j] & mask) pixel(x + i, y + j, 1);
+		sprite_row(p, shift, symbols[owner - 1][j] << 3);
+		p += LCD_SCANLINE_SIZE;
 	}
 }
 
 static void building(byte x, byte y, byte index) {
-	byte j;
+	byte j, row, shift = x & 7;
 	byte *p = (byte *)LCD_ADDR + (word)y * LCD_SCANLINE_SIZE + (x >> 3);
-	for (j = 0; j < 8; j++) {
-		p[0] = buildings[index][j * 2];
-		p[1] = buildings[index][j * 2 + 1];
-		p += LCD_SCANLINE_SIZE;
-	}
-	for (j = 0; j < 8; j++) {
-		p[0] = buildings[index][14 - j * 2];
-		p[1] = buildings[index][15 - j * 2];
+	for (j = 0; j < 16; j++) {
+		row = j < 8 ? j : 15 - j;
+		sprite_row(p, shift, buildings[index][row * 2]);
+		sprite_row(p + 1, shift, buildings[index][row * 2 + 1]);
 		p += LCD_SCANLINE_SIZE;
 	}
 }
 
-static void soldier(byte x, byte y, byte owner, byte count) {
-	byte i, j, mask;
+static void unit_sprite(byte x, byte y, byte unit) {
+	byte j, shift = x & 7;
+	byte *p = (byte *)LCD_ADDR + (word)y * LCD_SCANLINE_SIZE + (x >> 3);
 	for (j = 0; j < 8; j++) {
-		mask = 0x80;
-		for (i = 0; i < 8; i++, mask >>= 1)
-			if (soldiers[j] & mask) pixel(x + i, y + j, 1);
+		sprite_row(p, shift, unit_sprites[unit][j]);
+		p += LCD_SCANLINE_SIZE;
 	}
-	symbol(x + 3, y - 6, owner);
-	number2(x, y + 9, count);
+}
+
+static void render_forces(byte side, byte x) {
+	byte unit, party, y;
+	word sum;
+	for (unit = 0; unit < 9; unit++) {
+		sum = 0;
+		for (party = 0; party < 3; party++)
+			sum += forces_count[side][unit][party];
+		if (!sum) continue;
+		y = 12 + unit * 8;
+		lcd_draw_glypth_at(x, y + 1, unit_names[unit][0]);
+		unit_sprite(x + 6, y, unit);
+		for (party = 0; party < 3; party++) {
+			if (forces_count[side][unit][party])
+				symbol(x + 14 + party * 5, y, forces_owner[side][unit][party]);
+		}
+		number_sum(x + 30, y + 1, sum);
+	}
 }
 
 static void cursor_toggle(void) {
@@ -143,74 +253,182 @@ static void cursor_toggle(void) {
 	for (y = 0; y < 7; y++) {
 		mask = 0x80;
 		for (x = 0; x < 5; x++, mask >>= 1)
-			if (shape[y] & mask) {
-				byte *p = (byte *)LCD_ADDR + (word)(cursor_y + y) * LCD_SCANLINE_SIZE + ((cursor_x + x) >> 3);
-				*p ^= (byte)(0x80u >> ((cursor_x + x) & 7));
-			}
+			if (shape[y] & mask) invert_pixel(cursor_x + x, cursor_y + y);
 	}
 }
 
 static void status(void) {
-	square(0, 90, 240, 8, 0);
-	text(0, 90, "S:");
-	lcd_draw_glypth_at(8, 90, '0' + speed);
-	text(16, 90, paused ? "PAUSE" : "LAEUFT");
-	text(48, 90, "T:");
-	number4(56, 90, demo_tick);
-	if (audio_error == 1) text(76, 90, "SPRACHE BELEGT");
-	else if (audio_error == 2) text(76, 90, "SPRACHE FEHLER");
-	else if (audio_active) text(76, 90, "SPRACHE LAEUFT");
-	else text(76, 90, "1/2 SPRACHE");
+	word i;
+	byte *p = (byte *)LCD_ADDR + 90 * LCD_SCANLINE_SIZE;
+	for (i = 0; i < 8 * LCD_SCANLINE_SIZE; i++) *p++ = 0;
+	text(0, 90, "(S):");
+	lcd_draw_glypth_at(16, 90, '0' + speed);
+	text(24, 90, paused ? "PAUSE" : "LAEUFT");
+	text(56, 90, "T:");
+	number4(64, 90, demo_tick);
+	if (audio_error == 1) text(84, 90, "SPRACHE BELEGT");
+	else if (audio_error == 2) text(84, 90, "SPRACHE FEHLER");
+	else if (audio_active) text(84, 90, "SPRACHE LAEUFT");
+	else text(84, 90, "1/2 SPRACHE");
+	if (selected_unit < 9) {
+		text(156, 90, "E:");
+		text(164, 90, unit_names[selected_unit]);
+	}
+}
+
+static void refresh_status(void) {
+	cursor_toggle();
+	status();
+	cursor_toggle();
+}
+
+static void render_map_cell(byte i) {
+	byte j, bits, left_mask, right_mask, shift, x, y, owner = owners[i];
+	byte *p;
+	x = MAP_X + 1 + (i & 3) * MAP_STEP;
+	y = MAP_Y + 1 + (i >> 2) * MAP_STEP;
+	shift = x & 7;
+	left_mask = (byte)(0xffu >> shift);
+	right_mask = shift ? (byte)(0xffu << (8 - shift)) : 0;
+	p = (byte *)LCD_ADDR + (word)y * LCD_SCANLINE_SIZE + (x >> 3);
+	for (j = 0; j < 8; j++) {
+		bits = 0;
+		if (owner && j >= 1 && j <= 5) bits = symbols[owner - 1][j - 1] << 2;
+		if (!blink_phase && troops[i]) {
+			if (j == 3 || j == 7) bits = 0;
+			else {
+				bits &= 0xee;
+				if (troops[i] & (j < 3 ? 1 : 4)) bits |= 0xe0;
+				if (troops[i] & (j < 3 ? 2 : 8)) bits |= 0x0e;
+			}
+		}
+		if (i == selected) bits = ~bits;
+		*p = (*p & (byte)~left_mask) | (bits >> shift);
+		if (shift) p[1] = (p[1] & (byte)~right_mask) | (bits << (8 - shift));
+		p += LCD_SCANLINE_SIZE;
+	}
+}
+
+static void render_troop_markers(void) {
+	byte i;
+	for (i = 0; i < 16; i++) {
+		if (!troops[i]) continue;
+		render_map_cell(i);
+	}
+}
+
+static void render_water(byte i) {
+	byte j, x = MAP_X + 1 + (i & 3) * MAP_STEP;
+	byte y = MAP_Y + 1 + (i >> 2) * MAP_STEP;
+	byte on = i != selected, offset;
+	if (!on) render_map_cell(i);
+	for (j = 0; j < 6; j++) {
+		offset = (j == 0 || j == 3 || j == 4);
+		pixel(x + 1 + j, y + 1 + offset, on);
+		pixel(x + 1 + j, y + 4 + offset, on);
+	}
+}
+
+static void render_terrain(void) {
+	byte i, spacing = 0, mask = 0x08;
+	byte top_water = selected < 4 || !island[selected - 4];
+	byte bottom_water = selected >= 12 || !island[selected + 4];
+	byte left_water = !(selected & 3) || !island[selected - 1];
+	byte right_water = (selected & 3) == 3 || !island[selected + 1];
+	byte *top = (byte *)LCD_ADDR + 19 * LCD_SCANLINE_SIZE + 11;
+	byte *bottom = (byte *)LCD_ADDR + 75 * LCD_SCANLINE_SIZE + 11;
+	byte *left = top;
+	byte *right = top + 5;
+	for (i = 0; i <= 40; i++) {
+		if (top_water || !spacing) *top |= mask;
+		if (bottom_water || !spacing) *bottom |= mask;
+		if (++spacing == 3) spacing = 0;
+		mask >>= 1;
+		if (!mask) {
+			mask = 0x80;
+			top++;
+			bottom++;
+		}
+	}
+	spacing = 0;
+	for (i = 0; i <= 56; i++) {
+		if (left_water || !spacing) *left |= 0x08;
+		if (right_water || !spacing) *right |= 0x08;
+		if (++spacing == 3) spacing = 0;
+		left += LCD_SCANLINE_SIZE;
+		right += LCD_SCANLINE_SIZE;
+	}
 }
 
 static void render_map(void) {
-	byte i, x, y, j;
-	text(4, 2, "KARTE");
+	byte i;
+	text(4, 2, "FELD ");
+	lcd_draw_glypth_at(24, 2, '1' + selected / 4);
+	lcd_draw_glypth_at(28, 2, '-');
+	lcd_draw_glypth_at(32, 2, '1' + selected % 4);
 	for (i = 0; i < 16; i++) {
-		x = 4 + (i & 3) * 8;
-		y = 12 + (i >> 2) * 8;
-		for (j = 0; j < 8; j++) {
-			pixel(x + j, y, 1);
-			pixel(x, y + j, 1);
-		}
-		symbol(x + 2, y + 2, owners[i]);
+		if (island[i]) {
+			frame(MAP_X + (i & 3) * MAP_STEP, MAP_Y + (i >> 2) * MAP_STEP,
+			      MAP_STEP + 1, MAP_STEP + 1);
+			render_map_cell(i);
+		} else render_water(i);
 	}
-	text(4, 48, "FELD");
-	number2(24, 48, selected + 1);
+	text(4, 51, "TRUPP");
+	symbol(6, 60, 1);
+	symbol(14, 60, 2);
+	symbol(6, 68, 3);
+	symbol(14, 68, 4);
 }
 
 static void render_scene(void) {
-	byte i;
-	text(40, 2, "EIGENE");
-	text(136, 2, "GEGNER");
-	for (i = 0; i < 12; i++) {
-		byte x = (i & 3) * 12;
-		byte y = 18 + (i >> 2) * 22;
-		soldier(40 + x, y, 1, i + 1);
-		soldier(136 + x, y, (i % 3) + 2, i + 2);
+	byte i, x, y, health;
+	if (!island[selected]) {
+		text(100, 40, "WASSER");
+		return;
 	}
-	for (i = 0; i < 4; i++)
-		building(96 + (i & 1) * 16, 28 + (i >> 1) * 16, i);
-	text(96, 68, "T M");
-	text(96, 74, "F L");
+	text(44, 2, "VERTEID");
+	text(136, 2, "ANGREIF");
+	render_forces(0, 44);
+	render_forces(1, 136);
+	for (i = 0; i < 4; i++) {
+		health = building_health[i];
+		if (!health) continue;
+		x = 96 + (i & 1) * 18;
+		y = 30 + (i >> 1) * 27;
+		building(x, y, i);
+		if (health >= 100) {
+			lcd_draw_glypth_at(x + 2, y - 7, '0' + health / 100);
+			number2(x + 6, y - 7, health % 100);
+		} else if (health >= 10) number2(x + 4, y - 7, health);
+		else lcd_draw_glypth_at(x + 6, y - 7, '0' + health);
+	}
+	render_terrain();
 }
 
 static void render_menu(void) {
+	byte i;
 	text(192, 2, "TESTCART");
-	text(192, 16, "BAU");
-	text(192, 28, "FORSCH");
-	text(192, 40, "ARMEE");
-	text(192, 52, "S TEMPO");
-	text(192, 64, "LEER PAUSE");
-	text(192, 76, "ESC STOP");
+	text(192, 16, "(B)AU");
+	text(192, 28, "(F)ORSCH");
+	text(192, 40, "(A)RMEE");
+	text(192, 52, "(LEER)PAUSE");
+	text(192, 64, "(ESC) STOP");
+	for (i = 0; i < 5; i++) frame(188, 14 + i * 12, 51, 10);
 }
 
 static void render_overlay(void) {
-	square(80, 16, 104, 60, 0);
-	text(84, 18, menu == 1 ? "BAU" : menu == 2 ? "FORSCHUNG" : "ARMEE");
-	text(84, 30, "NUR ANSICHTSTEST");
-	text(84, 42, "KEINE SPIELREGELN");
-	text(84, 54, "ESC SCHLIESST");
+	byte i, j;
+	byte *p = (byte *)LCD_ADDR + 16 * LCD_SCANLINE_SIZE + 10;
+	for (j = 0; j < 60; j++) {
+		for (i = 0; i < 13; i++) p[i] = 0;
+		p += LCD_SCANLINE_SIZE;
+	}
+	text(84, 19, menu == 1 ? "BAU" : menu == 2 ? "FORSCHUNG" : "ARMEE");
+	text(84, 31, "NUR ANSICHTSTEST");
+	text(84, 43, "KEINE SPIELREGELN");
+	text(84, 55, "(ESC) SCHLIESST");
+	frame(80, 16, 104, 60);
+	for (i = 0; i < 4; i++) frame(82, 18 + i * 12, 100, 9);
 }
 
 void redraw(void) {
@@ -219,6 +437,7 @@ void redraw(void) {
 	render_scene();
 	render_menu();
 	if (menu) render_overlay();
+	frame(42, 0, 142, 87);
 	status();
 	cursor_toggle();
 }
@@ -324,11 +543,14 @@ void audio_poll(void) {
 }
 
 void init_state(void) {
+	byte side, unit, party;
 	cursor_x = 8;
 	cursor_y = 16;
 	selected = 0;
+	selected_unit = 255;
 	speed = 1;
 	paused = 0;
+	blink_phase = 0;
 	menu = 0;
 	audio_active = 0;
 	audio_error = 0;
@@ -336,9 +558,20 @@ void init_state(void) {
 	counter = 0;
 	previous_key = 0;
 	repeat_count = 0;
+	building_health[0] = 100;
+	building_health[1] = 75;
+	building_health[2] = 30;
+	building_health[3] = 0;
+	for (side = 0; side < 2; side++)
+		for (unit = 0; unit < 9; unit++)
+			for (party = 0; party < 3; party++) {
+				forces_count[side][unit][party] = demo_forces[side][unit][party].count;
+				forces_owner[side][unit][party] = demo_forces[side][unit][party].owner;
+			}
 }
 
 void process_key(byte key) {
+	byte entry;
 	if (key == K_OFF) {
 		audio_stop();
 		poweroff();
@@ -354,38 +587,83 @@ void process_key(byte key) {
 		return;
 	}
 	if (key == K_ENTER && !menu) {
-		if (cursor_x >= 4 && cursor_x < 36 && cursor_y >= 12 && cursor_y < 44)
-			selected = ((cursor_y - 12) / 8) * 4 + (cursor_x - 4) / 8;
-		else if (cursor_x >= 192 && cursor_y >= 16 && cursor_y < 48)
-			menu = (cursor_y - 16) / 12 + 1;
-	} else if (key == K_ESCAPE) {
+		if (cursor_x >= MAP_X && cursor_x < MAP_X + MAP_SIZE &&
+		    cursor_y >= MAP_Y && cursor_y < MAP_Y + MAP_SIZE) {
+			entry = ((cursor_y - MAP_Y) / MAP_STEP) * 4 + (cursor_x - MAP_X) / MAP_STEP;
+			if (entry != selected) {
+				selected = entry;
+				selected_unit = 255;
+				redraw();
+			}
+			return;
+		}
+		if (island[selected] && cursor_y >= 12 && cursor_y < 84 &&
+		    ((cursor_x >= 44 && cursor_x < 85) ||
+		     (cursor_x >= 136 && cursor_x < 177))) {
+			byte side = cursor_x >= 136;
+			entry = (cursor_y - 12) / 8;
+			if (forces_count[side][entry][0] || forces_count[side][entry][1] ||
+			    forces_count[side][entry][2]) {
+				selected_unit = entry;
+				refresh_status();
+			}
+			return;
+		}
+		if (cursor_x < 188 || cursor_y < 14 || cursor_y >= 74) return;
+		entry = (cursor_y - 14) / 12;
+		if ((cursor_y - 14) % 12 >= 10) return;
+		if (entry < 3) key = K_BUILD + entry;
+		else if (entry == 3) key = K_PAUSE;
+		else key = K_ESCAPE;
+	}
+	if (key == K_ESCAPE) {
 		if (audio_active) audio_stop();
-		else menu = 0;
+		else if (menu) {
+			menu = 0;
+			redraw();
+			return;
+		}
 	} else if (key == K_SPEED) speed = speed == 3 ? 1 : speed + 1;
 	else if (key == K_PAUSE) paused = !paused;
 	else if (key == K_SOUND1 || key == K_SOUND2) audio_start(key == K_SOUND1 ? 1 : 2);
-	else if (key == K_BUILD) menu = 1;
-	else if (key == K_RESEARCH) menu = 2;
-	else if (key == K_ARMY) menu = 3;
+	else if (key >= K_BUILD && key <= K_ARMY) {
+		menu = key - K_BUILD + 1;
+		redraw();
+		return;
+	}
 	else if (key == K_RESET) {
 		demo_tick = 0;
 		counter = 0;
+		blink_phase = 0;
+		cursor_toggle();
+		render_troop_markers();
+		status();
+		cursor_toggle();
+		return;
 	}
-	redraw();
+	refresh_status();
 }
 
 void update_demo(void) {
 	byte before = audio_active;
+	byte blink = 0, tick = 0;
+	word period = speed == 1 ? 6000 : speed == 2 ? 3000 : 1500;
 	audio_poll();
-	if (!paused && ++counter >= (speed == 1 ? 6000 : speed == 2 ? 3000 : 1500)) {
-		counter = 0;
-		demo_tick = demo_tick == 9999 ? 0 : demo_tick + 1;
+	if (!paused) {
+		if (++counter >= period) {
+			counter = 0;
+			demo_tick = demo_tick == 9999 ? 0 : demo_tick + 1;
+			tick = 1;
+		}
+		if (!counter || counter == period / 2) {
+			blink_phase ^= 1;
+			blink = 1;
+		}
+	}
+	if (blink || tick || before != audio_active) {
 		cursor_toggle();
-		status();
-		cursor_toggle();
-	} else if (before != audio_active) {
-		cursor_toggle();
-		status();
+		if (blink) render_troop_markers();
+		if (tick || before != audio_active) status();
 		cursor_toggle();
 	}
 }
