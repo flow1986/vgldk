@@ -70,6 +70,7 @@ __endasm;
 
 
 
+#ifndef VGLDK_KEYBOARD_MATRIX_ONLY
 // Key codes
 #define KEY_CHARCODE_NONE 0
 #define KEY_NONE	0	// key code for "not a valid key"
@@ -595,4 +596,5 @@ byte keyboard_getchar() {
 //#define getchar keyboard_getchar
 //#define inkey keyboard_inkey
 
+#endif	// VGLDK_KEYBOARD_MATRIX_ONLY
 #endif	//__KEYBOARD_H

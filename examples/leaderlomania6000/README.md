@@ -1,16 +1,99 @@
 # Leaderlomania 6000 – Testcart und Machbarkeitsprüfung
 
-Stand: 28.12.2026. Die neue Wirtschaftsversion ist im Modell getestet,
-**aber noch nicht auf dem Gerät**. Die ältere Grafikdemo lief laut Nutzer
-flackerfrei; bei deren Mess-Cart wurden nach verschiedenen Eingaben
-einschließlich Sprache 74 Bytes Stack-Schreibspur gemeldet. Das ist kein
-garantierter Höchstwert und gilt nicht automatisch für diese Spiel-Cart.
+Stand: 28.12.2026. Aktuell geht es zuerst um den **UI-Entwurf mit
+Beispieldaten**, nicht um ein fertiges Spiel. Die neue UI-Cart und die
+vorherige Menü-Spielcart sind im Modell getestet, **aber noch nicht auf dem
+Gerät**. Die ältere Grafikdemo lief laut Nutzer flackerfrei; bei deren
+Mess-Cart wurden nach verschiedenen Eingaben einschließlich Sprache 74 Bytes
+Stack-Schreibspur gemeldet. Das ist kein garantierter Höchstwert und gilt
+nicht automatisch für neuere Carts.
 
-## Spielbare 27C512-Prototyp-Cart
+## Neue UI-Testcart: Menüs und Waffenrückgabe
 
-[Neue Spiel-Cart herunterladen](out/leaderlomania-game-20261228-131541-112041Z.bin)
+[UI-Testcart herunterladen](out/leaderlomania-ui-20261228-163442-195186Z.bin)
 – 65.536 Bytes, SHA-256
-`224ff269b0503e64b532b03a77d90a7df8ad544c12ae5e35b8b62f4cf0f7faa4`.
+`4fdde39f25a084a6075a4239072c39fe32f19866f86a3f46bab85a8225e37718`.
+
+**Vorher sichern:** Gerätedaten und vorhandenen OneROM-Inhalt sichern; der
+Cartridge-Start verändert RAM und Bildschirm. OneROM als **27C512**
+programmieren; Cart nur bei ausgeschaltetem Gerät einsetzen oder entfernen.
+Bei Hängenbleiben oder unerwartetem Verhalten ausschalten.
+
+### Bedienung
+
+* Pfeiltasten bewegen den Cursor; `ENTER` klickt ein Feld, einen Menüpunkt,
+  einen Waffentyp oder eine Schaltfläche an. Ausgewählt ist zunächst die
+  einzige Beispielburg `1-1` oben links. Ein Punkt auf der Karte bedeutet
+  Wasser, ein Strich eine Beispielburg. Der Cursor blinkt.
+* Links stehen `BAS` für alle Personen in der eigenen Burg einschließlich
+  der zugewiesenen Personen und `TR` für eigene bewaffnete Personen auf dem
+  ausgewählten Feld. Die mittlere Übersicht zeigt `FREI`, `BAU`, `FOR` und
+  `ROH`. Daneben erscheinen die auf dem Feld vorhandenen Waffentypen und
+  ihre Feldzahlen in bis zu neun Zeilen je Seite; rechts stehen statische
+  gegnerische Beispielzahlen.
+* Rechts ein Menü anklicken oder die Taste drücken. `J` und `K` wechseln
+  Einträge; alternativ die Pfeilfelder im Menü anklicken. `+` und `-`
+  funktionieren auch als anklickbare Schaltflächen.
+
+  | Taste | Menü | Was sich ausprobieren lässt |
+  |---|---|---|
+  | `B` | Bau | Projekt auswählen, mit `P` oder Klick auf `PLAN` auswählen/abwählen; mit `+`/`-` Bauleute zuteilen/zurücknehmen. |
+  | `F` | Forschung | Forschungsziel auswählen, `P` oder `PLAN`; mit `+`/`-` Forschende zuteilen/zurücknehmen. |
+  | `M` | Rohstoffe | Beispielrohstoff auswählen; mit `+`/`-` Personen für diesen Rohstoff zuteilen/zurücknehmen. |
+  | `A` | Truppen | Waffentyp wählen; `+` rüstet eine freie Person mit einer gelagerten Waffe aus, `-` holt eine Person dieses Typs vom Feld in die Burg und lagert ihre Waffe ein. `N` erzeugt zu Testzwecken eine zusätzliche Waffe im Lager. |
+  | `G` | Bewegung | Erst Ausgangsfeld wählen, Menü öffnen, dann ein waagerecht oder senkrecht benachbartes Landfeld anklicken. Waffentyp wählen; jedes `+` bewegt eine Person dieses Typs zum Ziel. |
+
+  Arbeitszuweisung, Ausrüstung und Entwaffnung funktionieren nur auf der
+  eigenen Beispielburg `1-1`. Das Menü zeigt den Grund, wenn eine Aktion
+  nicht möglich ist, etwa fehlende freie Personen, leeren Vorrat, kein
+  eigenes Burgfeld oder ein ungültiges Bewegungsziel.
+* `ESC` schließt das Menü, `R` setzt alle Beispieldaten sofort zurück,
+  `OFF` schaltet aus. `D` zeigt die Stack-Schreibspur, ein weiteres `D`
+  kehrt zurück. Die 768 Bytes sind reservierter Messbereich, nicht
+  automatisch der tatsächlich benötigte Stack. `R` setzt die Messung nicht
+  zurück; für einen neuen Messlauf ausschalten und neu starten.
+
+### Beispiel: Waffe behalten und wiederverwenden
+
+1. Auf `1-1` `A` drücken, `KEULE` wählen und `-` drücken: Ein Keulenträger
+   geht in die Burg, eine Person wird frei und eine Keule kommt ins Lager.
+2. `+` drücken: Dieselbe Art Waffe wird aus dem Vorrat wieder ausgegeben;
+   in dieser Demo werden dabei keine Rohstoffe berechnet. `ESC`.
+3. `G` öffnen, das rechte Nachbarfeld `1-2` anklicken, `KEULE` wählen und
+   `+` drücken. `ESC`, anschließend `1-2` als Ausgangsfeld anklicken.
+4. Erneut `G` öffnen, `1-1` als Ziel anklicken und `+` drücken. `ESC`,
+   `1-1` wählen und im Truppenmenü mit `-` die Person in die Burg holen:
+   Die Keule liegt wieder im Lager und kann mit `+` erneut ausgegeben werden.
+
+### Grenzen und Rückmeldung
+
+Dies ist eine **separate UI-Demo**, keine Erweiterung des spielbaren
+Prototyps: Alle Zahlen sind Beispieldaten. `P` merkt nur einen Beispielplan;
+Gebäude, Forschung, Rohstoffkosten, Produktion, Bevölkerungswachstum,
+Kampf, KI, Sprache und Speicherung laufen nicht. `HOLZ`, `STEIN` und `ERZ`
+sind Platzhalter. `N` erzeugt kostenlos Testwaffen. Es gibt nur eine eigene
+Beispielburg; Gegner sind statische Grafik. Mehrere Parteien/Bündnisse pro
+Einheitentyp und Burgbau auf neuen Feldern sind noch nicht simuliert.
+
+Die neun Zeilen je Seite lassen Platz für bis zu drei Partei-Symbole und
+eine gemeinsame Truppenzahl; bisher wird nur ein Symbol pro Seite angezeigt.
+Der Modellzustand ist getrennt von der Darstellung, um eine spätere
+Aufteilung zu erleichtern. Die Cart nutzt derzeit **nur die erste
+16-KiB-Bank**; die übrigen drei sind mit `FF` gefüllt. Bank-Switching im
+Spiel ist noch nicht implementiert: sichere Bankwechsel, Rücksprünge und
+Interrupt-/Sprachzustände müssen später entworfen und am Gerät getestet
+werden.
+
+Bitte am Gerät besonders Lesbarkeit, Bedienung und eventuelles Flackern bei
+Menüaktionen prüfen; Menüs werden dabei vollständig neu gezeichnet. Vor
+`OFF` mit `D` den Stackwert notieren oder fotografieren. Die frühere
+flackerfreie Demo und ihr Stackwert sind keine Messung dieser neuen Cart.
+
+## Vorherige spielbare 27C512-Prototyp-Cart
+
+[Neue Spiel-Cart herunterladen](out/leaderlomania-game-20261228-161933-133569Z.bin)
+– 65.536 Bytes, SHA-256
+`587d9ebb50475a026fab1d32476fb034d8bb529c5fc443935f3652474daf5ceb`.
 Die Cart enthält ein vereinfachtes Echtzeitspiel Mensch gegen Computer auf
 der bekannten 4×4-Karte. Geschwindigkeit, Lesbarkeit, Stabilität und
 Stackbedarf müssen am GL6000SL geprüft werden.
@@ -27,20 +110,29 @@ sind optional; die Warnungen unter „Optionale Sprachproben“ gelten auch hier
    Pfeiltasten den Cursor bewegen und mit Enter ein Kartenfeld wählen.
    Links stehen deine Truppen (`DU`), rechts die der KI; Kartenmarker
    blinken bei Truppenpräsenz. Wasser kann nicht betreten werden.
-2. In einem eigenen Feld zeigt `V` die **freien** Personen, `M` die
-   Rohstoffarbeiter und das `F` links daneben die Forscher. In der Mitte
-   stehen `R` für gewöhnlichen Rohstoff, `E` für seltenen Rohstoff und `F`
-   für die Waffen-/Forschungsstufe 1–3. Oben zeigt `P` den laufenden
-   Forschungsfortschritt und `T` die Simulationsschritte.
-3. Jede Betätigung von `M` teilt eine freie Person den Rohstoffarbeitern zu;
-   `N` nimmt eine zurück. `E` teilt einen Forscher zu, `W` nimmt einen
-   zurück. `B` baut eine Mine. `F` startet ein Forschungsprojekt und `A`
-   bewaffnet **eine** freie Person. `C` baut eine Fabrik, `L` ein Labor.
-   `NICHT MOEGL` bedeutet, dass eine Voraussetzung fehlt. Die fünf
-   Menükästchen rechts sind auch per Cursor/Enter bedienbar: Sie teilen
-   jeweils einen Arbeiter bzw. Forscher zu, bauen eine Mine, starten die
-   Forschung oder bewaffnen eine Person. Zurücknehmen, Fabrik und Labor
-   erfolgen über die genannten Tasten.
+2. Die Übersicht links zeigt `BAS` für alle Personen in der Burg des
+   gewählten Feldes (frei und zugewiesen), `TR` für **deine** bewaffneten
+   Personen auf diesem Feld, `BAU` für Bauarbeiter, `M` für Rohstoffarbeiter
+   und `F` für Forscher. In der Mitte stehen `V` für freie Personen,
+   `R` für gewöhnlichen Rohstoff, `E` für seltenen Rohstoff und `F` für die
+   Waffen-/Forschungsstufe 1–3. Bei einem gegnerischen Feld beziehen sich
+   die Burgwerte auf dessen Bewohner, `TR` aber weiterhin auf deine Truppen.
+   Oben zeigt `P` den Forschungsfortschritt und `T` die Simulationsschritte.
+3. Rechts einen Menüpunkt mit Cursor/Enter anklicken oder per Hotkey öffnen:
+
+   | Menü | Bedienung im großen Fenster |
+   |---|---|
+   | `B` Bau | `M`, `C` oder `L` startet Mine, Fabrik oder Labor; alternativ die jeweilige Beschriftung anklicken. Mit `+`/`-` Bauarbeiter zuweisen bzw. zurücknehmen. |
+   | `F` Forschung | `F` oder die Start-Zeile startet Forschung. Mit `+`/`-` Forscher zuweisen bzw. zurücknehmen. |
+   | `M` Rohstoffe | Mit `+`/`-` Rohstoffarbeiter zuweisen bzw. zurücknehmen. |
+   | `A` Truppen | `+` bewaffnet eine freie Person mit der aktuellen Waffe. Rücknahme ist noch nicht implementiert. |
+
+   Die `+`/`-`-Felder lassen sich auch mit Cursor/Enter anklicken.
+   Das Fenster zeigt freie Personen, Arbeiter nach Aufgabe, Burgbevölkerung
+   und eigene Truppen im Feld. `ESC` schließt es. Das Spiel läuft bei
+   geöffnetem Fenster weiter, sofern es nicht pausiert ist. `NICHT MOEGL`
+   meldet eine fehlende Voraussetzung; `ERLEDIGT` bestätigt eine Aktion.
+   Menüaktionen auf fremden oder Wasserfeldern werden abgelehnt.
 4. Zum Bewegen ein Feld mit eigenen Truppen auswählen, `G` drücken und mit
    Cursor/Enter ein direkt waagerecht oder senkrecht benachbartes Landfeld
    wählen. Alle eigenen Truppentypen ziehen gemeinsam; `ESC` bricht die
@@ -54,14 +146,17 @@ sind optional; die Warnungen unter „Optionale Sprachproben“ gelten auch hier
    `1` und `2` sind optionale manuelle Sprachproben; `ESC` stoppt zuerst
    eine laufende Probe. Die früheren Warnungen zu Sprachversuchen gelten.
 
-**Erster Wirtschaftstest:** Pausieren, auf `1-1` mit `M` fünf Arbeiter und
-mit `E` zwei Forscher zuweisen, dann `B` für die Mine drücken. Fortsetzen.
-Wenn `R` mindestens 20 zeigt, `F` drücken: `P` steigt mit den Forschern;
-nach Abschluss kehren sie zu `V` zurück. Bei mindestens 25 `R` und fünf
-`E` mit `C` die Fabrik bauen; danach bewaffnet `A` eine Person mit einem
-Speer. Für das Labor und die nächste Forschung wird weiteres `E` benötigt.
-Die KI greift währenddessen an; bei Bedarf pausieren und mit `A` vorher
-Verteidiger ausbilden. Vor `OFF` mit `D` die Stackanzeige fotografieren.
+**Erster Wirtschaftstest:** Auf `1-1` pausieren. `B`, dann `M` für das
+Minenprojekt drücken und mit fünfmal `+` Bauarbeiter zuteilen; `ESC`.
+Mit `M` das Rohstoffmenü öffnen, fünfmal `+`, `ESC`. Mit `F` das
+Forschungsmenü öffnen, zweimal `+`, `ESC`. Fortsetzen: Die Bauarbeiter
+errichten die Mine und kehren anschließend zurück. Wenn `R` mindestens 20
+zeigt, `F` und nochmals `F` drücken: Die Forschung beginnt; danach kehren
+die Forscher zurück. Bei mindestens 25 `R` und fünf `E` im Baumenü mit `C`
+die Fabrik starten und erneut Bauarbeiter zuteilen. Nach deren Fertigstellung
+im Truppenmenü `+` drücken: Ein Speerträger entsteht. Die KI greift
+währenddessen an; bei Bedarf pausieren und vorher Verteidiger ausbilden.
+Vor `OFF` mit `D` die Stackanzeige fotografieren.
 
 ### Regeln dieser frühen Version
 
@@ -72,13 +167,17 @@ Verteidiger ausbilden. Vor `OFF` mit `D` die Stackanzeige fotografieren.
   jeder Rohstoffarbeiter ein `R`. Eine Mine mit mindestens einem Arbeiter
   erzeugt zusätzlich alle vier Schritte ein `E`. Werte sind auf 99 je
   angezeigtem Bestand begrenzt; das Balancing ist eine Modellannahme.
-* Gebäude entstehen sofort: Mine 15 `R`, Fabrik 25 `R` + 5 `E`, Labor
-  20 `R` + 5 `E`. Forschung kostet je Projekt 20 `R`; das zweite Projekt
+* Gebäudeprojekte kosten beim Start: Mine 15 `R`, Fabrik 25 `R` + 5 `E`,
+  Labor 20 `R` + 5 `E`. Pro Feld ist ein Projekt gleichzeitig möglich.
+  Es benötigt 20 Baupunkte; jeder zugewiesene Bauarbeiter liefert einen
+  Punkt pro Schritt. Ohne Bauarbeiter ruht es. Nach Fertigstellung kehren
+  sie zurück, soweit bei `V` Platz ist; das angefangene Projekt lässt sich
+  noch nicht abbrechen. Forschung kostet je Projekt 20 `R`; das zweite Projekt
   braucht zusätzlich Labor und 5 `E`. Ein Forscher liefert pro Schritt
   einen von 20 benötigten Punkten. `P` zeigt währenddessen 01–20 und sonst
   00; nach Abschluss kehren Forscher zurück, soweit bei `V` Platz ist.
   Forschungsstände und Vorräte sind sektorlokal.
-* `A` bildet je eine Keule, einen Speer oder einen Bogen passend zur
+* `+` im Truppenmenü bildet je eine Keule, einen Speer oder einen Bogen passend zur
   Forschungsstufe aus und kostet 1, 2 bzw. 3 `R`. Speer und Bogen brauchen
   eine Fabrik, Bogen zusätzlich 1 `E`. Pro Partei und Typ sind höchstens
   99 Einheiten pro Feld möglich; übervolle Bewegungen werden abgelehnt.
@@ -101,18 +200,19 @@ Verteidiger ausbilden. Vor `OFF` mit `D` die Stackanzeige fotografieren.
 
 ### Messung und Tests
 
-Der Build belegt laut Linkerkarte 16.350 Bytes Code ab `0x8020`; bis
-`0xC000` bleiben nur **2 Bytes**. Die drei weiteren 16-KiB-Banken benötigen
-weiterhin Bankwechsel. `_DATA` belegt 1.330 Bytes inklusive
+Der Build belegt laut Linkerkarte 16.344 Bytes Code ab `0x8020`; bis
+`0xC000` bleiben **8 Bytes**. Die drei weiteren 16-KiB-Banken benötigen
+weiterhin Bankwechsel. `_DATA` belegt 1.359 Bytes inklusive
 768 Bytes reserviertem Mess-Stack; der Bildschirm benötigt zusätzlich
 3.000 Bytes. Die Messung unter `D` zeigt nur veränderte Stack-Markierungen,
 keine garantierte freie Reserve oder vollständige Firmwarebelegung. Der
 Bereich und seine Grenzen sind unter „RAM- und Stack-Mess-Cart“ erklärt;
 bei `WARNUNG: GRENZE ERREICHT!` ausschalten und Ergebnis mitteilen.
 
-Host-Regeltests sowie 13 Z80-Spieltests und sechs Stacktests bestanden.
+Host-Regeltests sowie 15 Z80-Spieltests und sechs Stacktests bestanden.
 Sie prüfen unter anderem Wachstum, Arbeitszuweisung, Forschung,
-Gebäudevoraussetzungen, unterschiedliche Burgbaugeschwindigkeiten, Tasten,
+Gebäudevoraussetzungen, Arbeiterzuweisung über Menüs, Baufortschritt,
+unterschiedliche Burgbaugeschwindigkeiten, Tasten,
 Kampf, eine komplette Partie und den Vergleich der KI-Partie mit dem
 Hostmodell. Der Spielbildschirm wird während der Simulation bereichsweise
 aktualisiert. Flüssigkeit und Flackerfreiheit bleiben am Gerät zu prüfen.
@@ -120,6 +220,11 @@ aktualisiert. Flüssigkeit und Flackerfreiheit bleiben am Gerät zu prüfen.
 Nachbauen: `make -C examples/leaderlomania6000 game-cart` mit SDCC/SDAS,
 einem C-Hostcompiler, Python 3 und `z80==1.2.0`. Es entstehen
 zeitgestempelte BINs; je Cart-Variante bleiben die drei neuesten erhalten.
+Der Spielbuild verwendet `VGLDK_KEYBOARD_MATRIX_ONLY` und
+`VGLDK_LCD_NO_TEXT_CONSOLE`: Er liest die Tastaturmatrix selbst und
+zeichnet Glyphen direkt, ohne die unbenutzte Tastaturpuffer- und
+Textkonsolenimplementierung einzubinden. Demo und Mess-Cart behalten die
+normalen SDK-Funktionen. Bankwechsel wird hier noch nicht verwendet.
 
 ## Bisherige Grafik-/Bedienungs-Testcart
 

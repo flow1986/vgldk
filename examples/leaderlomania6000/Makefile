@@ -2,7 +2,7 @@ OUT = out
 ROOT = ../..
 PYTHON ?= python3
 
-.PHONY: all cart check stack-cart stack-check game-cart game-check
+.PHONY: all cart check stack-cart stack-check game-cart game-check ui-cart ui-check
 all: cart
 
 $(OUT):
@@ -16,6 +16,13 @@ $(OUT)/stack_crt0.rel: stack_crt0.s | $(OUT)
 
 $(OUT)/game.rel: game.c game.h | $(OUT)
 	sdcc -mz80 --std-c99 --opt-code-size -c -o $@ $<
+
+$(OUT)/ui_model.rel: ui_model.c ui_model.h | $(OUT)
+	sdcc -mz80 --std-c99 --opt-code-size -c -o $@ $<
+
+$(OUT)/leaderlomania-ui.ihx: ui_cart.c ui_model.h $(OUT)/stack_crt0.rel $(OUT)/ui_model.rel $(ROOT)/include/arch/gl6000sl/lcd.h $(ROOT)/include/arch/gl6000sl/keyboard.h $(ROOT)/include/arch/gl6000sl/system.h
+	sdcc -mz80 --std-c99 --opt-code-size --no-std-crt0 --code-loc 0x8020 --data-loc 0xc000 \
+		-DVGLDK_SERIES=6000 -I$(ROOT)/include -o $@ $(OUT)/stack_crt0.rel $< $(OUT)/ui_model.rel
 
 $(OUT)/leaderlomania.ihx: leaderlomania.c ../../chat-sicherung/tts_units_custom_cut_20261227.h $(OUT)/crt0.rel $(ROOT)/include/arch/gl6000sl/lcd.h $(ROOT)/include/arch/gl6000sl/keyboard.h $(ROOT)/include/arch/gl6000sl/system.h
 	sdcc -mz80 --std-c99 --opt-code-size --no-std-crt0 --code-loc 0x8020 --data-loc 0xc000 \
@@ -50,3 +57,11 @@ game-check: $(OUT)/leaderlomania-game.ihx
 
 game-cart: game-check
 	$(PYTHON) build_image.py $(OUT)/leaderlomania-game.ihx game
+
+ui-check: $(OUT)/leaderlomania-ui.ihx
+	cc -std=c99 -Wall -Wextra -Werror ui_model.c tests/test_ui_model.c -o $(OUT)/ui-model-test
+	$(OUT)/ui-model-test
+	$(PYTHON) tests/test_ui_cart.py $(OUT)/leaderlomania-ui.ihx $(OUT)/leaderlomania-ui.map
+
+ui-cart: ui-check
+	$(PYTHON) build_image.py $(OUT)/leaderlomania-ui.ihx ui

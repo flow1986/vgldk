@@ -73,10 +73,11 @@ game_byte game_build_kind(game_byte sector, game_byte player, game_byte kind) {
 	if (s->owner != player || kind > 2) return 0;
 	building = kind == 0 ? &s->mine : kind == 1 ? &s->factory : &s->lab;
 	cost = kind == 0 ? 15 : kind == 1 ? 25 : 20;
-	if (*building || s->ore < cost || (kind && s->rare < 5)) return 0;
+	if (*building || s->construction || s->ore < cost || (kind && s->rare < 5)) return 0;
 	s->ore -= cost;
 	if (kind) s->rare -= 5;
-	*building = 100;
+	s->construction = kind + 1;
+	s->construction_progress = 0;
 	return 1;
 }
 
@@ -87,10 +88,10 @@ game_byte game_build(game_byte sector, game_byte player) {
 game_byte game_assign(game_byte sector, game_byte player, game_byte job, game_byte add) {
 	game_sector *s;
 	game_byte *count;
-	if (!valid(sector, player) || job > 1 || add > 1) return 0;
+	if (!valid(sector, player) || job > 2 || add > 1) return 0;
 	s = at(sector);
 	if (s->owner != player) return 0;
-	count = job ? &s->researchers : &s->workers;
+	count = job == 0 ? &s->workers : job == 1 ? &s->researchers : &s->builders;
 	if (add) {
 		if (!s->population || *count >= 99) return 0;
 		s->population--;
@@ -163,6 +164,8 @@ static void ai_step(void) {
 		if (game_map[i].owner == GAME_AI) {
 			if (!game_map[i].mine && game_map[i].ore >= 25) game_build(i, GAME_AI);
 			if (!game_map[i].workers) game_assign(i, GAME_AI, 0, 1);
+			if (game_map[i].construction && !game_map[i].builders)
+				game_assign(i, GAME_AI, 2, 1);
 			if (total(i, GAME_AI) < 15) game_recruit(i, GAME_AI);
 		}
 	}
@@ -238,6 +241,18 @@ void game_tick(void) {
 			} else s->tower -= damage;
 		}
 		if (s->owner) {
+			if (s->construction && s->builders) {
+				value = s->construction_progress + s->builders;
+				if (value >= 20) {
+					if (s->construction == 1) s->mine = 100;
+					else if (s->construction == 2) s->factory = 100;
+					else s->lab = 100;
+					s->construction = s->construction_progress = 0;
+					value = s->population + s->builders;
+					s->population = value > 99 ? 99 : value;
+					s->builders = value > 99 ? value - 99 : 0;
+				} else s->construction_progress = value;
+			}
 			if (!(phase & 3)) {
 				value = s->population;
 				if (value) {

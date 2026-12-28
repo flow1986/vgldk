@@ -243,7 +243,9 @@ void vgldk_init() __naked {
 	
 	lcd_clear();
 	
-	keyboard_init();
+	#ifndef VGLDK_KEYBOARD_MATRIX_ONLY
+		keyboard_init();
+	#endif
 	
 	#ifndef VGLDK_NO_SOUND
 		sound_off();

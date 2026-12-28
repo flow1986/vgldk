@@ -13,7 +13,7 @@ static void economy(void) {
 	game_map[15].troops[1][0] = 0;
 	s = &game_map[0];
 	assert(!game_assign(0, GAME_AI, 0, 1));
-	assert(!game_assign(0, GAME_HUMAN, 2, 1));
+	assert(!game_assign(0, GAME_HUMAN, 3, 1));
 	assert(!game_assign(0, GAME_HUMAN, 0, 2));
 	assert(!game_assign(0, GAME_HUMAN, 0, 0));
 	assert(game_assign(0, GAME_HUMAN, 0, 1));
@@ -27,7 +27,13 @@ static void economy(void) {
 	assert(!game_build_kind(0, GAME_HUMAN, 3));
 	assert(!game_build_kind(0, GAME_HUMAN, 1));
 	tick(4);
-	assert(s->population == 25 && s->ore == 12 && s->rare == 1);
+	assert(s->population == 25 && s->ore == 12 && !s->rare);
+	assert(s->construction == 1 && !s->construction_progress && !s->mine);
+	for (int i = 0; i < 5; i++) assert(game_assign(0, GAME_HUMAN, 2, 1));
+	tick(3);
+	assert(!s->mine && s->construction_progress == 15);
+	tick(1);
+	assert(s->mine == 100 && !s->builders && !s->construction);
 	s->population = 0;
 	s->workers = 10;
 	s->researchers = 5;
@@ -81,11 +87,18 @@ static void research_and_weapons(void) {
 	assert(game_build_kind(0, GAME_HUMAN, 1));
 	assert(s->ore == 74 && s->rare == 5);
 	assert(!game_build_kind(0, GAME_HUMAN, 1));
+	assert(!game_recruit(0, GAME_HUMAN));
+	for (int i = 0; i < 5; i++) assert(game_assign(0, GAME_HUMAN, 2, 1));
+	tick(4);
+	assert(s->factory == 100 && !s->builders);
 	assert(game_recruit(0, GAME_HUMAN));
 	assert(s->troops[0][1] == 1 && s->ore == 72 && s->rare == 5);
 	assert(game_build_kind(0, GAME_HUMAN, 2));
 	assert(s->ore == 52 && !s->rare);
 	assert(!game_research(0, GAME_HUMAN));
+	for (int i = 0; i < 5; i++) assert(game_assign(0, GAME_HUMAN, 2, 1));
+	tick(4);
+	assert(s->lab == 100 && !s->builders);
 	s->rare = 5;
 	assert(game_research(0, GAME_HUMAN));
 	assert(s->ore == 32 && s->rare == 0);
@@ -111,6 +124,30 @@ static void research_and_weapons(void) {
 	s->progress = 20;
 	tick(1);
 	assert(s->level == 1 && s->population == 99 && s->researchers == 2);
+}
+
+static void construction_assignments(void) {
+	game_sector *s;
+	game_init();
+	s = &game_map[0];
+	assert(game_build_kind(0, GAME_HUMAN, 0));
+	assert(!game_build_kind(0, GAME_HUMAN, 1));
+	tick(2);
+	assert(!s->construction_progress && !s->mine);
+	assert(game_assign(0, GAME_HUMAN, 2, 1));
+	assert(game_assign(0, GAME_HUMAN, 2, 1));
+	tick(3);
+	assert(s->construction_progress == 6);
+	assert(game_assign(0, GAME_HUMAN, 2, 0));
+	tick(2);
+	assert(s->construction_progress == 8);
+	s->population = 99;
+	tick(12);
+	assert(s->mine == 100 && !s->construction && s->builders == 1);
+	assert(!game_assign(0, GAME_HUMAN, 2, 0));
+	s->population = 98;
+	assert(game_assign(0, GAME_HUMAN, 2, 0));
+	assert(s->population == 99 && !s->builders);
 }
 
 static void movement_building_and_combat(void) {
@@ -252,6 +289,7 @@ static void complete_games(void) {
 int main(void) {
 	economy();
 	research_and_weapons();
+	construction_assignments();
 	movement_building_and_combat();
 	takeover_and_result();
 	ai_and_limits();

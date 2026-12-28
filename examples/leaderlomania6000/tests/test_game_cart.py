@@ -33,7 +33,7 @@ class Machine(common["Machine"]):
 
 
 def sector(machine, index, offset):
-    return machine.cpu.memory[symbols["_game_map"] + index * 19 + offset]
+    return machine.cpu.memory[symbols["_game_map"] + index * 22 + offset]
 
 
 def select(machine, x, y):
@@ -44,75 +44,118 @@ def select(machine, x, y):
 
 
 class GameCartTest(unittest.TestCase):
-    def test_worker_assignment_is_visible_and_reversible(self):
+    def test_overview_and_open_menu_update_on_tick(self):
         m = Machine()
-        for key in (18, 20):
-            m.call("process_key", key)
-            self.assertEqual(m.byte("action_message"), 1)
-        for x, expected in ((104, "23"), (12, "01"), (28, "01")):
-            for i, char in enumerate(expected):
-                self.assertEqual(glyph(m.cpu, x + 4 * i, 80 if x == 104 else 78),
-                                 font(m.cpu, char))
-        for key in (19, 21):
-            m.call("process_key", key)
-            self.assertEqual(m.byte("action_message"), 1)
-        for x, y, expected in ((104, 80, "25"), (12, 78, "00"), (28, 78, "00")):
+        for x, y, expected in ((20, 51, "0025"), (16, 60, "0015"), (20, 69, "00")):
             for i, char in enumerate(expected):
                 self.assertEqual(glyph(m.cpu, x + 4 * i, y), font(m.cpu, char))
-        m.call("process_key", 19)
+        select(m, 192, 16)
+        self.assertEqual(m.byte("menu"), 1)
+        select(m, 52, 38)
+        select(m, 124, 68)
+        self.assertEqual(sector(m, 0, 19), 1)
+        self.assertEqual(sector(m, 0, 20), 1)
+        m.set_word(symbols["_counter"], 5999)
+        m.call("update_demo")
+        self.assertEqual(sector(m, 0, 21), 1)
+        self.assertEqual(m.byte("menu"), 1)
+        self.assertEqual(glyph(m.cpu, 72, 49), font(m.cpu, "1"))
+        partial = bytes(m.cpu.memory[0xE000:0xEBB8])
+        m.call("redraw")
+        self.assertEqual(bytes(m.cpu.memory[0xE000:0xEBB8]), partial)
+        m.call("process_key", 6)
+        self.assertEqual(m.byte("menu"), 0)
+        self.assertEqual(glyph(m.cpu, 24, 69), font(m.cpu, "1"))
+
+    def test_worker_assignment_is_visible_and_reversible(self):
+        m = Machine()
+        m.call("process_key", 11)
+        self.assertEqual(m.byte("menu"), 1)
+        m.call("process_key", 24)
+        self.assertEqual(sector(m, 0, 19), 1)
+        self.assertEqual(sector(m, 0, 1), 24)
+        for i, char in enumerate("01"):
+            self.assertEqual(glyph(m.cpu, 68 + 4 * i, 26), font(m.cpu, char))
+        select(m, 56, 68)
+        self.assertEqual(sector(m, 0, 19), 0)
+        self.assertEqual(sector(m, 0, 1), 25)
+        m.call("process_key", 25)
         self.assertEqual(m.byte("action_message"), 2)
+        m.call("process_key", 6)
+        self.assertEqual(m.byte("menu"), 0)
+        m.call("process_key", 12)
+        self.assertEqual(m.byte("menu"), 2)
+        select(m, 124, 68)
+        self.assertEqual(sector(m, 0, 13), 1)
+        m.call("process_key", 25)
+        self.assertEqual(sector(m, 0, 13), 0)
+        m.call("process_key", 6)
+        m.call("process_key", 18)
+        m.call("process_key", 24)
+        self.assertEqual(sector(m, 0, 12), 1)
+        m.call("process_key", 25)
+        self.assertEqual(sector(m, 0, 12), 0)
+
+    def test_select_building_in_menu_and_finish_factory_and_lab(self):
+        m = Machine()
+        start = symbols["_game_map"]
+        m.cpu.memory[start + 2] = 99
+        m.cpu.memory[start + 14] = 20
+        m.call("process_key", 11)
+        select(m, 88, 38)
+        self.assertEqual(sector(m, 0, 20), 2)
+        select(m, 116, 38)
+        self.assertEqual(m.byte("action_message"), 2)
+        for _ in range(5):
+            m.call("process_key", 24)
+        for _ in range(4):
+            m.set_word(symbols["_counter"], 5999)
+            m.call("update_demo")
+        self.assertEqual(sector(m, 0, 15), 100)
+        self.assertEqual(sector(m, 0, 19), 0)
+        m.call("process_key", 23)
+        self.assertEqual(sector(m, 0, 20), 3)
+        for _ in range(5):
+            m.call("process_key", 24)
+        for _ in range(4):
+            m.call("game_tick")
+        self.assertEqual(sector(m, 0, 16), 100)
 
     def test_economy_research_and_factory_through_controls(self):
         m = Machine()
-        ai = symbols["_game_map"] + 15 * 19
+        ai = symbols["_game_map"] + 15 * 22
         m.cpu.memory[ai + 1] = 0
         m.cpu.memory[ai + 2] = 0
         m.cpu.memory[ai + 9] = 0
-        for key in (11, 18, 18, 20, 20):
+        for key in (11, 18, 24, 24, 24, 24, 24):
             m.call("process_key", key)
-            self.assertEqual(m.byte("action_message"), 1)
+        self.assertEqual(m.byte("action_message"), 1)
+        self.assertEqual(sector(m, 0, 3), 0)
+        for _ in range(4):
+            m.call("game_tick")
+        self.assertEqual(sector(m, 0, 3), 100)
+        self.assertEqual(sector(m, 0, 19), 0)
+        m.call("process_key", 6)
+        for key in (18, 24, 24, 24, 24, 24, 6, 12, 24, 24):
+            m.call("process_key", key)
         m.call("process_key", 12)
         self.assertEqual(m.byte("action_message"), 2)
-        for _ in range(10):
+        for _ in range(4):
             m.call("game_tick")
         m.call("process_key", 12)
         self.assertEqual(m.byte("action_message"), 1)
         m.call("game_tick")
         m.call("refresh_game")
         for i, char in enumerate("03"):
-            self.assertEqual(glyph(m.cpu, 92 + i * 4, 2), font(m.cpu, char))
+            self.assertEqual(glyph(m.cpu, 72 + i * 4, 49), font(m.cpu, char))
         for _ in range(9):
             m.call("game_tick")
         self.assertEqual(sector(m, 0, 4), 1)
         self.assertEqual(sector(m, 0, 13), 0)
+        m.call("process_key", 6)
         m.call("process_key", 13)
+        m.call("process_key", 24)
         self.assertEqual(m.byte("action_message"), 2)
-        for _ in range(16):
-            m.call("game_tick")
-        m.call("process_key", 22)
-        self.assertEqual(m.byte("action_message"), 1)
-        for _ in range(2):
-            m.call("game_tick")
-        m.call("process_key", 13)
-        self.assertEqual(m.byte("action_message"), 1)
-        self.assertEqual(sector(m, 0, 7), 1)
-        self.assertEqual(sector(m, 0, 15), 100)
-        for _ in range(20):
-            m.call("game_tick")
-        for key in (23, 20):
-            m.call("process_key", key)
-            self.assertEqual(m.byte("action_message"), 1)
-        for _ in range(20):
-            m.call("game_tick")
-        m.call("process_key", 12)
-        self.assertEqual(m.byte("action_message"), 1)
-        for _ in range(20):
-            m.call("game_tick")
-        self.assertEqual(sector(m, 0, 4), 2)
-        m.call("process_key", 13)
-        self.assertEqual(m.byte("action_message"), 1)
-        self.assertEqual(sector(m, 0, 8), 1)
-        self.assertEqual(sector(m, 0, 16), 100)
 
     def test_complete_ai_game_matches_host_each_step(self):
         source = Path(__file__).resolve().parents[1]
@@ -123,7 +166,7 @@ class GameCartTest(unittest.TestCase):
                 check=True, capture_output=True, text=True,
             )
             host = ctypes.CDLL(str(library))
-            host_map = (ctypes.c_ubyte * (16 * 19)).in_dll(host, "game_map")
+            host_map = (ctypes.c_ubyte * (16 * 22)).in_dll(host, "game_map")
             host_result = ctypes.c_ubyte.in_dll(host, "game_result")
             host.game_init()
             m = Machine()
@@ -131,7 +174,7 @@ class GameCartTest(unittest.TestCase):
                 host.game_tick()
                 m.call("game_tick")
                 start = symbols["_game_map"]
-                self.assertEqual(bytes(m.cpu.memory[start:start + 16 * 19]), bytes(host_map), step)
+                self.assertEqual(bytes(m.cpu.memory[start:start + 16 * 22]), bytes(host_map), step)
                 self.assertEqual(m.byte("game_result"), host_result.value)
                 if host_result.value:
                     break
@@ -141,7 +184,7 @@ class GameCartTest(unittest.TestCase):
 
     def test_combat_uses_all_297_troops_on_z80(self):
         m = Machine()
-        start = symbols["_game_map"] + 19 + 6
+        start = symbols["_game_map"] + 22 + 6
         m.cpu.set_memory_block(start, bytes([99] * 6))
         m.call("game_tick")
         self.assertEqual(sector(m, 1, 6), 39)
@@ -154,16 +197,18 @@ class GameCartTest(unittest.TestCase):
         self.assertEqual(sector(m, 0, 1), 25)
         self.assertEqual(sector(m, 0, 2), 25)
         self.assertEqual(sector(m, 0, 6), 15)
-        m.call("process_key", 11)
-        self.assertEqual(sector(m, 0, 3), 100)
-        self.assertEqual(sector(m, 0, 2), 10)
         m.call("process_key", 13)
+        m.call("process_key", 24)
         self.assertEqual(sector(m, 0, 1), 24)
-        self.assertEqual(sector(m, 0, 2), 9)
+        self.assertEqual(sector(m, 0, 2), 24)
         self.assertEqual(sector(m, 0, 6), 16)
         self.assertEqual(m.byte("action_message"), 1)
+        m.call("process_key", 6)
+        m.call("process_key", 12)
+        m.call("process_key", 12)
         m.call("process_key", 12)
         self.assertEqual(m.byte("action_message"), 2)
+        m.call("process_key", 6)
 
         m.call("process_key", 17)
         self.assertEqual(m.byte("move_from"), 0)
@@ -201,6 +246,7 @@ class GameCartTest(unittest.TestCase):
         self.assertEqual(m.word(symbols["_counter"]), 5999)
         self.assertEqual(sector(m, 0, 1), 25)
         m.call("process_key", 13)
+        m.call("process_key", 24)
         self.assertEqual(sector(m, 0, 6), 16)
         m.call("process_key", 15)
         self.assertEqual(m.byte("paused"), 0)
@@ -210,9 +256,11 @@ class GameCartTest(unittest.TestCase):
     def test_complete_human_victory_through_controls(self):
         m = Machine()
         m.call("process_key", 8)
+        m.call("process_key", 13)
         for _ in range(4):
-            m.call("process_key", 13)
+            m.call("process_key", 24)
             self.assertEqual(m.byte("action_message"), 1)
+        m.call("process_key", 6)
         for destination in (1, 2, 6, 10, 11, 15):
             m.call("process_key", 17)
             self.assertNotEqual(m.byte("move_from"), 255)
@@ -304,8 +352,8 @@ class GameCartTest(unittest.TestCase):
         self.assertEqual(cpu.a, 17)
 
     def test_real_keyboard_scans_new_controls(self):
-        for scan, key in ((0x3E, 18), (0x36, 19), (0x03, 20),
-                          (0x3A, 21), (0x1E, 22), (0x25, 23)):
+        for scan, key in ((0x3E, 18), (0x1E, 22), (0x25, 23),
+                          (0x0C, 24), (0x17, 25)):
             with self.subTest(scan=scan):
                 cpu = Z80Machine()
                 cpu.set_memory_block(0x8000, image[:0x4000])

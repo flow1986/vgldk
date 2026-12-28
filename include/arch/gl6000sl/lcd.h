@@ -375,6 +375,7 @@ void lcd_draw_string_at(byte x, byte y, char *s) {
 }
 */
 
+#ifndef VGLDK_LCD_NO_TEXT_CONSOLE
 //#define LCD_SCROLL_AMOUNT 1
 //#define LCD_SCROLL_AMOUNT 8
 #define LCD_SCROLL_AMOUNT font_char_height
@@ -465,6 +466,7 @@ void lcd_putchar(byte c) {
 	
 }
 
+#endif	// VGLDK_LCD_NO_TEXT_CONSOLE
 //#define putchar lcd_putchar
 
 #endif	// __LCD_H

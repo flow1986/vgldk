@@ -1,5 +1,9 @@
 #define LCD_FONT_4x6
 #define VGLDK_NO_SOUND
+#ifdef PLAYABLE
+#define VGLDK_KEYBOARD_MATRIX_ONLY
+#define VGLDK_LCD_NO_TEXT_CONSOLE
+#endif
 #include <vgldk.h>
 #ifdef PLAYABLE
 #include "game.h"
@@ -43,11 +47,10 @@ __sfr __at 0x11 speech_data;
 #ifdef PLAYABLE
 #define K_MOVE 17
 #define K_MINE_ADD 18
-#define K_MINE_REMOVE 19
-#define K_RESEARCH_ADD 20
-#define K_RESEARCH_REMOVE 21
 #define K_FACTORY 22
 #define K_LAB 23
+#define K_PLUS 24
+#define K_MINUS 25
 byte move_from, action_message;
 #endif
 #ifdef STACK_DIAG
@@ -117,9 +120,12 @@ static const detachment_t demo_forces[2][9][3] = {
 };
 #endif
 
-static const char * const unit_names[9] = {
-	"KEULE", "SPEER", "BOGEN", "AXT", "LANZE",
+static const char * const unit_names[] = {
+	"KEULE", "SPEER", "BOGEN",
+#ifndef PLAYABLE
+	"AXT", "LANZE",
 	"REITER", "MUSKETE", "PANZER", "FLUGZEUG"
+#endif
 };
 
 static const byte symbols[4][5] = {
@@ -129,16 +135,18 @@ static const byte symbols[4][5] = {
 	{4, 10, 17, 10, 4}
 };
 
-static const byte unit_sprites[9][8] = {
+static const byte unit_sprites[][8] = {
 	{0x3c, 0x7e, 0x7e, 0x3c, 0x18, 0x18, 0x18, 0x00},
 	{0x04, 0x02, 0xfe, 0x02, 0x04, 0x00, 0x00, 0x00},
 	{0x58, 0x64, 0x42, 0x42, 0x42, 0x64, 0x58, 0x00},
+#ifndef PLAYABLE
 	{0x10, 0x70, 0xf8, 0x70, 0x10, 0x10, 0x10, 0x00},
 	{0x10, 0x1c, 0x1e, 0x10, 0x10, 0x10, 0x10, 0x00},
 	{0x60, 0x70, 0x30, 0x7c, 0xfe, 0x54, 0x44, 0x00},
 	{0x00, 0x06, 0xfe, 0x3c, 0x18, 0x10, 0x00, 0x00},
 	{0x38, 0x3e, 0x7e, 0xfe, 0xaa, 0x7c, 0x00, 0x00},
 	{0x10, 0x10, 0xba, 0xfe, 0x38, 0x10, 0x28, 0x00}
+#endif
 };
 
 static const byte buildings[4][16] = {
@@ -260,7 +268,7 @@ static void unit_sprite(byte x, byte y, byte unit) {
 static void render_forces(byte side, byte x) {
 	byte unit, party, y;
 	word sum;
-	for (unit = 0; unit < 9; unit++) {
+	for (unit = 0; unit < sizeof(unit_sprites) / sizeof(unit_sprites[0]); unit++) {
 		sum = 0;
 		for (party = 0; party < 3; party++)
 			sum += forces_count[side][unit][party];
@@ -345,7 +353,7 @@ static void status(void) {
 #else
 	text(192, 92, paused ? "PAUSE" : "LAEUFT");
 #endif
-	if (selected_unit < 9) text(4, 90, unit_names[selected_unit]);
+	if (selected_unit < sizeof(unit_names) / sizeof(unit_names[0])) text(4, 90, unit_names[selected_unit]);
 }
 
 static void refresh_status(void) {
@@ -450,6 +458,18 @@ static void render_terrain(void) {
 	}
 }
 
+#ifdef PLAYABLE
+static void render_overview(void) {
+	game_sector *s = &game_map[selected];
+	text(4, 51, "BAS:");
+	number4(20, 51, (word)s->population + s->builders + s->workers + s->researchers);
+	text(4, 60, "TR:");
+	number4(16, 60, (word)s->troops[0][0] + s->troops[0][1] + s->troops[0][2]);
+	text(4, 69, "BAU:");
+	number2(20, 69, s->builders);
+}
+#endif
+
 static void render_map(void) {
 	byte i;
 	text(4, 2, "FELD ");
@@ -463,11 +483,15 @@ static void render_map(void) {
 			render_map_cell(i);
 		} else render_water(i);
 	}
+#ifdef PLAYABLE
+	render_overview();
+#else
 	text(4, 51, "TRUPP");
 	symbol(6, 60, 1);
 	symbol(14, 60, 2);
 	symbol(6, 68, 3);
 	symbol(14, 68, 4);
+#endif
 }
 
 static void render_scene(void) {
@@ -512,19 +536,19 @@ static void render_scene(void) {
 	number2(124, 89, game_map[selected].rare);
 	text(4, 78, "M:");
 	number2(12, 78, game_map[selected].workers);
-	text(20, 78, "F:");
-	number2(28, 78, game_map[selected].researchers);
+	text(24, 78, "F:");
+	number2(32, 78, game_map[selected].researchers);
 #endif
 }
 
 static void render_menu(void) {
 	byte i;
 #ifdef PLAYABLE
-	text(192, 16, "(M/N) ROH");
-	text(192, 28, "(E/W) FOR");
-	text(192, 40, "(B/C/L) BAU");
-	text(192, 52, "(F) FORSCH");
-	text(192, 64, "(A)TR (G)GO");
+	text(192, 16, "(B) BAU");
+	text(192, 28, "(F) FORSCH");
+	text(192, 40, "(M) ROH");
+	text(192, 52, "(A) TRUPP");
+	text(192, 64, "(G) SENDEN");
 #else
 	text(192, 16, "(B)AU");
 	text(192, 28, "(F)ORSCH");
@@ -536,6 +560,58 @@ static void render_menu(void) {
 }
 
 static void render_overlay(void) {
+#ifdef PLAYABLE
+	game_sector *s = &game_map[selected];
+	byte i, j;
+	byte *p = (byte *)LCD_ADDR + 12 * LCD_SCANLINE_SIZE + 6;
+	for (j = 0; j < 72; j++) {
+		for (i = 0; i < 17; i++) p[i] = 0;
+		p += LCD_SCANLINE_SIZE;
+	}
+	frame(48, 12, 136, 72);
+	text(52, 16, menu == 1 ? "BAU" : menu == 2 ? "FORSCHUNG" :
+	     menu == 3 ? "ROHSTOFFE" : "TRUPPEN");
+	text(128, 16, "FREI:");
+	number2(148, 16, s->population);
+	text(52, 26, "BAU:");
+	number2(68, 26, s->builders);
+	text(80, 26, "FOR:");
+	number2(96, 26, s->researchers);
+	text(108, 26, "ROH:");
+	number2(124, 26, s->workers);
+	text(136, 26, "FELD:");
+	number_sum(156, 26, (word)s->troops[0][0] + s->troops[0][1] + s->troops[0][2]);
+	if (menu == 1) {
+		text(52, 38, "(M)MINE (C)FAB (L)LAB");
+		text(52, 49, "BAU:");
+		number2(68, 49, s->construction_progress);
+		text(80, 49, s->construction == 1 ? "MINE" :
+		     s->construction == 2 ? "FABRIK" :
+		     s->construction == 3 ? "LABOR" : "KEIN PROJEKT");
+	} else if (menu == 2) {
+		text(52, 38, "(F) START  KOSTEN 20 R");
+		text(52, 49, "FORT:");
+		number2(72, 49, s->progress);
+	} else if (menu == 3) {
+		text(52, 38, "R:");
+		number2(60, 38, s->ore);
+		text(80, 38, "E:");
+		number2(88, 38, s->rare);
+		text(52, 49, "MINE FUER E");
+	} else {
+		text(52, 38, "WAFFE:");
+		text(80, 38, unit_names[s->level]);
+		text(52, 49, "(+) AUSRUESTEN");
+	}
+	if (menu == 4) unit_sprite(164, 44, s->level);
+	else building(160, 42, menu == 1 ? s->construction : menu == 2 ? 3 : 1);
+	text(52, 57, "BASIS:");
+	number_sum(76, 57, (word)s->population + s->builders + s->workers + s->researchers);
+	if (menu != 4) text(56, 68, "(-) WENIGER");
+	text(124, 68, "(+) MEHR");
+	if (menu != 4) frame(52, 64, 60, 13);
+	frame(120, 64, 60, 13);
+#else
 	byte i, j;
 	byte *p = (byte *)LCD_ADDR + 16 * LCD_SCANLINE_SIZE + 10;
 	for (j = 0; j < 60; j++) {
@@ -548,6 +624,7 @@ static void render_overlay(void) {
 	text(84, 55, "(ESC) SCHLIESST");
 	frame(80, 16, 104, 60);
 	for (i = 0; i < 4; i++) frame(82, 18 + i * 12, 100, 9);
+#endif
 }
 
 #ifdef PLAYABLE
@@ -576,6 +653,7 @@ void refresh_game(void) {
 	byte *p = (byte *)LCD_ADDR + LCD_SCANLINE_SIZE + 5;
 	cursor_toggle();
 	sync_game_view();
+	render_overview();
 	for (i = 0; i < 16; i++)
 		if (island[i]) render_map_cell(i);
 	for (row = 1; row < 98; row++) {
@@ -585,6 +663,7 @@ void refresh_game(void) {
 		p += LCD_SCANLINE_SIZE;
 	}
 	render_scene();
+	if (menu) render_overlay();
 	status();
 	cursor_toggle();
 }
@@ -759,6 +838,40 @@ void process_key(byte key) {
 		return;
 	}
 #ifdef PLAYABLE
+	if (menu) {
+		byte success = 0, handled = 1;
+		if (key == K_ENTER && cursor_y >= 64 && cursor_y < 77) {
+			if (cursor_x >= 52 && cursor_x < 112) key = K_MINUS;
+			else if (cursor_x >= 120 && cursor_x < 180) key = K_PLUS;
+		} else if (key == K_ENTER && cursor_y >= 34 && cursor_y < 46) {
+			if (menu == 1 && cursor_x >= 52 && cursor_x < 180)
+				key = cursor_x < 80 ? K_MINE_ADD : cursor_x < 108 ? K_FACTORY : K_LAB;
+			else if (menu == 2 && cursor_x >= 52 && cursor_x < 180) key = K_RESEARCH;
+		}
+		if (key == K_ESCAPE && !audio_active) {
+			menu = 0;
+			action_message = 0;
+			redraw();
+			return;
+		} else if (key == K_PLUS || key == K_MINUS) {
+			if (menu == 4) {
+				if (key == K_PLUS) success = game_recruit(selected, GAME_HUMAN);
+			} else success = game_assign(selected, GAME_HUMAN,
+				menu == 1 ? 2 : menu == 2 ? 1 : 0, key == K_PLUS);
+		} else if (menu == 1 && (key == K_MINE_ADD || key == K_FACTORY || key == K_LAB)) {
+			success = game_build_kind(selected, GAME_HUMAN,
+				key == K_MINE_ADD ? 0 : key == K_FACTORY ? 1 : 2);
+		} else if (menu == 2 && key == K_RESEARCH) {
+			success = game_research(selected, GAME_HUMAN);
+		} else handled = 0;
+		if (handled) {
+			action_message = success ? 1 : 2;
+			refresh_game();
+			return;
+		}
+		if (key != K_ESCAPE && key != K_SPEED && key != K_PAUSE &&
+		    key != K_SOUND1 && key != K_SOUND2 && key != K_RESET) return;
+	}
 	if (key == K_ENTER) {
 		if (cursor_x >= MAP_X && cursor_x < MAP_X + MAP_SIZE &&
 		    cursor_y >= MAP_Y && cursor_y < MAP_Y + MAP_SIZE) {
@@ -782,7 +895,7 @@ void process_key(byte key) {
 		     (cursor_x >= 136 && cursor_x < 177))) {
 			byte side = cursor_x >= 136;
 			entry = (cursor_y - 12) / 9;
-			if ((cursor_y - 12) % 9 != 8 &&
+			if (entry < GAME_TYPES && (cursor_y - 12) % 9 != 8 &&
 			    (forces_count[side][entry][0] || forces_count[side][entry][1] ||
 			     forces_count[side][entry][2])) {
 				selected_unit = entry;
@@ -793,11 +906,11 @@ void process_key(byte key) {
 		if (cursor_x < 188 || cursor_y < 14 || cursor_y >= 74) return;
 		entry = (cursor_y - 14) / 12;
 		if ((cursor_y - 14) % 12 >= 10) return;
-		if (entry == 0) key = K_MINE_ADD;
-		else if (entry == 1) key = K_RESEARCH_ADD;
-		else if (entry == 2) key = K_BUILD;
-		else if (entry == 3) key = K_RESEARCH;
-		else key = K_ARMY;
+		if (entry == 0) key = K_BUILD;
+		else if (entry == 1) key = K_RESEARCH;
+		else if (entry == 2) key = K_MINE_ADD;
+		else if (entry == 3) key = K_ARMY;
+		else key = K_MOVE;
 	}
 	if (key == K_ESCAPE) {
 		if (audio_active) audio_stop();
@@ -811,6 +924,12 @@ void process_key(byte key) {
 		init_state();
 		redraw();
 		return;
+	} else if (key == K_BUILD || key == K_RESEARCH || key == K_ARMY || key == K_MINE_ADD) {
+		menu = key == K_BUILD ? 1 : key == K_RESEARCH ? 2 : key == K_MINE_ADD ? 3 : 4;
+		move_from = 255;
+		action_message = 0;
+		redraw();
+		return;
 	} else if (key == K_MOVE) {
 		if (!game_result && island[selected] &&
 		    (game_map[selected].troops[0][0] || game_map[selected].troops[0][1] ||
@@ -818,18 +937,6 @@ void process_key(byte key) {
 			move_from = selected;
 			action_message = 0;
 		} else action_message = 2;
-	} else if ((key >= K_BUILD && key <= K_ARMY) ||
-		   (key >= K_MINE_ADD && key <= K_LAB)) {
-		byte success = key == K_BUILD ? game_build(selected, GAME_HUMAN) :
-			key == K_RESEARCH ? game_research(selected, GAME_HUMAN) :
-			key == K_ARMY ? game_recruit(selected, GAME_HUMAN) :
-			key == K_FACTORY || key == K_LAB ?
-				game_build_kind(selected, GAME_HUMAN, key == K_FACTORY ? 1 : 2) :
-				game_assign(selected, GAME_HUMAN,
-					key >= K_RESEARCH_ADD, !(key & 1));
-		action_message = success ? 1 : 2;
-		refresh_game();
-		return;
 	}
 	refresh_status();
 #else
@@ -951,11 +1058,10 @@ static byte read_key(void) {
 #ifdef PLAYABLE
 	if (pressed(0x05)) return K_MOVE;
 	if (pressed(0x3e)) return K_MINE_ADD;
-	if (pressed(0x36)) return K_MINE_REMOVE;
-	if (pressed(0x03)) return K_RESEARCH_ADD;
-	if (pressed(0x3a)) return K_RESEARCH_REMOVE;
 	if (pressed(0x1e)) return K_FACTORY;
 	if (pressed(0x25)) return K_LAB;
+	if (pressed(0x0c)) return K_PLUS;
+	if (pressed(0x17)) return K_MINUS;
 #endif
 #ifdef STACK_DIAG
 	if (pressed(0x34)) return K_DIAG;
