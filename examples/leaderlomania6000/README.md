@@ -1,7 +1,8 @@
 # Leaderlomania 6000 – Testcart und Machbarkeitsprüfung
 
-Stand: 28.12.2026. **Grafik-/Bedienungs-Testcart; noch kein Spiel.
-Diese überarbeitete Version wurde noch nicht auf dem Gerät getestet.**
+Stand: 28.12.2026. **Grafik-/Bedienungs-Testcart; noch kein Spiel.**
+Der Nutzer meldet für die unten verlinkte Cart: Sie läuft auf dem Gerät
+und flackert nicht. RAM- und Stack-Spitzen sind noch nicht gemessen.
 
 ## Aktuelle Testcart
 
@@ -363,8 +364,12 @@ Netzwerkverdrahtung gilt durch dieses Konzept als getestet.
 
 ## Nächster sinnvoller Machbarkeitstest
 
-1. Kleine 27C512-Testcart: Raster, Cursor, Statuszeile und Eingaben inklusive
-   OFF; Speicherbelegung und flackerfreie Teilaktualisierung messen.
+1. Kleine 27C512-Testcart: Der Nutzer bestätigt, dass die aktuelle Cart
+   auf dem Gerät läuft und nicht flackert. Die tatsächliche RAM-Belegung
+   einschließlich maximaler Stack-Tiefe ist noch zu messen; daher ist dieser
+   Machbarkeitsschritt noch nicht vollständig abgeschlossen. Der Gerätetest
+   belegt für sich weder jede Eingabe noch die elektrische Sicherheit der
+   Sprachausgabe.
 2. Zustandsmodell, Produktion, Kampf und einfache KI zunächst mit
    reproduzierbaren Hosttests prüfen, anschließend auf den Z80 übertragen.
 3. Ein vollständiges kurzes Spiel gegen die KI auf echter Hardware testen:
@@ -375,3 +380,22 @@ Netzwerkverdrahtung gilt durch dieses Konzept als getestet.
 
 Ein konkreter Aufwand oder eine verlässliche Bild- bzw. Spielrate lässt sich
 ohne diese Messungen nicht seriös zusagen.
+
+### RAM- und Stack-Messung beim nächsten Mal
+
+Die aktuelle Linkerkarte weist 222 Bytes statische Daten ab `0xC000` aus;
+der Startcode setzt den Stackpointer auf `0xD000`. Der Bildschirm benötigt
+zusätzlich 3.000 Bytes. Daraus allein lässt sich weder der maximale
+Stackbedarf noch eine sichere freie RAM-Reserve ableiten.
+
+Als nächsten Schritt eine gesonderte Messversion der Testcart vorbereiten:
+Zuerst die nutzbaren RAM-Bereiche und eine sichere Messmethode prüfen,
+insbesondere Firmwarezustand sowie Interrupts und Sprach-NMI berücksichtigen.
+Keine unbestätigten RAM-Bereiche mit Testmustern überschreiben; vorher
+wichtige Gerätedaten sichern. Die vorhandene Cart zeigt keine Stack-Spitze an.
+
+Auf dem Gerät anschließend Kartenfelder, Cursor, Menüs und Geschwindigkeiten
+durchprobieren und die angezeigten Messwerte vor `OFF` notieren. Falls
+Sprachtests nach den obigen Sicherheitshinweisen vertretbar sind, Ergebnisse
+mit und ohne Sprache getrennt erfassen. Gemessene Spitzen gelten nur für die
+ausgeführten Abläufe und beweisen keinen allgemeinen Worst Case.
