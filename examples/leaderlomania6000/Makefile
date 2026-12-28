@@ -2,7 +2,7 @@ OUT = out
 ROOT = ../..
 PYTHON ?= python3
 
-.PHONY: all cart check stack-cart stack-check
+.PHONY: all cart check stack-cart stack-check game-cart game-check
 all: cart
 
 $(OUT):
@@ -14,6 +14,9 @@ $(OUT)/crt0.rel: ../27c512_test_cart/crt0.s | $(OUT)
 $(OUT)/stack_crt0.rel: stack_crt0.s | $(OUT)
 	sdasz80 -o $@ $<
 
+$(OUT)/game.rel: game.c game.h | $(OUT)
+	sdcc -mz80 --std-c99 --opt-code-size -c -o $@ $<
+
 $(OUT)/leaderlomania.ihx: leaderlomania.c ../../chat-sicherung/tts_units_custom_cut_20261227.h $(OUT)/crt0.rel $(ROOT)/include/arch/gl6000sl/lcd.h $(ROOT)/include/arch/gl6000sl/keyboard.h $(ROOT)/include/arch/gl6000sl/system.h
 	sdcc -mz80 --std-c99 --opt-code-size --no-std-crt0 --code-loc 0x8020 --data-loc 0xc000 \
 		-DVGLDK_SERIES=6000 -I$(ROOT)/include -o $@ $(OUT)/crt0.rel $<
@@ -21,6 +24,10 @@ $(OUT)/leaderlomania.ihx: leaderlomania.c ../../chat-sicherung/tts_units_custom_
 $(OUT)/leaderlomania-stack.ihx: leaderlomania.c ../../chat-sicherung/tts_units_custom_cut_20261227.h $(OUT)/stack_crt0.rel $(ROOT)/include/arch/gl6000sl/lcd.h $(ROOT)/include/arch/gl6000sl/keyboard.h $(ROOT)/include/arch/gl6000sl/system.h
 	sdcc -mz80 --std-c99 --opt-code-size --no-std-crt0 --code-loc 0x8020 --data-loc 0xc000 \
 		-DVGLDK_SERIES=6000 -DSTACK_DIAG -I$(ROOT)/include -o $@ $(OUT)/stack_crt0.rel $<
+
+$(OUT)/leaderlomania-game.ihx: leaderlomania.c game.h ../../chat-sicherung/tts_units_custom_cut_20261227.h $(OUT)/stack_crt0.rel $(OUT)/game.rel $(ROOT)/include/arch/gl6000sl/lcd.h $(ROOT)/include/arch/gl6000sl/keyboard.h $(ROOT)/include/arch/gl6000sl/system.h
+	sdcc -mz80 --std-c99 --opt-code-size --no-std-crt0 --code-loc 0x8020 --data-loc 0xc000 \
+		-DVGLDK_SERIES=6000 -DPLAYABLE -DSTACK_DIAG -I$(ROOT)/include -o $@ $(OUT)/stack_crt0.rel $< $(OUT)/game.rel
 
 check: $(OUT)/leaderlomania.ihx
 	$(PYTHON) tests/test_cart.py $(OUT)/leaderlomania.ihx $(OUT)/leaderlomania.map
@@ -34,3 +41,12 @@ stack-check: $(OUT)/leaderlomania-stack.ihx
 
 stack-cart: stack-check
 	$(PYTHON) build_image.py $(OUT)/leaderlomania-stack.ihx stack
+
+game-check: $(OUT)/leaderlomania-game.ihx
+	cc -std=c99 -Wall -Wextra -Werror game.c tests/test_game.c -o $(OUT)/game-rules-test
+	$(OUT)/game-rules-test
+	$(PYTHON) tests/test_game_cart.py $(OUT)/leaderlomania-game.ihx $(OUT)/leaderlomania-game.map
+	$(PYTHON) tests/test_stack.py $(OUT)/leaderlomania-game.ihx $(OUT)/leaderlomania-game.map
+
+game-cart: game-check
+	$(PYTHON) build_image.py $(OUT)/leaderlomania-game.ihx game

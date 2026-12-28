@@ -1,6 +1,9 @@
 #define LCD_FONT_4x6
 #define VGLDK_NO_SOUND
 #include <vgldk.h>
+#ifdef PLAYABLE
+#include "game.h"
+#endif
 
 typedef struct {
 	const byte *data;
@@ -37,6 +40,10 @@ __sfr __at 0x11 speech_data;
 #define K_ARMY 13
 #define K_OFF 14
 #define K_RESET 15
+#ifdef PLAYABLE
+#define K_MOVE 17
+byte move_from, action_message;
+#endif
 #ifdef STACK_DIAG
 #define K_DIAG 16
 #define STACK_SIZE 768
@@ -59,6 +66,10 @@ word counter;
 static byte previous_key;
 static word repeat_count;
 
+#ifdef PLAYABLE
+#define island game_land
+static byte owners[16], troops[16];
+#else
 static const byte island[16] = {
 	1, 1, 1, 1, 1, 0, 1, 0,
 	0, 1, 1, 1, 0, 0, 1, 1
@@ -98,6 +109,7 @@ static const detachment_t demo_forces[2][9][3] = {
 		{{2, 3}, {0, 2}, {0, 4}}
 	}
 };
+#endif
 
 static const char * const unit_names[9] = {
 	"KEULE", "SPEER", "BOGEN", "AXT", "LANZE",
@@ -307,9 +319,19 @@ static void status(void) {
 	clear_status_area(0, 90, 5);
 	text(192, 2, "T:");
 	number4(200, 2, demo_tick);
+#ifdef PLAYABLE
+	if (game_result == GAME_HUMAN) text(192, 76, "DU SIEGST");
+	else if (game_result == GAME_AI) text(192, 76, "KI SIEGT");
+	else
+#endif
 	if (audio_error == 1) text(192, 76, "SPR BELEGT");
 	else if (audio_error == 2) text(192, 76, "SPR FEHLER");
 	else if (audio_active) text(192, 76, "SPR LAEUFT");
+#ifdef PLAYABLE
+	else if (action_message == 2) text(192, 76, "NICHT MOEGL");
+	else if (move_from < 16) text(192, 76, "ZIEL WAEHL");
+	else if (action_message == 1) text(192, 76, "ERLEDIGT");
+#endif
 	text(192, 84, "(S):");
 	lcd_draw_glypth_at(208, 84, '0' + speed);
 	text(192, 92, paused ? "PAUSE" : "LAEUFT");
@@ -444,8 +466,13 @@ static void render_scene(void) {
 		text(100, 40, "WASSER");
 		return;
 	}
+#ifdef PLAYABLE
+	text(44, 2, "DU");
+	text(136, 2, "KI");
+#else
 	text(44, 2, "VERTEID");
 	text(136, 2, "ANGREIF");
+#endif
 	render_forces(0, 44);
 	render_forces(1, 136);
 	render_force_dividers();
@@ -462,15 +489,31 @@ static void render_scene(void) {
 		else lcd_draw_glypth_at(x + 6, y - 7, '0' + health);
 	}
 	render_terrain();
+#ifdef PLAYABLE
+	text(96, 80, "V:");
+	number2(104, 80, game_map[selected].population);
+	text(96, 89, "R:");
+	number2(104, 89, game_map[selected].ore);
+	text(116, 89, "F:");
+	lcd_draw_glypth_at(124, 89, '1' + game_map[selected].level);
+#endif
 }
 
 static void render_menu(void) {
 	byte i;
+#ifdef PLAYABLE
+	text(192, 16, "(B) MINE");
+	text(192, 28, "(F) FORSCH");
+	text(192, 40, "(A) TRUPP");
+	text(192, 52, "(G) SENDEN");
+	text(192, 64, "(LEER)PAUSE");
+#else
 	text(192, 16, "(B)AU");
 	text(192, 28, "(F)ORSCH");
 	text(192, 40, "(A)RMEE");
 	text(192, 52, "(LEER)PAUSE");
 	text(192, 64, "(ESC) STOP");
+#endif
 	for (i = 0; i < 5; i++) frame(188, 14 + i * 12, 51, 10);
 }
 
@@ -489,7 +532,49 @@ static void render_overlay(void) {
 	for (i = 0; i < 4; i++) frame(82, 18 + i * 12, 100, 9);
 }
 
+#ifdef PLAYABLE
+static void sync_game_view(void) {
+	byte i, side, type;
+	for (i = 0; i < 16; i++) {
+		owners[i] = game_map[i].owner;
+		troops[i] = 0;
+		for (side = 0; side < 2; side++)
+			for (type = 0; type < GAME_TYPES; type++)
+				if (game_map[i].troops[side][type]) troops[i] |= 1u << side;
+	}
+	for (side = 0; side < 2; side++)
+		for (type = 0; type < GAME_TYPES; type++) {
+			forces_count[side][type][0] = game_map[selected].troops[side][type];
+			forces_owner[side][type][0] = side + 1;
+		}
+	building_health[0] = game_map[selected].tower;
+	building_health[1] = game_map[selected].mine;
+	building_health[2] = building_health[3] = 0;
+}
+
+void refresh_game(void) {
+	byte row, col, i;
+	byte *p = (byte *)LCD_ADDR + LCD_SCANLINE_SIZE + 5;
+	cursor_toggle();
+	sync_game_view();
+	for (i = 0; i < 16; i++)
+		if (island[i]) render_map_cell(i);
+	for (row = 1; row < 98; row++) {
+		p[0] &= 0xe0;
+		for (col = 1; col < 17; col++) p[col] = 0;
+		p[17] &= 0x01;
+		p += LCD_SCANLINE_SIZE;
+	}
+	render_scene();
+	status();
+	cursor_toggle();
+}
+#endif
+
 void redraw(void) {
+#ifdef PLAYABLE
+	sync_game_view();
+#endif
 	lcd_clear();
 	render_map();
 	render_scene();
@@ -616,6 +701,15 @@ void init_state(void) {
 	counter = 0;
 	previous_key = 0;
 	repeat_count = 0;
+#ifdef PLAYABLE
+	game_init();
+	move_from = 255;
+	action_message = 0;
+	for (side = 0; side < 2; side++)
+		for (unit = 0; unit < 9; unit++)
+			for (party = 0; party < 3; party++)
+				forces_count[side][unit][party] = forces_owner[side][unit][party] = 0;
+#else
 	building_health[0] = 100;
 	building_health[1] = 75;
 	building_health[2] = 30;
@@ -626,6 +720,7 @@ void init_state(void) {
 				forces_count[side][unit][party] = demo_forces[side][unit][party].count;
 				forces_owner[side][unit][party] = demo_forces[side][unit][party].owner;
 			}
+#endif
 }
 
 void process_key(byte key) {
@@ -644,6 +739,74 @@ void process_key(byte key) {
 		cursor_toggle();
 		return;
 	}
+#ifdef PLAYABLE
+	if (key == K_ENTER) {
+		if (cursor_x >= MAP_X && cursor_x < MAP_X + MAP_SIZE &&
+		    cursor_y >= MAP_Y && cursor_y < MAP_Y + MAP_SIZE) {
+			entry = ((cursor_y - MAP_Y) / MAP_STEP) * 4 + (cursor_x - MAP_X) / MAP_STEP;
+			if (move_from < 16) {
+				if (game_move(move_from, entry, GAME_HUMAN)) {
+					move_from = 255;
+					action_message = 1;
+					selected = entry;
+				} else action_message = 2;
+			} else {
+				selected = entry;
+				action_message = 0;
+			}
+			selected_unit = 255;
+			redraw();
+			return;
+		}
+		if (island[selected] && cursor_y >= 12 && cursor_y < 93 &&
+		    ((cursor_x >= 44 && cursor_x < 85) ||
+		     (cursor_x >= 136 && cursor_x < 177))) {
+			byte side = cursor_x >= 136;
+			entry = (cursor_y - 12) / 9;
+			if ((cursor_y - 12) % 9 != 8 &&
+			    (forces_count[side][entry][0] || forces_count[side][entry][1] ||
+			     forces_count[side][entry][2])) {
+				selected_unit = entry;
+				refresh_status();
+			}
+			return;
+		}
+		if (cursor_x < 188 || cursor_y < 14 || cursor_y >= 74) return;
+		entry = (cursor_y - 14) / 12;
+		if ((cursor_y - 14) % 12 >= 10) return;
+		if (entry < 3) key = K_BUILD + entry;
+		else if (entry == 3) key = K_MOVE;
+		else key = K_PAUSE;
+	}
+	if (key == K_ESCAPE) {
+		if (audio_active) audio_stop();
+		else move_from = 255;
+		action_message = 0;
+	} else if (key == K_SPEED) speed = speed == 3 ? 1 : speed + 1;
+	else if (key == K_PAUSE) paused = !paused;
+	else if (key == K_SOUND1 || key == K_SOUND2) audio_start(key == K_SOUND1 ? 1 : 2);
+	else if (key == K_RESET) {
+		audio_stop();
+		init_state();
+		redraw();
+		return;
+	} else if (key == K_MOVE) {
+		if (!game_result && island[selected] &&
+		    (game_map[selected].troops[0][0] || game_map[selected].troops[0][1] ||
+		     game_map[selected].troops[0][2])) {
+			move_from = selected;
+			action_message = 0;
+		} else action_message = 2;
+	} else if (key >= K_BUILD && key <= K_ARMY) {
+		byte success = key == K_BUILD ? game_build(selected, GAME_HUMAN) :
+			key == K_RESEARCH ? game_research(selected, GAME_HUMAN) :
+			game_recruit(selected, GAME_HUMAN);
+		action_message = success ? 1 : 2;
+		refresh_game();
+		return;
+	}
+	refresh_status();
+#else
 	if (key == K_ENTER && !menu) {
 		if (cursor_x >= MAP_X && cursor_x < MAP_X + MAP_SIZE &&
 		    cursor_y >= MAP_Y && cursor_y < MAP_Y + MAP_SIZE) {
@@ -701,6 +864,7 @@ void process_key(byte key) {
 		return;
 	}
 	refresh_status();
+#endif
 }
 
 void update_demo(void) {
@@ -720,6 +884,13 @@ void update_demo(void) {
 		}
 	}
 	if (blink || tick || before != audio_active) {
+#ifdef PLAYABLE
+		if (tick) {
+			game_tick();
+			refresh_game();
+			return;
+		}
+#endif
 		cursor_toggle();
 		if (blink) render_troop_markers();
 		if (tick || before != audio_active) status();
@@ -751,6 +922,9 @@ static byte read_key(void) {
 	if (pressed(0x3c)) return K_RESEARCH;
 	if (pressed(0x24)) return K_ARMY;
 	if (pressed(0x0b)) return K_RESET;
+#ifdef PLAYABLE
+	if (pressed(0x05)) return K_MOVE;
+#endif
 #ifdef STACK_DIAG
 	if (pressed(0x34)) return K_DIAG;
 #endif

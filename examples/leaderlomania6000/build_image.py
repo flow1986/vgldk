@@ -14,10 +14,10 @@ from build_image import build, check_map
 def main():
     ihx = Path(sys.argv[1])
     variant = sys.argv[2] if len(sys.argv) > 2 else "test"
-    if variant not in ("test", "stack") or len(sys.argv) > 3:
-        raise ValueError("variant must be test or stack")
+    if variant not in ("test", "stack", "game") or len(sys.argv) > 3:
+        raise ValueError("variant must be test, stack or game")
     check_map(ihx.with_suffix(".map"))
-    if variant == "stack":
+    if variant in ("stack", "game"):
         map_text = ihx.with_suffix(".map").read_text()
         arena = re.search(r"^\s*([0-9A-F]{8})\s+_stack_arena\s", map_text, re.M)
         data = re.search(r"^_DATA\s+([0-9A-F]{8})\s+([0-9A-F]{8})\s+=", map_text, re.M)

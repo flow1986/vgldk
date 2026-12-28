@@ -1,11 +1,122 @@
 # Leaderlomania 6000 – Testcart und Machbarkeitsprüfung
 
-Stand: 28.12.2026. **Grafik-/Bedienungs-Testcart; noch kein Spiel.**
-Der Nutzer meldet für die normale Testcart: Sie läuft auf dem Gerät
-und flackert nicht. Die neue Mess-Cart ist noch nicht auf dem Gerät
-getestet; RAM- und Stack-Spitzen sind noch nicht auf Hardware gemessen.
+Stand: 28.12.2026. Ein erster stark vereinfachter Offline-Spielprototyp ist
+im Modell spielbar, **aber noch nicht auf dem Gerät getestet**. Die ältere
+Grafikdemo lief laut Nutzer flackerfrei; bei deren Mess-Cart wurden nach
+verschiedenen Eingaben einschließlich Sprache 74 Bytes Stack-Schreibspur
+gemeldet. Das ist kein garantierter Höchstwert und gilt nicht automatisch
+für die neue Spiel-Cart.
 
-## Aktuelle Testcart
+## Spielbare 27C512-Prototyp-Cart
+
+[Spiel-Cart herunterladen](out/leaderlomania-game-20261228-111641-767531Z.bin)
+– 65.536 Bytes, SHA-256
+`b9e15435b06f6fcc9c63abd8be250c0cf3ab2934f2d1a387a64eeb3524bd2976`.
+Die Cart enthält ein vereinfachtes Echtzeitspiel Mensch gegen Computer auf
+der bekannten 4×4-Karte mit Wasserfeldern. **Erstversion: Geschwindigkeit,
+Lesbarkeit, Stabilität und Stackbedarf müssen am GL6000SL geprüft werden.**
+
+**Vorher sichern:** Gerätedaten und vorhandenen OneROM-Inhalt sichern; der
+Cartridge-Start verändert RAM und Bildschirm. OneROM als **27C512**
+programmieren; Cart nur bei ausgeschaltetem Gerät einsetzen oder entfernen.
+Bei Hängenbleiben oder unerwartetem Verhalten ausschalten. Sprachversuche
+sind optional; die Warnungen unter „Optionale Sprachproben“ gelten auch hier.
+
+### Schnellstart
+
+1. Du beginnst oben links auf `1-1`, die KI unten rechts auf `4-4`.
+   Links stehen deine Truppen (`DU`), rechts die der KI. Das erste
+   Partei-Symbol und das obere linke Kartenviertel gehören dir, das zweite
+   Symbol und obere rechte Viertel der KI. Kartenmarker blinken, wenn dort
+   Truppen stehen. Das Besitzersymbol ist davon unabhängig.
+2. Mit Pfeiltasten den Cursor bewegen und mit Enter ein Kartenfeld wählen.
+   `V` in der Feldansicht ist die Bevölkerung, `R` der Rohstoffvorrat und
+   `F` die Forschungsstufe 1–3. Oben steht `T` für Simulationsschritte.
+   Wasser kann angesehen, aber weder besiedelt noch durchquert werden.
+3. Auf einem **eigenen** Landfeld rekrutiert `A` fünf Truppen, wenn mindestens
+   fünf Bevölkerung und fünf Rohstoffe vorhanden sind. `B` baut eine Mine
+   für 15 Rohstoffe; `F` erforscht die nächste Stufe für 20 Rohstoffe.
+   Die eingerahmten Einträge rechts sind mit Cursor/Enter ebenfalls bedienbar;
+   in dieser Version lösen sie die Aktion direkt aus, ohne Untermenü.
+4. Zum Bewegen ein Feld mit eigenen Truppen auswählen und `G` drücken.
+   Dann den Cursor auf ein **direkt waagerecht oder senkrecht benachbartes
+   Landfeld** setzen und Enter drücken. Alle eigenen Truppentypen ziehen
+   gemeinsam. `ESC` bricht die Zielwahl ab; während einer Sprachprobe stoppt
+   es zunächst die Sprache. `NICHT MOEGL` meldet eine ungültige oder
+   unbezahlbare Aktion; bei ungültigem Ziel bleibt die Zielwahl offen, sofern
+   kein Sprachstatus diese Meldung überdeckt. Feld und Ziel lassen sich auch
+   während Pause wählen.
+5. Mit `S` Geschwindigkeit 1–3 wechseln, mit Leertaste pausieren/fortsetzen.
+   In Pause läuft die Simulation nicht, Aktionen bleiben aber möglich.
+   `R` startet **sofort eine neue Partie**, `OFF` schaltet aus.
+   `D` zeigt die Stack-Schreibspur; nochmals `D` kehrt zum Spiel zurück.
+   `R` setzt die Stack-Markierungen nicht zurück; dafür ist ein
+   Cart-Neustart nötig.
+   `1` und `2` sind weiterhin optionale manuelle Sprachproben, keine
+   automatischen Kampfsounds.
+
+**Erster kurzer Versuch:** Direkt nach dem Start Leertaste für Pause drücken,
+auf `1-1` viermal `A` betätigen, dann mit `G` und Enter nacheinander
+`1-2`, `1-3`, `2-3`, `3-3`, `3-4`, `4-4` als Ziel wählen.
+Für jeden Schritt `G` erneut drücken. Danach mit Leertaste fortsetzen: Der
+Kampf und die Belagerung laufen automatisch. Das ist eine mögliche
+Modelltest-Partie, keine Garantie für Tempo oder Bedienbarkeit am Gerät.
+Vor `OFF` mit `D` die Stackanzeige fotografieren.
+
+### Regeln dieser frühen Version
+
+* Jede Seite beginnt mit einem Turm `100`, 25 Bevölkerung, 25 Rohstoffen
+  und 15 Keulen. Alle Landfelder werden gleichzeitig simuliert. Pro vier
+  Schritte wächst Bevölkerung um eins, pro zwei Schritte entstehen ein
+  Rohstoff bzw. zwei mit Mine; beides ist auf 99 begrenzt.
+* Forschung ist **sektorlokal**: Stufen 1, 2 und 3 rekrutieren Keule,
+  Speer bzw. Bogen. Die drei Typen haben derzeit dieselbe Kampfwirkung.
+  Pro Partei und Typ passen höchstens 99 Truppen auf ein Feld. Eine Bewegung
+  wird vollständig abgelehnt, wenn sie diese Grenze überschreiten würde.
+  Auf umkämpften Feldern ist keine Rekrutierung möglich.
+* Treffen beide Armeen aufeinander, verlieren sie gleichzeitig je Schritt
+  `1 + gegnerische Gesamtstärke / 10` Truppen, abgerundet; Verluste treffen
+  zunächst Keulen, dann Speere und Bogen. Sind keine verteidigenden Truppen
+  mehr da, beschädigen Angreifer den Turm um `1 + eigene Gesamtstärke / 5`
+  je Schritt. Bei null wechselt das Feld den Besitzer: Der neue Turm hat
+  Zustand 50, Bevölkerung 10; Vorrat, Mine und Forschung werden
+  zurückgesetzt. Ein neutrales Feld mit nur einer anwesenden Partei wird beim
+  nächsten Schritt mit Turm 50 und Bevölkerung 10 übernommen.
+* Die KI rekrutiert vereinfacht, baut gelegentlich Minen und zieht entlang
+  kürzester Landwege zu deinen Feldern. Sie handelt alle sechs
+  Simulationsschritte. Hat eine Seite keine eigenen Felder mehr, gewinnt
+  die andere; die Anzeige lautet `DU SIEGST` oder `KI SIEGT`.
+* Dies ist **keine vollständige Umsetzung des Vorbilds**: keine Bündnisse,
+  Verteidiger im Gebäude, getrennten Arbeiter, weiteren Gebäudetypen,
+  Einheitenvorteile, Epochenkette, Kampagne, Speichern, Maus oder Netzwerk.
+  Einheiten lassen sich noch nicht einzeln aufteilen; eine Mine wird nicht
+  separat beschädigt. Die KI und das Balancing sind provisorisch.
+
+### Messung und Tests
+
+Der Build belegt laut Linkerkarte 14.957 Bytes Code in der ersten
+16-KiB-Bank; 1.395 Bytes bleiben bis `0xC000`. Die drei weiteren 16-KiB-
+Banken benötigen weiterhin Bankwechsel. `_DATA` belegt 1.218 Bytes inklusive
+768 Bytes reserviertem Mess-Stack; der Bildschirm benötigt zusätzlich
+3.000 Bytes. Die Messung unter `D` zeigt nur veränderte Stack-Markierungen,
+keine garantierte freie Reserve oder vollständige Firmwarebelegung. Der
+Bereich und seine Grenzen sind unter „RAM- und Stack-Mess-Cart“ erklärt;
+bei `WARNUNG: GRENZE ERREICHT!` ausschalten und Ergebnis mitteilen.
+
+Ein kompletter Sieg über die Z80-Bedienung sowie eine Niederlage gegen die
+KI wurden im Modell getestet; die KI-Partie wurde schrittweise mit dem
+Hostmodell verglichen. Dazu kommen Regel-, Grenz-, Zufalls- und
+Stackmessungsprüfungen. Ein beispielhafter KI-Schritt mit Bildschirmupdate
+lag im Modell bei etwa 581.000 Zyklen – **kein Hardware-FPS-Wert**. Der
+Spielbildschirm wird während der Simulation bereichsweise aktualisiert;
+bei Feldwechsel und Neustart wird vollständig neu gezeichnet. Ob das auf
+dem Gerät flüssig und flackerfrei ist, bleibt zu prüfen.
+
+Nachbauen: `make -C examples/leaderlomania6000 game-cart` mit SDCC/SDAS,
+einem C-Hostcompiler, Python 3 und `z80==1.2.0`. Es entstehen
+zeitgestempelte BINs; je Cart-Variante bleiben die drei neuesten erhalten.
+
+## Bisherige Grafik-/Bedienungs-Testcart
 
 [27C512-Testcart herunterladen](out/leaderlomania-test-20261228-002938-148688Z.bin)
 – 65.536 Bytes, SHA-256
@@ -365,14 +476,15 @@ Netzwerkverdrahtung gilt durch dieses Konzept als getestet.
 
 ## Nächster sinnvoller Machbarkeitstest
 
-1. Kleine 27C512-Testcart: Der Nutzer bestätigt, dass die aktuelle Cart
-   auf dem Gerät läuft und nicht flackert. Die tatsächliche RAM-Belegung
-   einschließlich maximaler Stack-Tiefe ist noch zu messen; daher ist dieser
-   Machbarkeitsschritt noch nicht vollständig abgeschlossen. Der Gerätetest
-   belegt für sich weder jede Eingabe noch die elektrische Sicherheit der
-   Sprachausgabe.
-2. Zustandsmodell, Produktion, Kampf und einfache KI zunächst mit
-   reproduzierbaren Hosttests prüfen, anschließend auf den Z80 übertragen.
+1. Kleine 27C512-Testcart: Der Nutzer bestätigt, dass die Grafikdemo auf
+   dem Gerät läuft und nicht flackert. Für die Mess-Cart meldet er nach
+   vielen Eingaben einschließlich Sprache eine Stack-Schreibspur von
+   74 Bytes. Damit ist der erste praktische Teststand erreicht; weder der
+   tatsächliche Worst Case noch die elektrische Sicherheit der Sprachausgabe
+   sind damit bewiesen.
+2. Zustandsmodell, vereinfachte Produktion, Kampf und KI wurden im Host-
+   und Z80-Modell getestet und als erste Spiel-Cart gebaut. Regeln und
+   Balancing sind ausdrücklich vorläufig.
 3. Ein vollständiges kurzes Spiel gegen die KI auf echter Hardware testen:
    Lesbarkeit, Bedienung, Reaktionszeit, Laufzeit pro Schritt und RAM-/ROM-
    Reserven dokumentieren. Erst danach Umfang und Zeitplan festlegen.
@@ -388,7 +500,9 @@ ohne diese Messungen nicht seriös zusagen.
 – 65.536 Bytes, SHA-256
 `af2bcfca7ddde9ff52c8207c082db3e2325fe124bbc0766449a81625d8183143`.
 Diese Variante enthält dieselbe Demo mit einem zusätzlichen Messbildschirm.
-**Sie wurde noch nicht auf echter Hardware getestet.**
+Der Nutzer meldete nach vielen Eingaben einschließlich Sprache eine
+Schreibspur von 74 Bytes. Das ist kein garantierter Höchstwert; insbesondere
+gilt er nicht automatisch für die später gebaute Spiel-Cart.
 
 **Vorbereitung:** Wichtige Gerätedaten und den bisherigen OneROM-Inhalt
 sichern. Bereits der Cart-Start verändert RAM und Bildschirm; auch der
