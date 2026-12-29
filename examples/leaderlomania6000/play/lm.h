@@ -159,6 +159,7 @@ extern const item_t weapons[24];
 extern const item_t defences[8];
 extern const item_t shields[8];
 extern const u8 shield_repair[8];
+extern const u8 building_max[BUILDINGS];
 extern const char resource_name[RES_COUNT][6];
 
 const item_t *design_item(u8 design);
@@ -174,6 +175,8 @@ void game_new(void) __banked;
 void game_step(void) __banked;
 u8 game_command(u8 party, u8 command, u8 field, u8 arg) __banked;
 u8 design_check(u8 field, u8 design) __banked;   /* MSG_OK if researchable */
+/* Are all materials in stock or currently minable on this field? */
+u8 recipe_possible(u8 field, const u8 *recipe) __banked;
 u8 is_adjacent(u8 a, u8 b) __banked;
 u8 is_rocket_troop(u8 type);
 

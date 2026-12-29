@@ -60,6 +60,7 @@ const item_t shields[8] = {
 };
 
 const u8 shield_repair[8] = {10, 15, 20, 25, 30, 40, 50, 60};
+const u8 building_max[BUILDINGS] = {99, 60, 60, 60};
 
 const char resource_name[RES_COUNT][6] = {
 	"HOLZ", "STEN", "KNOCH", "ERZ", "KOHLE", "EISN", "OEL", "URAN"

@@ -190,23 +190,48 @@ class PlayCartTest(unittest.TestCase):
         m.run_loops(2)
         self.assertTrue(m.text(50, 14, "BAU"))
 
-    def test_resources_and_research_list_only_what_is_available(self):
+    def test_menus_show_only_what_is_possible_now(self):
         m = Machine()
         names = ["HOLZ", "STEN", "KNOCH", "ERZ", "KOHLE", "EISN", "OEL", "URAN"]
-        deposits = symbols["_g"] + 10 + 28 + 1    # field 1-2
-        expected = [n for i, n in enumerate(names) if m.cpu.memory[deposits + i]]
-        self.assertLess(len(expected), 8)
-        m.press(SCREEN_SCANS[3])
-        shown = []
-        for k in range(8):
-            x, y = (50, 34 + k * 11) if k < 4 else (116, 34 + (k - 4) * 11)
-            shown += [n for n in names if m.text(x, y, n)]
-        self.assertEqual(shown, expected)
+
+        def listed():
+            m.press(K_ESCAPE)
+            m.press(SCREEN_SCANS[3])
+            shown = []
+            for k in range(8):
+                x, y = (50, 34 + k * 11) if k < 4 else (116, 34 + (k - 4) * 11)
+                shown += [n for n in names if m.text(x, y, n)]
+            return shown
+
+        # field 1-2 (mountains) hides coal, iron and uranium until mined
+        self.assertEqual(listed(), ["STEN"])
+        m.press(SCREEN_SCANS[2])
+        self.assertTrue(m.text(50, 40, "NICHTS ZU ERFORSCHEN"))
+        m.press(SCREEN_SCANS[8])
+        self.assertTrue(m.text(50, 40, "KEINE FABRIK"))
+        m.press(SCREEN_SCANS[9])
+        self.assertTrue(m.text(50, 40, "NOCH NICHTS ERFORSCHT"))
+        m.press(SCREEN_SCANS[6])
+        self.assertTrue(m.text(50, 26, "KEINE VERTEIDIGUNG IM LAGER"))
+        m.press(SCREEN_SCANS[7])
+        self.assertTrue(m.text(50, 40, "NICHTS ZU REPARIEREN"))
+
+        m.press(SCREEN_SCANS[1])
+        self.assertTrue(m.text(72, 26, "MINE"))
+        m.press(W)                              # plan it with one builder
+        for _ in range(60):
+            m.run_loops(600)
+        self.assertEqual(listed(), ["STEN", "KOHLE", "EISN", "URAN"])
         m.press(SCREEN_SCANS[2])
         for _ in range(16):
-            self.assertTrue(m.text(102, 46, "ERFORSCHBAR") or
-                            m.text(102, 46, "LABOR FEHLT"))
+            self.assertTrue(m.text(102, 46, "ERFORSCHBAR"))
             m.press(D)
+        m.press(SCREEN_SCANS[1])
+        self.assertTrue(m.text(72, 26, "FABRIK"))
+        m.press(D)
+        self.assertTrue(m.text(72, 26, "LABOR"))
+        m.press(D)
+        self.assertTrue(m.text(72, 26, "FABRIK"))
 
     def test_speech_is_copied_from_bank_three(self):
         m = Machine()

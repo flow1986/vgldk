@@ -110,7 +110,11 @@ eigenes Ziel, nicht als Originalregel belegt.
 
 * Jeder Bauplan hat **zwei Rezepte** (A und B) mit höchstens drei Rohstoffen.
 * Ein Ziel ist nur erforschbar, wenn auf dem Feld für A oder B alle
-  Rohstoffe noch vorhanden sind (Vorkommen oder Lager).
+  Rohstoffe **zugänglich** sind: im Lager, als offenes Vorkommen oder – bei
+  Minen-Rohstoffen – als Vorkommen mit gebauter Mine.
+* **Die Menüs zeigen nur, was gerade möglich ist.** Verborgene Vorkommen
+  werden erst mit der Mine sichtbar; Forschung, Fabrik, Baupläne, Truppen,
+  Verteidigung, Bau und Reparatur zeigen keine gesperrten Einträge.
 * Beim Abschluss gilt Rezept A, falls möglich, sonst B. Das Rezept bleibt
   dann für dieses Feld fest; Verwerfen gibt es nicht.
 * Kosten gelten **pro Stück**. Alle Rohstoffe werden gemeinsam abgebucht;

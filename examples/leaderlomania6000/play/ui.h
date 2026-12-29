@@ -90,7 +90,7 @@ void redraw_map(void) __banked;
 /* bank 0 */
 void ui_init(void) __banked;
 void ui_key(u8 key) __banked;
-u8 item_visible(u8 item) __banked;  /* can it be mined/researched here? */
+u8 item_visible(u8 item) __banked;  /* is it possible here right now? */
 void ui_fix_item(void) __banked;    /* moves off a hidden item */
 
 #endif

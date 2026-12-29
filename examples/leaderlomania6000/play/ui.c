@@ -38,19 +38,49 @@ static void open_screen(u8 screen) {
 		report(MSG_NO_CASTLE);
 }
 
+static u8 researched(const castle_t *c, u8 design) {
+	return (c->designs >> design) & 1;
+}
+
+/* Menus must not reveal anything that is not possible yet. */
 u8 item_visible(u8 item) __banked {
 	castle_t *c = &g.castle[ui.sector];
-	u8 state;
+	u8 own = c->owner == PLAYER;
 	if (ui.screen == SCREEN_RESOURCES)
-		return g.field[ui.sector].deposit[item] ||
-			(c->owner == PLAYER && c->stock[item]);
-	if (ui.screen == SCREEN_RESEARCH && c->owner == PLAYER) {
-		if (item == c->research_plan) return 1;
-		state = design_check(ui.sector, item);
-		/* a laboratory can still be built, like a mine for resources */
-		return state == MSG_OK || state == MSG_NEEDS_LAB;
+		return (own && c->stock[item]) || (g.field[ui.sector].deposit[item] &&
+			(item < R_FIRST_MINE || (own && c->health[B_MINE])));
+	if (ui.screen == SCREEN_OVERVIEW || ui.screen == SCREEN_MOVE) return 1;
+	if (!own) return 0;
+	switch (ui.screen) {
+	case SCREEN_BUILD:
+		item++;
+		return c->build_plan == item || (!c->health[item] && c->epoch >= 3 + item);
+	case SCREEN_RESEARCH:
+		return item == c->research_plan || design_check(ui.sector, item) == MSG_OK;
+	case SCREEN_ARMY:
+		/* weapons before epoch 5 can be paid from stock without a factory */
+		return !item || g.troops[ui.sector][PLAYER][item] || c->armory[item - 1] ||
+			(troop_epoch(item) < 5 && researched(c, design_of_troop(item)));
+	case SCREEN_DEFENSE:
+		return c->def_stock[item] != 0;
+	case SCREEN_REPAIR:
+		return c->health[item] && c->health[item] < building_max[item] &&
+			(c->shield_stock[0] || c->shield_stock[1] || c->shield_stock[2]);
+	case SCREEN_FACTORY:
+		if (!c->health[B_FACTORY]) return 0;
+		return item == c->product || (researched(c, item) && recipe_possible(ui.sector,
+			design_item(item)->recipe[(c->recipe_b >> item) & 1]));
 	}
-	return 1;
+	return researched(c, item);     /* blueprints */
+}
+
+static void next_slot(void) {
+	castle_t *c = &g.castle[ui.sector];
+	u8 i;
+	for (i = 0; i < SLOTS; i++) {
+		ui.slot = (ui.slot + 1) & (SLOTS - 1);
+		if (c->health[ui.slot >> 1]) return;
+	}
 }
 
 static void step_item(u8 back) {
@@ -68,6 +98,8 @@ static void step_item(u8 back) {
 
 void ui_fix_item(void) __banked {
 	if (ui.item == NO_ITEM || !item_visible(ui.item)) step_item(0);
+	/* the selected building may have been destroyed */
+	if (!g.castle[ui.sector].health[ui.slot >> 1]) ui.slot = 0;
 }
 
 static void next_item(void) {
@@ -95,7 +127,8 @@ static void select_sector(u8 sector) {
 
 static void adjust(u8 add) {
 	castle_t *c = &g.castle[ui.sector];
-	if (ui.item == NO_ITEM) return;
+	/* defenders can be recalled even with an empty store */
+	if (ui.item == NO_ITEM && (add || ui.screen != SCREEN_DEFENSE)) return;
 	/* "more people" without a plan starts the one on screen */
 	if (add && c->owner == PLAYER &&
 	    ((ui.screen == SCREEN_BUILD && c->build_plan == NO_PLAN) ||
@@ -194,7 +227,7 @@ static void click(void) {
 		else if (x < 90) order_amount(1);
 		else toggle_plan();
 	} else if (s == SCREEN_DEFENSE && y >= 57 && y < 69 && x >= 50 && x < 90) {
-		ui.slot = (ui.slot + 1) & (SLOTS - 1);
+		next_slot();
 	} else if ((s == SCREEN_BUILD || s == SCREEN_RESEARCH) &&
 		   y >= 59 && y < 69 && x >= 50 && x < 150) {
 		toggle_plan();
@@ -230,7 +263,7 @@ void ui_key(u8 key) __banked {
 	else if (key == K_CURSOR_SPEED)
 		ui.cursor_speed = ui.cursor_speed == 3 ? 1 : ui.cursor_speed + 1;
 	else if (key == K_RECALL_ALL && ui.screen == SCREEN_ARMY) command(CMD_RECALL_ALL, 0);
-	else if (key == K_SLOT && ui.screen == SCREEN_DEFENSE) ui.slot = (ui.slot + 1) & (SLOTS - 1);
+	else if (key == K_SLOT && ui.screen == SCREEN_DEFENSE) next_slot();
 	else if (key == K_NAMES && ui.screen == SCREEN_OVERVIEW) ui.names ^= 1;
 	else if (key == K_W || key == K_S) {
 		if (ui.screen == SCREEN_RESOURCES) {

@@ -34,8 +34,6 @@ static const u8 terrain_deposits[6][RES_COUNT] = {
 #define ROCKET_PROOF 8
 #define BUILDING_TOUGHNESS 80
 
-static const u8 building_max[BUILDINGS] = {99, 60, 60, 60};
-
 static void local_event(u8 party, u8 event) {
 	if (party == PLAYER) g.events |= 1u << event;
 }
@@ -85,12 +83,15 @@ u8 is_adjacent(u8 a, u8 b) __banked {
 	return a != b && dx >= -1 && dx <= 1 && dy >= -1 && dy <= 1;
 }
 
-static u8 recipe_possible(u8 field, const u8 *recipe) {
+u8 recipe_possible(u8 field, const u8 *recipe) __banked {
+	castle_t *c = &g.castle[field];
 	u8 i, r;
 	for (i = 0; i < 3; i++) {
 		if (!recipe[i]) continue;
 		r = recipe[i] >> 4;
-		if (!g.field[field].deposit[r] && !g.castle[field].stock[r]) return 0;
+		/* deposits of mine resources do not count without a mine */
+		if (!c->stock[r] && (!g.field[field].deposit[r] ||
+		    (r >= R_FIRST_MINE && !c->health[B_MINE]))) return 0;
 	}
 	return 1;
 }

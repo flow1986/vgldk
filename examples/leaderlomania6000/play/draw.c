@@ -215,15 +215,6 @@ static void overview(void) {
 	troop_column(136, ENEMY);
 }
 
-static void research_state(u8 x, u8 y, u8 design) {
-	u8 state = design_check(ui.sector, design);
-	if (state == MSG_OK) text(x, y, "ERFORSCHBAR");
-	else if (state == MSG_NOT_POSSIBLE) {
-		text(x, y, "AB EPOCHE");
-		glyph(x + 40, y, '0' + design_epoch(design));
-	} else text(x, y, messages[state]);
-}
-
 static void panel(void) {
 	castle_t *c = &g.castle[ui.sector];
 	const item_t *item;
@@ -278,6 +269,10 @@ static void panel(void) {
 	}
 	switch (ui.screen) {
 	case SCREEN_BUILD:
+		if (d == NO_ITEM) {
+			text(50, 40, "NICHTS ZU BAUEN");
+			break;
+		}
 		selector(building_names[d + 1]);
 		sprite(108, 25, building_sprites[d + 1], 1);
 		text(50, 39, "LEUTE:");
@@ -287,7 +282,6 @@ static void panel(void) {
 		text(122, 39, "/40");
 		text(50, 51, "PLAN:");
 		text(74, 51, c->build_plan == NO_PLAN ? "KEINER" : building_names[c->build_plan]);
-		if (c->health[d + 1]) text(110, 51, "STEHT");
 		text(50, 61, "(P) PLAN EIN/AUS");
 		boxed_buttons("(S) WENIGER", "(W) MEHR");
 		break;
@@ -308,11 +302,14 @@ static void panel(void) {
 		number3(70, 46, c->research_plan == d ? c->research_progress : 0);
 		glyph(82, 46, '/');
 		number3(86, 46, 50u << (d / 5));
-		research_state(102, 46, d);
-		text(50, 55, "A:");
-		costs(58, 55, item->recipe[0]);
-		text(50, 62, "B:");
-		costs(58, 62, item->recipe[1]);
+		text(102, 46, c->research_plan == d ? "LAEUFT" : "ERFORSCHBAR");
+		for (i = 0; i < 2; i++) {
+			if (!recipe_possible(ui.sector, item->recipe[i])) continue;
+			y = 55 + i * 7;
+			glyph(50, y, 'A' + i);
+			glyph(54, y, ':');
+			costs(58, y, item->recipe[i]);
+		}
 		boxed_buttons("(S) WENIGER", "(W) MEHR");
 		text(148, 62, "(P)LAN");
 		break;
@@ -331,30 +328,46 @@ static void panel(void) {
 		boxed_buttons("(S) BURG", "(W) FELD");
 		break;
 	case SCREEN_DEFENSE:
-		x = g.start_epoch + d - 1;
-		selector(defences[x].name);
-		glyph(108, 26, '1' + d);
+		if (d == NO_ITEM) text(50, 26, "KEINE VERTEIDIGUNG IM LAGER");
+		else {
+			selector(defences[g.start_epoch + d - 1].name);
+			glyph(108, 26, '1' + d);
+		}
 		text(50, 39, "PLATZ:");
 		text(78, 39, building_names[ui.slot >> 1]);
 		glyph(106, 39, '1' + (ui.slot & 1));
 		text(50, 49, "BELEGT:");
-		text(82, 49, !c->health[ui.slot >> 1] ? "KEIN GEBAEUDE" :
-			c->slot[ui.slot] ? defences[g.start_epoch + c->slot[ui.slot] - 2].name : "NEIN");
-		text(50, 60, "(H) PLATZ  LAGER:");
+		text(82, 49, c->slot[ui.slot] ?
+			defences[g.start_epoch + c->slot[ui.slot] - 2].name : "NEIN");
+		text(50, 60, "(H) PLATZ");
+		if (d == NO_ITEM) {
+			box(50, 71, 61, 12);
+			text(54, 74, "(S) ZURUECK");
+			break;
+		}
+		text(94, 60, "LAGER:");
 		number2(118, 60, c->def_stock[d]);
 		boxed_buttons("(S) ZURUECK", "(W) SETZEN");
 		break;
 	case SCREEN_REPAIR:
+		text(50, 51, "SCHILDE:");
+		number3(86, 51, c->shield_stock[0] + c->shield_stock[1] + c->shield_stock[2]);
+		if (d == NO_ITEM) {
+			text(50, 40, "NICHTS ZU REPARIEREN");
+			break;
+		}
 		selector(building_names[d]);
 		text(50, 39, "ZUSTAND:");
 		number2(86, 39, c->health[d]);
-		text(50, 51, "SCHILDE:");
-		number3(86, 51, c->shield_stock[0] + c->shield_stock[1] + c->shield_stock[2]);
 		text(50, 61, "KOSTEN: 1 SCHILD");
 		box(118, 71, 62, 12);
 		text(122, 74, "(W) REPAR");
 		break;
 	case SCREEN_FACTORY:
+		if (d == NO_ITEM) {
+			text(50, 40, c->health[B_FACTORY] ? "NICHTS ZU FERTIGEN" : "KEINE FABRIK");
+			break;
+		}
 		item = design_item(d);
 		selector(item->name);
 		costs(50, 37, item->recipe[(c->recipe_b >> d) & 1]);
@@ -362,7 +375,6 @@ static void panel(void) {
 		number2(74, 45, d % 5 == DESIGN_DEF ? c->def_stock[d / 5] :
 			d % 5 == DESIGN_SHIELD ? c->shield_stock[d / 5] :
 			c->armory[(u8)(d / 5 * 3 + d % 5)]);
-		text(90, 45, (c->designs & (1u << d)) ? "BAUPLAN:JA" : "BAUPLAN:NEIN");
 		text(50, 53, "LEUTE:");
 		number2(74, 53, c->job[JOB_FACTORY]);
 		text(90, 53, "MENGE:");
@@ -373,15 +385,14 @@ static void panel(void) {
 		boxed_buttons("(S) WENIGER", "(W) MEHR");
 		break;
 	default:
+		if (d == NO_ITEM) {
+			text(50, 40, "NOCH NICHTS ERFORSCHT");
+			break;
+		}
 		item = design_item(d);
 		selector(item->name);
-		text(50, 39, "A:");
-		costs(58, 39, item->recipe[0]);
-		text(50, 49, "B:");
-		costs(58, 49, item->recipe[1]);
-		text(50, 60, (c->designs & (1u << d)) ?
-			(c->recipe_b & (1u << d) ? "ERFORSCHT (B)" : "ERFORSCHT (A)") : "NICHT ERFORSCHT");
-		if (!(c->designs & (1u << d))) research_state(50, 70, d);
+		text(50, 39, "KOSTEN:");
+		costs(82, 39, item->recipe[(c->recipe_b >> d) & 1]);
 		break;
 	}
 }

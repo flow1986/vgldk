@@ -8,11 +8,10 @@ Die Spielregeln stehen in [REGELN.md](REGELN.md).
 
 ## Spiel-Testcart: eine Insel gegen die KI
 
-[Spiel-Testcart herunterladen (27C512, 64 KiB)](out/leaderlomania-play-20261229-154432-079655Z.bin)
-– SHA-256 `f593c57726c6bb1b7d4cf95412b033e5746dee323e0555b6cf2219c92163c7dc`.
+[Spiel-Testcart herunterladen (27C512, 64 KiB)](out/leaderlomania-play-20261229-155917-130485Z.bin)
+– SHA-256 `32e4004a25f0b145d88977b97fe02e8fc856019bea4795f5e40ae52d7c403991`.
 Die Vorversion lief am Gerät ohne Flackern und Bildfehler, mit Sprache.
-Neu: Rohstoff- und Forschungsmenü zeigen nur, was auf dem Feld möglich ist
-(am Gerät noch zu prüfen). Bereits erforschte Baupläne stehen unter `L`.
+Neu: Alle Menüs zeigen nur, was gerade möglich ist (am Gerät noch zu prüfen).
 Vor dem Einsatz Gerätedaten und OneROM-Inhalt sichern; OneROM im
 **27C512-Modus**, Cart nur bei ausgeschaltetem Gerät stecken oder ziehen.
 Zu den Sprachausgabe-Risiken siehe den Hinweis beim Sprachtest weiter unten.
@@ -48,11 +47,16 @@ anklicken, `W`.
 
 ### Ablauf zum Ausprobieren
 
-1. `R`: Leute auf ERZ/KOHLE/EISN (Kohle und Eisen brauchen eine Mine).
-   Holz und Stein werden automatisch gesammelt.
-2. `B`: Mine, danach Fabrik und Labor bauen.
-3. `F`: Waffen und Verteidigungen erforschen; `M`: in der Fabrik fertigen.
+1. `R`: Stein (und Holz, falls vorhanden) wird automatisch gesammelt.
+2. `B`: Mine bauen. Erst dann erscheinen Kohle, Eisen, Öl und Uran und die
+   Forschung, die sie braucht; danach `R`: Leute auf die Rohstoffe setzen.
+3. `F`: Waffen und Verteidigungen erforschen; `B`: Fabrik (später Labor);
+   `M`: fertigen.
 4. `T`: Truppen aufstellen, `Z`: angreifen oder freie Felder besiedeln.
+
+Die Menüs zeigen nur, was gerade geht: Rohstoffe, die man abbauen kann oder im
+Lager hat, erforschbare bzw. erforschte Einträge, baubare Gebäude, vorhandene
+Verteidiger und reparierbare Gebäude.
 
 Die KI verteidigt, forscht, fertigt und besiedelt Nachbarfelder. Sie greift
 erst nach etwa 600 Spielschritten an und ist absichtlich eher langsam. Auf
@@ -86,8 +90,8 @@ Tastatur, Sprache, Tabellen) liegen in jeder der vier 16-KiB-Bänke gleich;
 darüber liegt Bank 0 Eingabe, Bank 1 Bildschirmaufbau, Bank 2 Regeln, Bank 3
 KI und Sprachproben. SDCC schaltet bei `__banked`-Aufrufen über Port `52`
 um. Das Bild entsteht in einem Puffer bei `D000–DBB7` (normales Arbeits-RAM
-oberhalb der Programmdaten). Freier Platz: gemeinsam 78 Bytes, Bänke 0–3:
-7593, 2741, 627 und 2966 Bytes; freies RAM unter `CE00`: 268 Bytes
+oberhalb der Programmdaten). Freier Platz: gemeinsam 74 Bytes, Bänke 0–3:
+7071, 2798, 466 und 2966 Bytes; freies RAM unter `CE00`: 268 Bytes
 (768 Bytes Stack reserviert).
 
 ```sh

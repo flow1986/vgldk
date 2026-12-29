@@ -12,6 +12,9 @@ static void test_commands(void) {
 	assert(c->owner == PLAYER && g.castle[14].owner == ENEMY);
 	assert(c->epoch == START_EPOCH && c->free_people == START_PEOPLE);
 
+	/* coal and iron do not count before there is a mine */
+	assert(game_command(PLAYER, CMD_RESEARCH_PLAN, 1, 0) == MSG_NO_RESOURCES);
+	c->health[B_MINE] = 60;
 	assert(game_command(PLAYER, CMD_RESEARCH_PLAN, 1, 0) == MSG_OK);
 	assert(game_command(PLAYER, CMD_JOB_ADD, 1, JOB_RESEARCH) == MSG_OK);
 	assert(c->free_people == START_PEOPLE - 1 && c->job[JOB_RESEARCH] == 1);
