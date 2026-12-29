@@ -154,8 +154,9 @@ void field_name(u8 x, u8 y, u8 field) {
 }
 
 void party_symbol(u8 x, u8 y, u8 party) {
-	static const u8 symbols[2][5] = {
-		{4, 14, 31, 14, 4}, {17, 10, 4, 10, 17}
+	static const u8 symbols[PARTIES][5] = {
+		{4, 14, 31, 14, 4}, {17, 10, 4, 10, 17},
+		{31, 17, 17, 17, 31}, {4, 4, 10, 17, 31}
 	};
 	u8 row, col, mask;
 	for (row = 0; row < 5; row++) {
@@ -207,20 +208,9 @@ u8 item_count(void) {
 	case SCREEN_ARMY: return TROOP_TYPES;
 	case SCREEN_DEFENSE: return 3;
 	case SCREEN_REPAIR: return BUILDINGS;
+	case SCREEN_ALLIANCE: return PARTIES - 1;
 	}
 	return 1;
-}
-
-u8 combat_on_field(u8 field) {
-	castle_t *c = &g.castle[field];
-	u8 l;
-	u8 player = field_units(field, PLAYER) != 0;
-	u8 enemy = field_units(field, ENEMY) != 0;
-	if (player && enemy) return 1;
-	if (c->owner != NOBODY && (c->owner == PLAYER ? enemy : player))
-		for (l = 0; l < SLOTS; l++)
-			if (c->slot[l]) return 1;
-	return 0;
 }
 
 static u8 pressed(u8 scan) {
@@ -275,6 +265,7 @@ u8 read_key(void) {
 	if (pressed(0x3b)) return K_PLAN;
 	if (pressed(0x0d)) return K_SLOT;
 	if (pressed(0x23)) return K_RECALL_ALL;
+	if (pressed(0x16)) return K_ALLIANCE;
 	return 0;
 }
 
@@ -377,15 +368,15 @@ static void audio_poll(void) {
 
 /* Most urgent message first; combat noises only when nothing is waiting. */
 static void speak(void) {
-	static const u8 priority[9] = {
-		EV_VICTORY, EV_ROCKET, EV_LOST, EV_CONQUERED, EV_ATTACK,
+	static const u8 priority[11] = {
+		EV_VICTORY, EV_ROCKET, EV_NO, EV_YES, EV_LOST, EV_CONQUERED, EV_ATTACK,
 		EV_TOWER, EV_TECH, EV_DESIGN, EV_NO_RESOURCES
 	};
 	u8 i, event;
 	audio_poll();
 	if (audio_active) return;
 	if (g.events) {
-		for (i = 0; i < 9; i++) {
+		for (i = 0; i < 11; i++) {
 			event = priority[i];
 			if (!(g.events & (1u << event))) continue;
 			if (audio_start(event)) g.events &= ~(1u << event);
@@ -417,7 +408,9 @@ static void timers(void) {
 	if (++step_clock < limit) return;
 	step_clock = 0;
 	game_step();
-	if (!((u8)g.steps & (AI_INTERVAL - 1))) ai_step(ENEMY);
+	/* one computer party at a time, each every AI_INTERVAL steps */
+	limit = (u8)g.steps & (AI_INTERVAL - 1);
+	if (!(limit & 1) && limit < 2 * (PARTIES - 1)) ai_step((u8)(limit >> 1) + 1);
 	/* The fastest speed only shows every second step. */
 	if (g.dirty && (ui.speed < 3 || !((u8)g.steps & 1) || g.result)) {
 		g.dirty = 0;
@@ -440,8 +433,9 @@ static void handle_key(u8 key) {
 		}
 		ui_key(key);
 	} else if (key <= K_RIGHT) {
-		limit = ui.cursor_speed == 1 ? 1000 : ui.cursor_speed == 2 ? 500 : 250;
-		interval = ui.cursor_speed == 1 ? 300 : ui.cursor_speed == 2 ? 150 : 75;
+		/* loops before the cursor repeats, then loops per 4 pixel step */
+		limit = 150;
+		interval = ui.cursor_speed == 1 ? 40 : ui.cursor_speed == 2 ? 20 : 10;
 		if (++repeat_count >= limit) {
 			repeat_count = limit - interval;
 			ui_key(key);

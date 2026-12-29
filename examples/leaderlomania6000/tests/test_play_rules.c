@@ -4,82 +4,147 @@
 #include "../play/lm.h"
 
 #define ROCKET_TROOP 9
+#define AI 1
+
+/* The industrial-age situations need the later start epoch. */
+static void late_game(void) {
+	game_new();
+	g.start_epoch = 6;
+	g.castle[0].epoch = g.castle[3].epoch = 6;
+}
 
 static void test_commands(void) {
 	castle_t *c;
 	game_new();
-	c = &g.castle[1];
-	assert(c->owner == PLAYER && g.castle[14].owner == ENEMY);
+	c = &g.castle[0];
+	assert(c->owner == PLAYER && g.castle[3].owner == AI);
+	assert(g.castle[15].owner == 2 && g.castle[12].owner == 3);
 	assert(c->epoch == START_EPOCH && c->free_people == START_PEOPLE);
+	assert(g.level[AI] == LEVEL_EASY);
 
-	/* coal and iron do not count before there is a mine */
-	assert(game_command(PLAYER, CMD_RESEARCH_PLAN, 1, 0) == MSG_NO_RESOURCES);
-	c->health[B_MINE] = 60;
-	assert(game_command(PLAYER, CMD_RESEARCH_PLAN, 1, 0) == MSG_OK);
-	assert(game_command(PLAYER, CMD_JOB_ADD, 1, JOB_RESEARCH) == MSG_OK);
+	/* bronze needs a mine-less but later epoch */
+	assert(game_command(PLAYER, CMD_JOB_ADD, 0, JOB_MINE + R_ERZ) != MSG_OK);
+	/* a stone age club can be researched and paid without a factory */
+	assert(game_command(PLAYER, CMD_DEPLOY, 0, 2) == MSG_NO_DESIGN);
+	assert(game_command(PLAYER, CMD_RESEARCH_PLAN, 0, 1) == MSG_OK);
+	assert(game_command(PLAYER, CMD_JOB_ADD, 0, JOB_RESEARCH) == MSG_OK);
 	assert(c->free_people == START_PEOPLE - 1 && c->job[JOB_RESEARCH] == 1);
-	assert(game_command(PLAYER, CMD_JOB_SUB, 1, JOB_RESEARCH) == MSG_OK);
+	assert(game_command(PLAYER, CMD_JOB_SUB, 0, JOB_RESEARCH) == MSG_OK);
 	assert(c->free_people == START_PEOPLE);
-	assert(game_command(ENEMY, CMD_JOB_ADD, 1, JOB_RESEARCH) == MSG_NO_CASTLE);
+	assert(game_command(AI, CMD_JOB_ADD, 0, JOB_RESEARCH) == MSG_NO_CASTLE);
+	c->designs = 1 << 1 | 1 << DESIGN_DEF;
+	c->stock[R_HOLZ] = 2;
+	assert(game_command(PLAYER, CMD_DEPLOY, 0, 2) == MSG_OK);
+	assert(game_command(PLAYER, CMD_DEFEND, 0, 0) == MSG_OK);
+	assert(!c->stock[R_HOLZ] && c->slot[0] == 1);
+	assert(game_command(PLAYER, CMD_DEPLOY, 0, 2) == MSG_EMPTY);
 
-	assert(game_command(PLAYER, CMD_DEPLOY, 1, 0) == MSG_OK);
-	assert(game_command(PLAYER, CMD_MOVE, 1, 14) == MSG_BAD_TARGET);
-	assert(is_adjacent(1, 4) && !is_adjacent(3, 4));
-	assert(game_command(PLAYER, CMD_MOVE, 1, 4) == MSG_OK);
-	assert(field_units(4, PLAYER) == 1 && !field_units(1, PLAYER));
+	assert(game_command(PLAYER, CMD_MOVE, 0, 3) == MSG_BAD_TARGET);
+	assert(is_adjacent(0, 4) && !is_adjacent(3, 4));
+	assert(game_command(PLAYER, CMD_MOVE, 0, 4) == MSG_OK);
+	assert(field_units(4, PLAYER) == 1 && !field_units(0, PLAYER));
 }
 
 /* The rocket flies anywhere, arrives after ROCKET_STEPS and only the
  * epoch 8 defence stops it. */
 static void test_rocket(u8 defended) {
 	u8 i;
-	game_new();
-	g.troops[1][PLAYER][ROCKET_TROOP] = 1;
-	if (defended) g.castle[14].slot[0] = 3;
-	assert(game_command(PLAYER, CMD_MOVE, 1, 14) == MSG_OK);
+	late_game();
+	g.troops[0][PLAYER][ROCKET_TROOP] = 1;
+	if (defended) g.castle[3].slot[0] = 3;
+	assert(game_command(PLAYER, CMD_MOVE, 0, 3) == MSG_OK);
 	assert(g.rocket_time == ROCKET_STEPS && (g.events & (1u << EV_ROCKET)));
 	for (i = 0; i < ROCKET_STEPS - 1; i++) game_step();
-	assert(g.castle[14].owner == ENEMY);
+	assert(g.castle[3].owner == AI);
 	game_step();
 	assert(!g.rocket_time);
-	assert(g.castle[14].owner == (defended ? ENEMY : NOBODY));
-	assert(g.result == (defended ? RESULT_NONE : RESULT_WON));
+	assert(g.castle[3].owner == (defended ? AI : NOBODY));
 }
 
 /* Ground troops cannot harm a plane, the plane does harm them. */
 static void test_planes(void) {
 	u8 i;
-	game_new();
-	g.troops[5][PLAYER][7] = 1;     /* epoch 8 slot: DUESENJ */
-	g.troops[5][ENEMY][0] = 20;
+	late_game();
+	g.troops[6][PLAYER][7] = 1;     /* epoch 8 slot: DUESENJ */
+	g.troops[6][AI][0] = 20;
 	assert(troop_item(7) == &weapons[21]);
 	for (i = 0; i < 40; i++) game_step();
-	assert(g.troops[5][PLAYER][7] == 1);
-	assert(g.troops[5][ENEMY][0] < 20);
+	assert(g.troops[6][PLAYER][7] == 1);
+	assert(g.troops[6][AI][0] < 20);
 }
 
-static void test_ai_game(u8 offset) {
-	u16 s;
-	u8 used_rocket = 0;
+static void test_alliances(void) {
+	u8 i, result = MSG_DECLINED;
 	game_new();
-	for (s = 1; s <= 5000 && !g.result; s++) {
-		game_step();
-		if (!(s & 7)) ai_step(ENEMY);
-		if ((s & 7) == offset) ai_step(PLAYER);
-		if (g.rocket_time) used_rocket = 1;
+	g.troops[6][PLAYER][0] = g.troops[6][AI][0] = 10;
+	assert(combat_on_field(6));
+	g.castle[15].free_people = 900;     /* a strong third side helps */
+	for (i = 0; i < 50 && result != MSG_ACCEPTED; i++) {
+		g.ally_wait[PLAYER] = 0;
+		result = game_command(PLAYER, CMD_ALLY, 0, AI);
 	}
-	printf("AI game %u: %u steps, result %u, rocket %u\n",
-		offset, g.steps, g.result, used_rocket);
-	assert(g.result);
+	assert(result == MSG_ACCEPTED && !HOSTILE(PLAYER, AI));
+	assert(g.events & (1u << EV_YES));
+	assert(!combat_on_field(6));
+	for (i = 0; i < 4; i++) game_step();
+	assert(g.troops[6][PLAYER][0] == 10 && g.troops[6][AI][0] == 10);
+	/* two sides have to remain */
+	g.ally_wait[PLAYER] = 0;
+	assert(game_command(PLAYER, CMD_ALLY, 0, 2) != MSG_ONE_SIDE);
+	for (i = 1; i < PARTIES; i++) g.team[i] = 0;
+	g.team[3] = 3;
+	g.ally_wait[PLAYER] = 0;
+	assert(game_command(PLAYER, CMD_ALLY, 0, 3) == MSG_ONE_SIDE);
+	assert(game_command(PLAYER, CMD_BREAK, 0, 0) == MSG_OK);
+	assert(HOSTILE(PLAYER, AI) && HOSTILE(PLAYER, 2) && !HOSTILE(AI, 2));
+	/* a request of the computer waits for the answer */
+	game_new();
+	g.asking = 2;
+	g.ask_time = ASK_STEPS;
+	assert(game_command(PLAYER, CMD_ANSWER, 0, 1) == MSG_ACCEPTED);
+	assert(g.asking == NOBODY && !HOSTILE(PLAYER, 2));
+	/* the last side standing fights it out */
+	castle_clear(&g.castle[3]);
+	castle_clear(&g.castle[12]);
+	game_step();
+	assert(HOSTILE(PLAYER, 2) && !g.result);
+}
+
+/* The player is played by a computer of a chosen level. */
+static u8 ai_game(u16 seed, u8 player, u8 enemies) {
+	u16 s;
+	u8 p;
+	g.rng = seed;
+	game_new();
+	g.level[PLAYER] = player;
+	for (p = 1; p < PARTIES; p++) g.level[p] = enemies;
+	for (s = 1; s <= 8000 && !g.result; s++) {
+		game_step();
+		if ((s & 7) < 7 && (s & 1) == 0) ai_step((u8)((s & 7) >> 1) + 1);
+		if ((s & 7) == 7) ai_step(PLAYER);
+	}
+	return g.result;
+}
+
+static void balance(const char *name, u8 player, u8 enemies) {
+	u16 seed, result[3] = {0, 0, 0};
+	for (seed = 0; seed < 100; seed++) result[ai_game(seed * 97, player, enemies)]++;
+	printf("%s: won %u, lost %u, open %u\n", name,
+		result[RESULT_WON], result[RESULT_LOST], result[RESULT_NONE]);
+	fflush(stdout);
+	if (enemies == LEVEL_EASY && player > LEVEL_EASY)
+		assert(result[RESULT_WON] > result[RESULT_LOST]);
 }
 
 int main(void) {
-	u8 offset;
 	test_commands();
 	test_rocket(0);
 	test_rocket(1);
 	test_planes();
-	for (offset = 1; offset < 8; offset += 3) test_ai_game(offset);
+	test_alliances();
+	balance("medium player, easy enemies", LEVEL_MEDIUM, LEVEL_EASY);
+	balance("hard player, easy enemies", LEVEL_HARD, LEVEL_EASY);
+	balance("medium player, hard enemies", LEVEL_MEDIUM, LEVEL_HARD);
 	puts("play rules ok");
 	return 0;
 }

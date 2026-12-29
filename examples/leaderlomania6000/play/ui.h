@@ -14,6 +14,7 @@
 #define SCREEN_REPAIR 7
 #define SCREEN_FACTORY 8
 #define SCREEN_BLUEPRINTS 9
+#define SCREEN_ALLIANCE 10
 
 #define K_UP 1
 #define K_DOWN 2
@@ -49,6 +50,7 @@
 #define K_FACTORY 35
 #define K_BLUEPRINTS 36
 #define K_RECALL_ALL 37
+#define K_ALLIANCE 38
 
 #define MSG_UNIT 0x80       /* message shows the troop type in ui.unit */
 #define MESSAGE_LOOPS 1500
@@ -65,7 +67,7 @@ typedef struct {
 extern ui_t ui;
 
 /* Frames are built here and copied to the LCD when complete (no flicker).
- * Ordinary RAM above _DATA (the builder limits that to 0xCE00). */
+ * Ordinary RAM above _DATA (the builder limits that to 0xD000). */
 #define BACKBUFFER 0xd000
 
 void pixel(u8 x, u8 y, u8 on);
@@ -81,7 +83,6 @@ void clear_screen(void);
 void present(u8 y, u8 height);
 
 u8 item_count(void);
-u8 combat_on_field(u8 field);
 
 /* bank 1 */
 void redraw(void) __banked;

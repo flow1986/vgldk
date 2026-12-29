@@ -4,18 +4,18 @@
 #endif
 #include "ui.h"
 
-/* MANN, then the weapons of epochs 6, 7 and 8. */
+/* MANN, then the weapons of epochs 1, 2 and 3. */
 static const u8 sprites[TROOP_TYPES][8] = {
 	{0x18, 0x18, 0x3c, 0x5a, 0x18, 0x24, 0x24, 0x42},
-	{0x00, 0x03, 0x0e, 0x38, 0x7c, 0xd6, 0x7c, 0x00},
-	{0x08, 0x1c, 0x5c, 0x7e, 0x7f, 0x78, 0x48, 0x48},
-	{0x00, 0x7e, 0x00, 0x7f, 0x38, 0x54, 0x92, 0x00},
-	{0x7e, 0x24, 0x18, 0xff, 0x18, 0x24, 0x7e, 0x00},
-	{0x02, 0x04, 0x08, 0x10, 0x3c, 0x7e, 0x5a, 0x00},
-	{0x18, 0x3e, 0x38, 0x7e, 0xff, 0x81, 0x7e, 0x00},
-	{0x10, 0x10, 0x38, 0x7c, 0xfe, 0x10, 0x38, 0x00},
-	{0x3c, 0x7f, 0x7c, 0xff, 0xff, 0x81, 0x7e, 0x00},
-	{0x18, 0x3c, 0x3c, 0x3c, 0x3c, 0x3c, 0x7e, 0x99}
+	{0x00, 0x18, 0x3c, 0x7e, 0x7e, 0x7c, 0x38, 0x00},
+	{0x06, 0x0f, 0x0f, 0x1e, 0x30, 0x60, 0xc0, 0x80},
+	{0x81, 0x42, 0x24, 0x18, 0x18, 0x3c, 0x3c, 0x18},
+	{0x01, 0x03, 0x06, 0x0c, 0x58, 0x30, 0x68, 0xc4},
+	{0x0c, 0x1e, 0x3e, 0x2c, 0x10, 0x20, 0x40, 0x80},
+	{0x00, 0x1c, 0x1c, 0x3f, 0x7e, 0xff, 0x66, 0x66},
+	{0x03, 0x07, 0x06, 0x08, 0x10, 0x20, 0x40, 0x80},
+	{0x18, 0x1c, 0x08, 0x3e, 0x7f, 0x5c, 0x24, 0x42},
+	{0xc0, 0xe0, 0x10, 0x08, 0x04, 0x7e, 0xff, 0x66}
 };
 static const u8 building_sprites[BUILDINGS][8] = {
 	{0xaa, 0xfe, 0x7c, 0x7c, 0x7c, 0x6c, 0x6c, 0xfe},
@@ -31,15 +31,16 @@ static const char * const messages[MSG_COUNT] = {
 	"", "KEINE FREIEN", "KEINE BURG", "KEIN BAUPLAN", "ROHSTOFF FEHLT",
 	"KEIN GEBAEUDE", "VOLL", "ZIEL UNGUELTIG", "WASSER", "SCHON GEBAUT",
 	"NICHT MOEGLICH", "LAGER LEER", "LABOR FEHLT", "SCHON ERFORSCHT",
-	"KEINE TRUPPEN", "RAKETE FLIEGT"
+	"KEINE TRUPPEN", "RAKETE FLIEGT", "ABGELEHNT", "AKZEPTIERT",
+	"KEIN GEGNER MEHR", "BITTE WARTEN", "ANFRAGE LAEUFT"
 };
-static const char titles[10][13] = {
+static const char titles[11][13] = {
 	"", "BAU", "FORSCHUNG", "ROHSTOFFE", "TRUPPEN", "BEWEGUNG",
-	"VERTEIDIGUNG", "REPARIEREN", "FERTIGUNG", "BAUPLAENE"
+	"VERTEIDIGUNG", "REPARIEREN", "FERTIGUNG", "BAUPLAENE", "BUENDNIS"
 };
-static const char labels[9][10] = {
+static const char labels[10][10] = {
 	"(B)AU", "(F)ORSCH", "(R)OH", "(T)RUPP", "(Z)IEHEN", "(V)ERT", "R(E)PAR",
-	"(M)FABRIK", "(L)PLAENE"
+	"(M)FABRIK", "(L)PLAENE", "(X)BUND"
 };
 
 static void sprite(u8 x, u8 y, const u8 *data, u8 scale) {
@@ -105,14 +106,16 @@ static void map_cells(void) {
 			}
 		} else {
 			if (g.castle[i].owner != NOBODY) party_symbol(x + 2, y + 2, g.castle[i].owner);
-			if (!ui.blink) {
-				if (field_units(i, PLAYER))
-					for (j = 1; j < 4; j++) for (k = 1; k < 4; k++)
-						pixel(x + j, y + k, 1);
-				if (field_units(i, ENEMY))
-					for (j = 5; j < 8; j++) for (k = 5; k < 8; k++)
-						pixel(x + j, y + k, 1);
-			}
+			if (!ui.blink)
+				for (j = 0; j < PARTIES; j++) {
+					/* one corner per party */
+					u8 px = x + (j == 1 || j == 2 ? 5 : 1);
+					u8 py = y + (j == 1 || j == 3 ? 5 : 1);
+					u8 a, b;
+					if (!field_units(i, j)) continue;
+					for (a = 0; a < 3; a++)
+						for (b = 0; b < 3; b++) pixel(px + a, py + b, 1);
+				}
 			if (g.rocket_time && g.rocket_target == i && !ui.blink)
 				for (j = 1; j < 9; j++) {
 					pixel(x + j, y + j, 1);
@@ -153,26 +156,26 @@ static void menu(void) {
 	glyph(204, 2, '0' + ui.cursor_speed);
 	text(212, 2, "(G):");
 	glyph(228, 2, '0' + ui.speed);
-	for (i = 0; i < 9; i++) {
-		box(188, 12 + i * 9, 51, 10);
-		text(190, 14 + i * 9, labels[i]);
+	for (i = 0; i < 10; i++) {
+		box(188, 12 + i * 8, 51, 9);
+		text(190, 14 + i * 8, labels[i]);
 	}
 	if (c->owner != PLAYER) return;
 	/* remaining work in steps, shown while people are assigned */
 	if (c->build_plan != NO_PLAN && c->job[JOB_BUILD])
 		number2(226, 14, (40 - c->build_progress + c->job[JOB_BUILD] - 1) / c->job[JOB_BUILD]);
 	if (c->research_plan != NO_PLAN && c->job[JOB_RESEARCH])
-		number2(226, 23, ((50u << (c->research_plan / 5)) - c->research_progress +
+		number2(226, 22, ((50u << (c->research_plan / 5)) - c->research_progress +
 			c->job[JOB_RESEARCH] - 1) / c->job[JOB_RESEARCH]);
-	if (c->product != NO_PLAN) number2(226, 77, c->amount);
+	if (c->product != NO_PLAN) number2(226, 70, c->amount);
 }
 
-static void troop_column(u8 x, u8 party) {
-	u8 t, row = 0, y;
-	for (t = 0; t < TROOP_TYPES && row < 9; t++) {
+static void troop_column(u8 x, u8 party, u8 *row) {
+	u8 t, y;
+	for (t = 0; t < TROOP_TYPES && *row < 9; t++) {
 		u8 count = g.troops[ui.sector][party][t];
 		if (!count) continue;
-		y = 12 + row * 9;
+		y = 12 + *row * 9;
 		if (ui.names) text(x, y + 1, troop_name(t));
 		else {
 			glyph(x, y + 1, troop_name(t)[0]);
@@ -180,20 +183,20 @@ static void troop_column(u8 x, u8 party) {
 			number3(x + 15, y + 1, count);
 			party_symbol(x + 29, y + 1, party);
 		}
-		row++;
+		(*row)++;
 	}
 }
 
 static void overview(void) {
 	castle_t *c = &g.castle[ui.sector];
-	u8 unit, x, y, l;
+	u8 unit, x, y, l, row = 0;
 	text(44, 2, "DU");
 	if (c->owner != NOBODY) {
 		text(72, 2, "EPO:");
 		glyph(88, 2, '0' + c->epoch);
 	}
 	text(100, 2, terrain_names[g.field[ui.sector].terrain]);
-	text(136, 2, "GEGNER");
+	text(136, 2, "ANDERE");
 	if (c->owner != NOBODY) {
 		party_symbol(108, 9, c->owner);
 		for (unit = 0; unit < BUILDINGS; unit++) {
@@ -211,8 +214,28 @@ static void overview(void) {
 		text(88, 34, "BAU:");
 		number2(104, 34, g.field[ui.sector].site_progress);
 	}
-	troop_column(44, PLAYER);
-	troop_column(136, ENEMY);
+	troop_column(44, PLAYER, &row);
+	row = 0;
+	for (l = 1; l < PARTIES; l++) troop_column(136, l, &row);
+}
+
+static void alliances(void) {
+	u8 p, y, row = 0;
+	for (p = 1; p < PARTIES; p++) {
+		if (!party_alive(p)) continue;
+		y = 38 + row++ * 8;
+		if (p == ui.item + 1) box(48, y - 2, 134, 9);
+		party_symbol(52, y, p);
+		text(62, y, "PARTEI");
+		glyph(90, y, '1' + p);
+		text(102, y, HOSTILE(p, PLAYER) ? "FEIND" : "VERBUENDET");
+	}
+	if (ui.item != NO_ITEM) selector("A/D WAHL");
+	text(50, 62, "BUND GEGEN STAERKERE");
+	box(50, 71, 61, 12);
+	text(54, 74, "(S) LOESEN");
+	box(118, 71, 62, 12);
+	text(122, 74, "(W) ANFRAGE");
 }
 
 static void panel(void) {
@@ -261,6 +284,10 @@ static void panel(void) {
 		if (k > 4) text(116, 24, "NAME P LG VOR");
 		text(50, 79, terrain_names[g.field[ui.sector].terrain]);
 		text(90, 79, "W/S WAHL A/D LEUTE");
+		return;
+	}
+	if (ui.screen == SCREEN_ALLIANCE) {
+		alliances();
 		return;
 	}
 	if (!own) {
@@ -328,7 +355,7 @@ static void panel(void) {
 		boxed_buttons("(S) BURG", "(W) FELD");
 		break;
 	case SCREEN_DEFENSE:
-		if (d == NO_ITEM) text(50, 26, "KEINE VERTEIDIGUNG IM LAGER");
+		if (d == NO_ITEM) text(50, 26, "KEINE VERTEIDIGUNG");
 		else {
 			selector(defences[g.start_epoch + d - 1].name);
 			glyph(108, 26, '1' + d);
@@ -403,6 +430,18 @@ static void status_line(void) {
 		field_name(112, 93, g.rocket_target);
 		glyph(128, 93, ':');
 		number2(132, 93, g.rocket_time);
+	}
+	if (g.asking != NOBODY) {
+		if (g.rocket_time) {
+			party_symbol(144, 93, g.asking);
+			text(152, 93, "J/N?");
+		} else {
+			party_symbol(44, 93, g.asking);
+			text(52, 93, "BUND?");
+			text(76, 93, "(J)A");
+			text(96, 93, "(N)EIN");
+		}
+		return;
 	}
 	if (ui.message_time) {
 		const char *s = ui.message == MSG_UNIT ? troop_name(ui.unit) : messages[ui.message];

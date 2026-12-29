@@ -1,21 +1,28 @@
-/* Simple computer opponent (bank 3). It only acts through game_command(). */
+/* Computer opponent (bank 3). It only acts through game_command().
+ * The level decides how many people it uses, when it attacks and how often a
+ * decision is taken well: 1, 2 or 3 out of 3. */
 #ifdef __SDCC
 #pragma bank 3
 #endif
 #include "lm.h"
 
-/* Deliberately weaker than a busy player; tune after device tests. */
-#define AI_JOB_BUILD 6
-#define AI_JOB_RESEARCH 4
-#define AI_JOB_MINE 4
-#define AI_JOB_FACTORY 5
-#define AI_ATTACK_UNITS 8
-#define AI_GRACE_STEPS 600
-#define AI_EXPAND_STEPS 300
-#define AI_KEEP_FREE 30
+#define AI_JOB_BUILD 0
+#define AI_JOB_RESEARCH 1
+#define AI_JOB_MINE 2
+#define AI_JOB_FACTORY 3
+#define PLAYER_GRACE 1200u
 
-/* The party currently being played; two-party games have one opponent. */
-static u8 self, foe;
+static const u8 jobs[3][4] = {{2, 2, 2, 2}, {4, 3, 3, 3}, {6, 4, 4, 5}};
+static const u8 attack_units[3] = {12, 8, 6};
+static const u8 keep_free[3] = {60, 40, 20};
+static const u16 grace_steps[3] = {900, 600, 400};
+static const u16 expand_steps[3] = {600, 400, 300};
+
+static u8 self, level;
+
+static u8 smart(void) {
+	return random_below(3) <= level;
+}
 
 static u8 command(u8 cmd, u8 field, u8 arg) {
 	return game_command(self, cmd, field, arg);
@@ -25,6 +32,18 @@ static void staff(u8 field, u8 job, u8 wanted) {
 	castle_t *c = &g.castle[field];
 	while (c->job[job] < wanted && command(CMD_JOB_ADD, field, job) == MSG_OK) {}
 	while (c->job[job] > wanted && command(CMD_JOB_SUB, field, job) == MSG_OK) {}
+}
+
+static u8 hostile_units(u8 field) {
+	u8 p;
+	for (p = 0; p < PARTIES; p++)
+		if (HOSTILE(p, self) && field_units(field, p)) return 1;
+	return 0;
+}
+
+static u8 hostile_castle(u8 field) {
+	u8 owner = g.castle[field].owner;
+	return owner != NOBODY && HOSTILE(owner, self);
 }
 
 static u8 materials(u8 field, u8 design) {
@@ -66,53 +85,70 @@ static u8 choose_product(u8 field) {
 	return best;
 }
 
+static void research(u8 field) {
+	castle_t *c = &g.castle[field];
+	u8 d, k, j;
+	static const u8 order[5] = {0, DESIGN_DEF, 1, DESIGN_SHIELD, 2};
+	if (!smart()) {
+		/* a poor choice: any design */
+		d = random_below(DESIGNS);
+		if (design_check(field, d) == MSG_OK) command(CMD_RESEARCH_PLAN, field, d);
+		return;
+	}
+	for (k = 0; k < 3 && c->research_plan == NO_PLAN; k++)
+		for (j = 0; j < 5; j++) {
+			d = k * 5 + order[j];
+			if (design_check(field, d) == MSG_OK &&
+			    command(CMD_RESEARCH_PLAN, field, d) == MSG_OK) break;
+		}
+}
+
+static void production_orders(u8 field) {
+	castle_t *c = &g.castle[field];
+	u8 d, i;
+	if (c->product != NO_PLAN && c->paid == 2 && !materials(field, c->product))
+		command(CMD_PRODUCT, field, c->product);
+	if (c->product == NO_PLAN && smart()) {
+		d = choose_product(field);
+		if (d != NO_PLAN && command(CMD_PRODUCT, field, d) == MSG_OK) {
+			i = d % 5 > 2 || design_item(d) == &weapons[23] ? 1 : 3;
+			while (c->amount < i && command(CMD_AMOUNT_ADD, field, 0) == MSG_OK) {}
+			while (c->amount > i && command(CMD_AMOUNT_SUB, field, 0) == MSG_OK) {}
+		}
+	}
+	if (c->product != NO_PLAN) staff(field, JOB_FACTORY, jobs[level][AI_JOB_FACTORY]);
+}
+
 static void economy(u8 field) {
 	castle_t *c = &g.castle[field];
-	u8 r, d, k, i, j;
-	static const u8 order[5] = {0, DESIGN_DEF, 1, DESIGN_SHIELD, 2};
+	u8 r, k, i;
 
-	for (k = 3; k--;)
-		if (c->def_stock[k])
+	if (smart())
+		for (k = 3; k--;)
 			for (i = 0; i < 2; i++)
 				if (command(CMD_DEFEND, field, i | (k << 3)) == MSG_OK) break;
 
-	if (c->build_plan == NO_PLAN) {
+	if (c->build_plan == NO_PLAN && smart()) {
 		i = !c->health[B_MINE] ? B_MINE : !c->health[B_FACTORY] ? B_FACTORY :
 			!c->health[B_LAB] ? B_LAB : NO_PLAN;
-		if (i != NO_PLAN) command(CMD_BUILD_PLAN, field, i);
+		if (i != NO_PLAN && c->epoch >= 3 + i) command(CMD_BUILD_PLAN, field, i);
 	}
-	if (c->build_plan != NO_PLAN) staff(field, JOB_BUILD, AI_JOB_BUILD);
+	if (c->build_plan != NO_PLAN) staff(field, JOB_BUILD, jobs[level][AI_JOB_BUILD]);
 
 	for (r = R_KNOCH; r < RES_COUNT; r++)
-		staff(field, JOB_MINE + r, g.field[field].deposit[r] && c->stock[r] < 30 &&
-			(r < R_FIRST_MINE || c->health[B_MINE]) ? AI_JOB_MINE : 0);
+		staff(field, JOB_MINE + r, minable(field, r) && c->stock[r] < 30 ?
+			jobs[level][AI_JOB_MINE] : 0);
 
-	if (c->research_plan == NO_PLAN)
-		for (k = 0; k < 3 && c->research_plan == NO_PLAN; k++)
-			for (j = 0; j < 5; j++) {
-				d = k * 5 + order[j];
-				if (design_check(field, d) == MSG_OK &&
-				    command(CMD_RESEARCH_PLAN, field, d) == MSG_OK) break;
-			}
-	if (c->research_plan != NO_PLAN) staff(field, JOB_RESEARCH, AI_JOB_RESEARCH);
+	if (c->research_plan == NO_PLAN) research(field);
+	if (c->research_plan != NO_PLAN) staff(field, JOB_RESEARCH, jobs[level][AI_JOB_RESEARCH]);
 
-	if (c->health[B_FACTORY]) {
-		if (c->product != NO_PLAN && c->paid == 2 && !materials(field, c->product))
-			command(CMD_PRODUCT, field, c->product);
-		if (c->product == NO_PLAN) {
-			d = choose_product(field);
-			if (d != NO_PLAN && command(CMD_PRODUCT, field, d) == MSG_OK) {
-				i = d % 5 > 2 || design_item(d) == &weapons[23] ? 1 : 3;
-				while (c->amount < i && command(CMD_AMOUNT_ADD, field, 0) == MSG_OK) {}
-				while (c->amount > i && command(CMD_AMOUNT_SUB, field, 0) == MSG_OK) {}
-			}
-		}
-		if (c->product != NO_PLAN) staff(field, JOB_FACTORY, AI_JOB_FACTORY);
-	}
+	if (c->health[B_FACTORY]) production_orders(field);
 
-	for (i = TROOP_TYPES - 1; i; i--)
-		while (c->armory[i - 1] && c->free_people >= AI_KEEP_FREE &&
-		       command(CMD_DEPLOY, field, i) == MSG_OK) {}
+	/* strongest weapons first; early ones are paid directly from the design */
+	if (smart())
+		for (i = TROOP_TYPES - 1; i; i--)
+			while (c->free_people >= keep_free[level] &&
+			       command(CMD_DEPLOY, field, i) == MSG_OK) {}
 }
 
 static void expand(u8 field) {
@@ -125,10 +161,9 @@ static void expand(u8 field) {
 		if (field_units(f, self) && f != field) return;
 	for (f = 0; f < FIELDS; f++) {
 		if (g.field[f].terrain == TERRAIN_WATER || g.castle[f].owner != NOBODY ||
-		    !is_adjacent(field, f) || field_units(f, foe)) continue;
+		    !is_adjacent(field, f) || hostile_units(f)) continue;
 		value = 0;
 		for (r = 0; r < RES_COUNT; r++) value += g.field[f].deposit[r];
-		value += g.field[f].deposit[R_OEL] * 2;
 		if (value > most) {
 			most = value;
 			best = f;
@@ -161,20 +196,34 @@ static u8 path_step(u8 source, u8 target) {
 	return best;
 }
 
+static u8 player_target(u8 field) {
+	if (g.castle[field].owner != NOBODY) return g.castle[field].owner == PLAYER;
+	return field_units(field, PLAYER) != 0;
+}
+
+/* Easy opponents leave the player alone for longer and prefer other targets. */
+static u8 spared(u8 field) {
+	return level == LEVEL_EASY && self != PLAYER && player_target(field);
+}
+
 static u8 nearest_target(u8 source) {
-	u8 f, best = NOBODY, d, distance = 255;
+	u8 f, best = NOBODY, d, distance = 255, castle, ties = 0;
 	for (f = 0; f < FIELDS; f++) {
 		signed char dx, dy;
-		if (g.castle[f].owner != foe && !field_units(f, foe)) continue;
+		castle = hostile_castle(f);
+		if (!castle && !hostile_units(f)) continue;
+		if (spared(f) && g.steps < PLAYER_GRACE && f != source) continue;
 		dx = (signed char)(f & 3) - (signed char)(source & 3);
 		dy = (signed char)(f >> 2) - (signed char)(source >> 2);
 		if (dx < 0) dx = -dx;
 		if (dy < 0) dy = -dy;
-		d = (dx > dy ? dx : dy) * 2 + (g.castle[f].owner != foe);
+		d = (dx > dy ? dx : dy) * 2 + !castle;
+		if (spared(f)) d += 2;
 		if (d < distance) {
 			distance = d;
 			best = f;
-		}
+			ties = 1;
+		} else if (d == distance && !random_below(++ties)) best = f;
 	}
 	return best;
 }
@@ -187,17 +236,17 @@ static void attack(u8 field) {
 		if (is_rocket_troop(t)) rocket = 1;
 		else armed += g.troops[field][self][t];
 	}
-	if (!rocket && !armed) return;
+	if ((!rocket && !armed) || !smart()) return;
 	target = nearest_target(field);
 	if (target == NOBODY) return;
 	if (rocket) {
-		if (g.castle[target].owner == foe && g.steps >= AI_GRACE_STEPS)
+		if (hostile_castle(target) && g.steps >= grace_steps[level])
 			command(CMD_MOVE, field, target);
 		return;
 	}
-	if (field == target || field_units(field, foe)) return;
+	if (field == target || hostile_units(field)) return;
 	if (g.castle[field].owner == self &&
-	    (armed < AI_ATTACK_UNITS || g.steps < AI_GRACE_STEPS)) return;
+	    (armed < attack_units[level] || g.steps < grace_steps[level])) return;
 	next = path_step(field, target);
 	if (next != NOBODY) command(CMD_MOVE, field, next);
 }
@@ -206,11 +255,12 @@ void ai_step(u8 party) __banked {
 	u8 f;
 	if (g.result) return;
 	self = party;
-	foe = party == PLAYER ? ENEMY : PLAYER;
+	level = g.level[party];
+	if (party != PLAYER) alliance_ai(party);
 	for (f = 0; f < FIELDS; f++)
 		if (g.castle[f].owner == self) {
 			economy(f);
-			if (g.steps > AI_EXPAND_STEPS) expand(f);
+			if (g.steps > expand_steps[level]) expand(f);
 		}
 	for (f = 0; f < FIELDS; f++)
 		attack(f);

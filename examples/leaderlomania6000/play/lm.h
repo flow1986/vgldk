@@ -10,11 +10,14 @@ typedef unsigned char u8;
 typedef unsigned short u16;
 
 #define FIELDS 16
-/* Network play with more parties needs a larger RAM budget first. */
-#define PARTIES 2
-#define PLAYER 0
-#define ENEMY 1
+#define PARTIES 4
+#define PLAYER 0            /* parties 1..3 are computer opponents */
 #define NOBODY 0xff
+#define HOSTILE(a, b) (g.team[a] != g.team[b])
+
+#define LEVEL_EASY 0
+#define LEVEL_MEDIUM 1
+#define LEVEL_HARD 2
 
 #define RES_COUNT 8
 #define R_HOLZ 0
@@ -52,8 +55,9 @@ typedef unsigned short u16;
 #define JOBS 11
 #define JOB_MAX 99
 
-#define START_EPOCH 6
+#define START_EPOCH 1
 #define START_PEOPLE 100
+#define ASK_STEPS 60        /* time to answer an alliance request */
 #define PEOPLE_MAX 999
 #define BUILD_CASTLE 80
 #define ROCKET_STEPS 40
@@ -73,6 +77,10 @@ typedef unsigned short u16;
 #define CMD_DEFEND 12       /* arg = slot | (level << 3) */
 #define CMD_UNDEFEND 13     /* arg = slot */
 #define CMD_REPAIR 14       /* arg = building */
+/* Alliance commands need no castle; the field is ignored. */
+#define CMD_ALLY 15         /* arg = party to ask */
+#define CMD_BREAK 16        /* leave the own alliance */
+#define CMD_ANSWER 17       /* arg = 1 accept, 0 refuse the pending request */
 
 #define MSG_OK 0
 #define MSG_NO_PEOPLE 1
@@ -90,7 +98,12 @@ typedef unsigned short u16;
 #define MSG_DONE 13
 #define MSG_NO_TROOPS 14
 #define MSG_ROCKET_BUSY 15
-#define MSG_COUNT 16
+#define MSG_DECLINED 16
+#define MSG_ACCEPTED 17
+#define MSG_ONE_SIDE 18
+#define MSG_WAIT 19
+#define MSG_ASKED 20
+#define MSG_COUNT 21
 
 /* Event bits are speech sample numbers. */
 #define EV_DESIGN 0
@@ -102,6 +115,8 @@ typedef unsigned short u16;
 #define EV_TOWER 6
 #define EV_TECH 7
 #define EV_VICTORY 8
+#define EV_NO 9
+#define EV_YES 10
 
 #define RESULT_NONE 0
 #define RESULT_WON 1
@@ -141,6 +156,11 @@ typedef struct {
 	u8 result;
 	u8 rocket_party, rocket_target, rocket_time;
 	u8 dirty;
+	u16 rng;
+	u8 team[PARTIES];       /* same number = allied */
+	u8 level[PARTIES];      /* AI strength */
+	u8 ally_wait[PARTIES];  /* steps until a party may ask again */
+	u8 asking, ask_time;    /* AI waiting for the player's answer */
 	field_t field[FIELDS];
 	castle_t castle[FIELDS];
 	u8 troops[FIELDS][PARTIES][TROOP_TYPES];
@@ -179,6 +199,24 @@ u8 design_check(u8 field, u8 design) __banked;   /* MSG_OK if researchable */
 u8 recipe_possible(u8 field, const u8 *recipe) __banked;
 u8 is_adjacent(u8 a, u8 b) __banked;
 u8 is_rocket_troop(u8 type);
+
+/* Can this resource be mined on the field now (deposit, epoch, mine)? */
+u8 minable(u8 field, u8 resource) __banked;
+/* Stock, or directly payable design below epoch 5? */
+u8 obtainable(u8 field, u8 design, u8 stock) __banked;
+
+/* alliance.c (bank 0) */
+u8 random_below(u8 limit) __banked;
+u8 party_alive(u8 party) __banked;
+u8 alliance_command(u8 party, u8 command, u8 arg) __banked;
+void alliance_step(void) __banked;
+void alliance_ai(u8 party) __banked;
+
+/* combat.c (bank 0) */
+void castle_clear(castle_t *c) __banked;
+void castle_found(u8 field, u8 party, u8 epoch, u16 people) __banked;
+u8 combat_on_field(u8 field) __banked;
+void battle_step(void) __banked;
 
 /* ai.c (bank 3) */
 void ai_step(u8 party) __banked;

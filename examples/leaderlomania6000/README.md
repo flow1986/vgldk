@@ -1,27 +1,38 @@
 # Leaderlomania 6000 – Testcart und Machbarkeitsprüfung
 
-Stand: 29.12.2026. Die erste **spielbare Testcart** (eine Insel gegen eine
-KI, Bankwechsel, Sprache) steht unten. Sie ist im Z80-Modell geprüft, aber
-**noch nicht am Gerät getestet**.
+Stand: 29.12.2026. Die **spielbare Testcart** (eine Insel gegen drei
+Computergegner, Bündnisse, Bankwechsel, Sprache) steht unten. Sie ist im
+Z80-Modell geprüft; die neue Version ist **noch nicht am Gerät getestet**.
 
 Die Spielregeln stehen in [REGELN.md](REGELN.md).
 
-## Spiel-Testcart: eine Insel gegen die KI
+## Spiel-Testcart: eine Insel gegen drei Gegner
 
-[Spiel-Testcart herunterladen (27C512, 64 KiB)](out/leaderlomania-play-20261229-155917-130485Z.bin)
-– SHA-256 `32e4004a25f0b145d88977b97fe02e8fc856019bea4795f5e40ae52d7c403991`.
-Die Vorversion lief am Gerät ohne Flackern und Bildfehler, mit Sprache.
-Neu: Alle Menüs zeigen nur, was gerade möglich ist (am Gerät noch zu prüfen).
-Vor dem Einsatz Gerätedaten und OneROM-Inhalt sichern; OneROM im
+[Spiel-Testcart herunterladen (27C512, 64 KiB)](out/leaderlomania-play-20261229-211204-354861Z.bin)
+– SHA-256 `3bb95dd1bf0c26a7a7c563035acc7a81630456823099175830ce952b2dc64752`.
+Die Vorversionen liefen am Gerät ohne Flackern und Bildfehler, mit Sprache.
+Neu: Startepoche 1, drei Gegner auf Stufe „leicht“, Bündnisse, schnellerer
+Cursor. Vor dem Einsatz Gerätedaten und OneROM-Inhalt sichern; OneROM im
 **27C512-Modus**, Cart nur bei ausgeschaltetem Gerät stecken oder ziehen.
 Zu den Sprachausgabe-Risiken siehe den Hinweis beim Sprachtest weiter unten.
 
 ### Spielstart und Ziel
 
-* Feste Testinsel, Startepoche 6 (bis Epoche 8 mit Atomrakete). Du startest
-  auf Feld 1-2 (Karte: ◆), die KI auf 4-3 (✕), jede Seite mit 100 Leuten.
-* Gewonnen ist, wenn die KI keine Burg und keine Truppen mehr hat.
+* Feste Testinsel, Startepoche 1 (Steinzeit, bis Epoche 3). Du startest oben
+  links auf Feld 1-1 (Symbol ◆), die Gegner in den anderen Ecken, jede Partei
+  mit 100 Leuten.
+* Gewonnen ist, wenn kein Gegner mehr eine Burg oder Truppen hat.
   Nach dem Ende startet `ENTER` neu. Gespeichert wird nichts.
+* Die Gegner stehen fest auf „leicht“ (siehe
+  [Schwierigkeitsgrad](REGELN.md#schwierigkeitsgrad)).
+
+### Bündnisse
+
+`X` (oder „(X)BUND“ im Menü) zeigt die Gegner. Mit `A`/`D` einen wählen,
+`W` fragt an, `S` löst das eigene Bündnis. Die Antwort ist „Akzeptiert“ oder
+„Nein“. Fragt ein Gegner dich, steht unten „BUND? (J)A (N)EIN“ mit seinem
+Symbol; `J`/`N` drücken oder anklicken. Regeln:
+[Bündnisse](REGELN.md#bündnisse).
 
 ### Bedienung
 
@@ -36,7 +47,9 @@ Zu den Sprachausgabe-Risiken siehe den Hinweis beim Sprachtest weiter unten.
 | `+` / `-` | Stückzahl in der Fabrik |
 | `H` | Verteidigerplatz wählen |
 | `U` | alle Truppen des Feldes in die Burg |
-| `N` | Übersicht: Truppennamen statt Zahlen |
+| `N` | Übersicht: Truppennamen statt Zahlen; bei Anfrage: Nein |
+| `X` | Bündnisse |
+| `J` | bei Anfrage: Ja |
 | `G` | Spieltempo 0 (Pause) bis 3 |
 | `C` | Cursortempo 1 bis 3 |
 | `OFF` | ausschalten |
@@ -58,8 +71,8 @@ Die Menüs zeigen nur, was gerade geht: Rohstoffe, die man abbauen kann oder im
 Lager hat, erforschbare bzw. erforschte Einträge, baubare Gebäude, vorhandene
 Verteidiger und reparierbare Gebäude.
 
-Die KI verteidigt, forscht, fertigt und besiedelt Nachbarfelder. Sie greift
-erst nach etwa 600 Spielschritten an und ist absichtlich eher langsam. Auf
+Die Gegner verteidigen, forschen, fertigen, besiedeln Nachbarfelder und
+kämpfen auch gegeneinander. Dich greifen sie erst ab Schritt 1200 an. Auf
 Tempo 1 dauert ein Schritt geschätzt rund 1,4 s (Tempo 2 ≈ 0,9 s, Tempo 3
 ≈ 0,5 s, unter Annahme von 4 MHz; am Gerät prüfen). Eine gestartete
 Atomrakete setzt das Tempo auf 1, ist in der Statuszeile mit Ziel und Restzeit
@@ -79,26 +92,28 @@ Kampflaute.
 * Flugzeuge treffen Bodentruppen und Gebäude; Bodentruppen treffen keine
   Flugzeuge, Verteidigungen erst ab Epoche 6 (Doppeldecker) bzw. 7 (Jet).
 * Die Testinsel garantiert die Mindestversorgung nur für die Startfelder.
-* Nur zwei Parteien (RAM); Bündnisse, Netzwerk, Editor, Kampagne und
-  Speichern folgen später. Alle Spieleraktionen laufen über dieselbe
+* Netzwerk, Editor, Kampagne und Speichern folgen später. Alle Spieleraktionen laufen über dieselbe
   Befehlsfunktion wie die der KI, als Grundlage für das Netzwerk.
 
 ### Aufbau und Prüfung
 
 Der Code steht in [play/](play/). Die ersten 6 KiB (Start, Zeichnen,
 Tastatur, Sprache, Tabellen) liegen in jeder der vier 16-KiB-Bänke gleich;
-darüber liegt Bank 0 Eingabe, Bank 1 Bildschirmaufbau, Bank 2 Regeln, Bank 3
-KI und Sprachproben. SDCC schaltet bei `__banked`-Aufrufen über Port `52`
+darüber liegt Bank 0 Eingabe, Kampf und Bündnisse, Bank 1 Bildschirmaufbau,
+Bank 2 Regeln, Bank 3 KI und Sprachproben. SDCC schaltet bei `__banked`-Aufrufen über Port `52`
 um. Das Bild entsteht in einem Puffer bei `D000–DBB7` (normales Arbeits-RAM
-oberhalb der Programmdaten). Freier Platz: gemeinsam 74 Bytes, Bänke 0–3:
-7071, 2798, 466 und 2966 Bytes; freies RAM unter `CE00`: 268 Bytes
+oberhalb der Programmdaten). Freier Platz: gemeinsam 237 Bytes, Bänke 0–3:
+198, 2194, 3832 und 2696 Bytes; freies RAM unter `D000`: 252 Bytes
 (768 Bytes Stack reserviert).
 
 ```sh
 make -C examples/leaderlomania6000 play-cart PYTHON=/pfad/zur/venv/bin/python
 ```
 
-Der Aufruf führt einen Regeltest auf dem PC (inklusive KI gegen KI) und
+Der Aufruf führt einen Regeltest auf dem PC (inklusive Balancing-Simulation:
+ein mittlerer Computer anstelle des Spielers gewinnt 69 von 100 Partien gegen
+drei leichte, 7 von 100 gegen drei schwere Gegner; das ersetzt keinen Test
+durch Menschen) und
 Tests im Z80-Modell (Bankwechsel, alle Menüs, Spiellauf, Sprache) aus, baut
 das Image und behält die drei neuesten. Das Modell prüft weder echtes Timing
 noch den Sprachchip.

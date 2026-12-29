@@ -17,7 +17,45 @@ Vorschläge.
   ein Bunker- oder anderes besonderes Endspiel entfällt.
 * Jedes Burgfeld hat eigene Leute, Vorräte, Baupläne, Gebäude und Epoche.
   Zwischen Feldern wandern nur Leute und Waffen als Truppen.
-* Bündnisse wie in der vorhandenen Anzeige; mindestens zwei Seiten bleiben.
+* Bündnisse: siehe unten; mindestens zwei Seiten bleiben.
+
+### Bündnisse
+
+* Verbündete schaden einander nicht (weder Truppen noch Burgen). Bauen
+  Truppen verbündeter Parteien auf demselben freien Feld, erhält die Partei
+  mit den meisten Leuten die Burg.
+* Jede Partei kann eine andere fragen oder ihr eigenes Bündnis verlassen.
+  Bleibt nur noch eine Seite übrig, enden deren Bündnisse; gewinnen kann nur
+  eine Partei.
+* Der Computer entscheidet nach dem Kräfteverhältnis (Leute und Truppen)
+  mit Zufall: Ist eine dritte Seite stärker als beide, sagt er mit 3/4 zu;
+  ist der Anfragende am stärksten, nur mit 1/8; sonst mit 1/4 (leichte
+  Gegner gegenüber dem Spieler mit 1/2).
+* Nach einer Anfrage folgt eine Wartezeit von 40 Schritten (Anfragen des
+  Computers an den Spieler: 160). Der Spieler hat 60 Schritte zum Antworten.
+* Der Computer verbündet sich gegen die stärkste Partei und verlässt
+  gelegentlich ein Bündnis mit ihr. Leichte Gegner verbünden sich nicht
+  gegen den Spieler.
+* Gigalomania selbst entscheidet Anfragen überwiegend zufällig (etwa 1/3);
+  das Kräfteverhältnis ist eine eigene Ergänzung.
+
+### Schwierigkeitsgrad
+
+Er wird später global im Hauptmenü gewählt und gilt für eine ganze Kampagne
+und für Gefechte auf eigenen Karten. Er ändert nur den Computer, nicht die
+Regeln.
+
+| | leicht | mittel | schwer |
+|---|---|---|---|
+| gute Entscheidung | 1 von 3 | 2 von 3 | 3 von 3 |
+| Leute je Bau/Forschung/Rohstoff/Fabrik | 2/2/2/2 | 4/3/3/3 | 6/4/4/5 |
+| Leute, die zu Hause bleiben | 60 | 40 | 20 |
+| Angriff ab Einheiten | 12 | 8 | 6 |
+| erster Angriff ab Schritt | 900 | 600 | 400 |
+| Besiedeln ab Schritt | 600 | 400 | 300 |
+
+Leichte Gegner greifen den Spieler erst ab Schritt 1200 an und bevorzugen
+andere Ziele.
 
 ## 2. Epochen
 

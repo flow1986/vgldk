@@ -18,7 +18,7 @@ BANK_START = 0x9800     # keep in sync with the Makefile
 SPEECH_BANK = 3
 SAMPLE_TABLE = 0xb000
 SPEECH_BUFFER = 360
-RAM_LIMIT = 0xce00
+RAM_LIMIT = 0xd000      # the back buffer starts here
 STACK_SIZE = 768
 
 

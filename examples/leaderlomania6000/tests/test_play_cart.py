@@ -25,8 +25,12 @@ sys.argv = sys.argv[:1]
 
 K_ESCAPE, K_BUILD, K_RESEARCH, K_SPEED = 0x2a, 0x2e, 0x3c, 0x05
 # Letters that open the other screens, and W/S/A/D
-SCREEN_SCANS = {1: 0x2e, 2: 0x3c, 3: 0x0b, 4: 0x13, 5: 0x0e, 6: 0x26, 7: 0x03, 8: 0x3e, 9: 0x25}
+SCREEN_SCANS = {1: 0x2e, 2: 0x3c, 3: 0x0b, 4: 0x13, 5: 0x0e, 6: 0x26, 7: 0x03, 8: 0x3e, 9: 0x25,
+                10: 0x16}
 W, S, A, D = 0x3a, 0x2c, 0x24, 0x34
+K_J, K_N = 0x15, 0x36
+# offsets in game_t (SDCC does not pad)
+G_TEAM, G_ASKING, G_ASK_TIME, G_CASTLE = 12, 24, 25, 26 + 16 * 40
 
 
 class Machine:
@@ -133,8 +137,8 @@ class PlayCartTest(unittest.TestCase):
         self.assertEqual(m.bank, 0)
         self.assertIn(1, m.banks_seen)
         self.assertTrue(m.text(44, 2, "DU"))
-        self.assertTrue(m.text(72, 2, "EPO:6"))
-        self.assertTrue(m.text(136, 2, "GEGNER"))
+        self.assertTrue(m.text(72, 2, "EPO:1"))
+        self.assertTrue(m.text(136, 2, "ANDERE"))
 
     def test_every_screen_and_key_uses_the_banks_safely(self):
         m = Machine()
@@ -151,10 +155,10 @@ class PlayCartTest(unittest.TestCase):
 
     def test_build_adds_people_and_game_and_ai_run(self):
         m = Machine()
-        m.press(K_BUILD)
-        self.assertTrue(m.text(50, 14, "BAU"))
+        m.press(K_RESEARCH)
+        self.assertTrue(m.text(50, 14, "FORSCHUNG"))
         m.press(W)
-        self.assertTrue(m.text(74, 39, "01"))
+        self.assertTrue(m.text(74, 37, "01"))
         for _ in range(10):
             m.run_loops(600)
         self.assertGreaterEqual(m.steps(), 8)
@@ -203,35 +207,53 @@ class PlayCartTest(unittest.TestCase):
                 shown += [n for n in names if m.text(x, y, n)]
             return shown
 
-        # field 1-2 (mountains) hides coal, iron and uranium until mined
-        self.assertEqual(listed(), ["STEN"])
-        m.press(SCREEN_SCANS[2])
-        self.assertTrue(m.text(50, 40, "NICHTS ZU ERFORSCHEN"))
+        # coal stays hidden until there is a mine, a field has no empty entries
+        self.assertEqual(listed(), ["HOLZ", "STEN", "KNOCH"])
+        m.press(SCREEN_SCANS[1])
+        self.assertTrue(m.text(50, 40, "NICHTS ZU BAUEN"))
         m.press(SCREEN_SCANS[8])
         self.assertTrue(m.text(50, 40, "KEINE FABRIK"))
         m.press(SCREEN_SCANS[9])
         self.assertTrue(m.text(50, 40, "NOCH NICHTS ERFORSCHT"))
         m.press(SCREEN_SCANS[6])
-        self.assertTrue(m.text(50, 26, "KEINE VERTEIDIGUNG IM LAGER"))
+        self.assertTrue(m.text(50, 26, "KEINE VERTEIDIGUNG"))
         m.press(SCREEN_SCANS[7])
         self.assertTrue(m.text(50, 40, "NICHTS ZU REPARIEREN"))
 
+        epoch = symbols["_g"] + G_CASTLE + 1
+        m.cpu.memory[epoch] = 4
         m.press(SCREEN_SCANS[1])
         self.assertTrue(m.text(72, 26, "MINE"))
         m.press(W)                              # plan it with one builder
         for _ in range(60):
             m.run_loops(600)
-        self.assertEqual(listed(), ["STEN", "KOHLE", "EISN", "URAN"])
+        self.assertEqual(listed(), ["HOLZ", "STEN", "KNOCH", "KOHLE"])
         m.press(SCREEN_SCANS[2])
         for _ in range(16):
             self.assertTrue(m.text(102, 46, "ERFORSCHBAR"))
             m.press(D)
+        m.cpu.memory[epoch] = 6
         m.press(SCREEN_SCANS[1])
         self.assertTrue(m.text(72, 26, "FABRIK"))
         m.press(D)
         self.assertTrue(m.text(72, 26, "LABOR"))
         m.press(D)
         self.assertTrue(m.text(72, 26, "FABRIK"))
+
+    def test_alliance_screen_and_answering_a_request(self):
+        m = Machine()
+        g = symbols["_g"]
+        m.press(SCREEN_SCANS[10])
+        self.assertTrue(m.text(50, 14, "BUENDNIS"))
+        self.assertTrue(m.text(62, 38, "PARTEI"))
+        self.assertTrue(m.text(102, 38, "FEIND"))
+        for key, allied in ((K_N, False), (K_J, True)):
+            m.cpu.memory[g + G_ASKING] = 2
+            m.cpu.memory[g + G_ASK_TIME] = 60
+            m.press(key)
+            self.assertEqual(m.cpu.memory[g + G_ASKING], 0xff)
+            team = m.cpu.memory[g + G_TEAM:g + G_TEAM + 4]
+            self.assertEqual(team[2] == team[0], allied)
 
     def test_speech_is_copied_from_bank_three(self):
         m = Machine()

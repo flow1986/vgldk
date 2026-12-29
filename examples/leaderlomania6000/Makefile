@@ -82,7 +82,8 @@ speech-cart: speech-check
 PLAY = $(OUT)/play
 PLAY_CFLAGS = -mz80 --std-c99 --opt-code-size -DVGLDK_SERIES=6000 -I$(ROOT)/include
 PLAY_RELS = $(OUT)/stack_crt0.rel $(PLAY)/main.rel $(PLAY)/bank.rel $(PLAY)/tables.rel \
-	$(PLAY)/ui.rel $(PLAY)/draw.rel $(PLAY)/rules.rel $(PLAY)/ai.rel
+	$(PLAY)/ui.rel $(PLAY)/draw.rel $(PLAY)/rules.rel $(PLAY)/ai.rel \
+	$(PLAY)/combat.rel $(PLAY)/alliance.rel
 # Banks 0..3 start above the common area; keep in sync with build_play_image.py
 BANK_START = 9800
 
@@ -102,7 +103,7 @@ $(OUT)/leaderlomania-play.ihx: $(PLAY_RELS)
 		-o $@ $(PLAY_RELS)
 
 play-check: $(OUT)/leaderlomania-play.ihx speech_samples.h
-	cc -std=c99 -Wall -Wextra -Werror play/rules.c play/tables.c play/ai.c tests/test_play_rules.c -o $(PLAY)/rules-test
+	cc -std=c99 -Wall -Wextra -Werror play/rules.c play/combat.c play/alliance.c play/tables.c play/ai.c tests/test_play_rules.c -o $(PLAY)/rules-test
 	$(PLAY)/rules-test
 	$(PYTHON) tests/test_play_cart.py $(OUT)/leaderlomania-play.ihx
 

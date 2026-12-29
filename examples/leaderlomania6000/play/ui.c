@@ -8,9 +8,9 @@ void ui_init(void) __banked {
 	u8 i;
 	u8 *p = (u8 *)&ui;
 	for (i = 0; i < sizeof(ui_t); i++) p[i] = 0;
-	ui.sector = 1;
+	ui.sector = 0;          /* the player's start field */
 	ui.target = NOBODY;
-	ui.cursor_speed = 1;
+	ui.cursor_speed = 2;
 	ui.speed = 1;
 	ui.cursor_x = 8;
 	ui.cursor_y = 16;
@@ -47,9 +47,10 @@ u8 item_visible(u8 item) __banked {
 	castle_t *c = &g.castle[ui.sector];
 	u8 own = c->owner == PLAYER;
 	if (ui.screen == SCREEN_RESOURCES)
-		return (own && c->stock[item]) || (g.field[ui.sector].deposit[item] &&
-			(item < R_FIRST_MINE || (own && c->health[B_MINE])));
+		return (own && c->stock[item]) || (item < R_ERZ ?
+			g.field[ui.sector].deposit[item] != 0 : own && minable(ui.sector, item));
 	if (ui.screen == SCREEN_OVERVIEW || ui.screen == SCREEN_MOVE) return 1;
+	if (ui.screen == SCREEN_ALLIANCE) return party_alive(item + 1);
 	if (!own) return 0;
 	switch (ui.screen) {
 	case SCREEN_BUILD:
@@ -62,10 +63,15 @@ u8 item_visible(u8 item) __banked {
 		return !item || g.troops[ui.sector][PLAYER][item] || c->armory[item - 1] ||
 			(troop_epoch(item) < 5 && researched(c, design_of_troop(item)));
 	case SCREEN_DEFENSE:
-		return c->def_stock[item] != 0;
-	case SCREEN_REPAIR:
-		return c->health[item] && c->health[item] < building_max[item] &&
-			(c->shield_stock[0] || c->shield_stock[1] || c->shield_stock[2]);
+		return obtainable(ui.sector, item * 5 + DESIGN_DEF, c->def_stock[item]);
+	case SCREEN_REPAIR: {
+		u8 k;
+		if (!c->health[item] || c->health[item] >= building_max[item]) return 0;
+		for (k = 0; k < 3; k++)
+			if (obtainable(ui.sector, k * 5 + DESIGN_SHIELD, c->shield_stock[k]))
+				return 1;
+		return 0;
+	}
 	case SCREEN_FACTORY:
 		if (!c->health[B_FACTORY]) return 0;
 		return item == c->product || (researched(c, item) && recipe_possible(ui.sector,
@@ -160,6 +166,10 @@ static void adjust(u8 add) {
 	case SCREEN_REPAIR:
 		if (add) command(CMD_REPAIR, ui.item);
 		break;
+	case SCREEN_ALLIANCE:
+		if (add) command(CMD_ALLY, ui.item + 1);
+		else command(CMD_BREAK, 0);
+		break;
 	case SCREEN_MOVE:
 		if (!add) break;
 		if (ui.target == NOBODY) report(MSG_BAD_TARGET);
@@ -179,7 +189,7 @@ static void order_amount(u8 add) {
 	if (ui.screen == SCREEN_FACTORY) command(add ? CMD_AMOUNT_ADD : CMD_AMOUNT_SUB, 0);
 }
 
-static void show_troop(u8 row, u8 party) {
+static u8 show_troop(u8 row, u8 party) {
 	u8 t, n = 0;
 	for (t = 0; t < TROOP_TYPES; t++) {
 		if (!g.troops[ui.sector][party][t]) continue;
@@ -187,20 +197,35 @@ static void show_troop(u8 row, u8 party) {
 			ui.unit = t;
 			ui.message = MSG_UNIT;
 			ui.message_time = MESSAGE_LOOPS;
-			return;
+			break;
 		}
+	}
+	return n;
+}
+
+/* The right column lists the other parties one after another. */
+static void show_other(u8 row) {
+	u8 p, n;
+	for (p = 1; p < PARTIES; p++) {
+		n = show_troop(row, p);
+		if (n > row) return;
+		row -= n;
 	}
 }
 
 static void click(void) {
 	u8 x = ui.cursor_x, y = ui.cursor_y, entry, s = ui.screen;
-	if (x >= 4 && x < 40 && y >= 12 && y < 48) {
+	if (g.asking != NOBODY && y >= 92 && x >= 56 && x < 124) {
+		command(CMD_ANSWER, x < 88);
+	} else if (x >= 4 && x < 40 && y >= 12 && y < 48) {
 		select_sector(((y - 12) / 9) * 4 + (x - 4) / 9);
-	} else if (x >= 188 && y >= 12 && y < 93) {
-		open_screen((y - 12) / 9 + 1);
+	} else if (x >= 188 && y >= 12 && y < 92) {
+		open_screen((y - 12) / 8 + 1);
 	} else if (s == SCREEN_OVERVIEW) {
-		if (y >= 12 && y < 93 && ((x >= 44 && x < 85) || (x >= 136 && x < 177)))
-			show_troop((y - 12) / 9, x < 85 ? PLAYER : ENEMY);
+		if (y >= 12 && y < 93 && x >= 44 && x < 85)
+			show_troop((y - 12) / 9, PLAYER);
+		else if (y >= 12 && y < 93 && x >= 136 && x < 177)
+			show_other((y - 12) / 9);
 	} else if (s == SCREEN_RESOURCES) {
 		if (x >= 48 && x < 182 && y >= 32 && y < 76) {
 			u8 i;
@@ -236,6 +261,8 @@ static void click(void) {
 
 void ui_key(u8 key) __banked {
 	u8 i;
+	/* key timing makes every game different */
+	g.rng += g.steps + key;
 	if (key >= K_UP && key <= K_RIGHT) {
 		cursor_toggle();
 		if (key == K_UP && ui.cursor_y >= 4) ui.cursor_y -= 4;
@@ -251,6 +278,10 @@ void ui_key(u8 key) __banked {
 		ui_init();
 	}
 	else if (key == K_ENTER) click();
+	/* J and N answer a request (they are "previous" and "names" otherwise) */
+	else if (g.asking != NOBODY && (key == K_PREV || key == K_NAMES))
+		command(CMD_ANSWER, key == K_PREV);
+	else if (key == K_ALLIANCE) open_screen(SCREEN_ALLIANCE);
 	else if (key == K_ESCAPE) open_screen(SCREEN_OVERVIEW);
 	else if (key >= K_BUILD && key <= K_MOVE) open_screen(key - K_BUILD + 1);
 	else if (key == K_DEFENSE) open_screen(SCREEN_DEFENSE);
