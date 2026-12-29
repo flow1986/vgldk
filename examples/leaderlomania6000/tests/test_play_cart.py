@@ -177,6 +177,19 @@ class PlayCartTest(unittest.TestCase):
         m.run_loops(3)
         self.assertEqual(m.screen(), 2)
 
+    def test_screen_changes_only_with_the_finished_frame(self):
+        m = Machine()
+        before = bytes(m.cpu.memory[0xe000:0xe000 + 3000])
+        m.keys = {K_BUILD}
+        m.run_until(symbols["_clear_screen"])
+        m.keys = set()
+        for _ in range(20):
+            m.run_until(symbols["_text"])
+            self.assertEqual(bytes(m.cpu.memory[0xe000:0xe000 + 3000]), before)
+            m.step_over()
+        m.run_loops(2)
+        self.assertTrue(m.text(50, 14, "BAU"))
+
     def test_speech_is_copied_from_bank_three(self):
         m = Machine()
         events = symbols["_g"] + 3

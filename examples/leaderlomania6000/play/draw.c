@@ -407,11 +407,13 @@ void redraw(void) __banked {
 			g.result == RESULT_WON ? "GEWONNEN!" : "VERLOREN");
 		text(84, 54, "(ENTER) NEU STARTEN");
 	}
-	cursor_toggle();
+	present(0, 100);
+	cursor_toggle();    /* the cursor exists only on the LCD */
 }
 
 void redraw_map(void) __banked {
-	cursor_toggle();
 	map_cells();
+	cursor_toggle();
+	present(13, 35);    /* rows of the map cells */
 	cursor_toggle();
 }

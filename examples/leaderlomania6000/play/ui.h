@@ -63,6 +63,10 @@ typedef struct {
 
 extern ui_t ui;
 
+/* Frames are built here and copied to the LCD when complete (no flicker).
+ * Ordinary RAM above _DATA (the builder limits that to 0xCE00). */
+#define BACKBUFFER 0xd000
+
 void pixel(u8 x, u8 y, u8 on);
 void box(u8 x, u8 y, u8 width, u8 height);
 void text(u8 x, u8 y, const char *s);
@@ -73,6 +77,7 @@ void field_name(u8 x, u8 y, u8 field);
 void party_symbol(u8 x, u8 y, u8 party);
 void cursor_toggle(void);
 void clear_screen(void);
+void present(u8 y, u8 height);
 
 u8 item_count(void);
 u8 combat_on_field(u8 field);

@@ -8,8 +8,10 @@ Die Spielregeln stehen in [REGELN.md](REGELN.md).
 
 ## Spiel-Testcart: eine Insel gegen die KI
 
-[Spiel-Testcart herunterladen (27C512, 64 KiB)](out/leaderlomania-play-20261229-132459-089008Z.bin)
-– SHA-256 `67b0e2cbfd738b3b60626850b5d98c78a6360b55e3c0896c52273a1671b11951`.
+[Spiel-Testcart herunterladen (27C512, 64 KiB)](out/leaderlomania-play-20261229-153420-114629Z.bin)
+– SHA-256 `41a93ec7175ddce6990201147c530b313fa1c2f8c4c8b34659e8eb9b7236f6bd`.
+Die vorige Version flackerte am Gerät; diese baut jedes Bild erst im RAM auf
+und kopiert es fertig auf das Display (am Gerät noch zu prüfen).
 Vor dem Einsatz Gerätedaten und OneROM-Inhalt sichern; OneROM im
 **27C512-Modus**, Cart nur bei ausgeschaltetem Gerät stecken oder ziehen.
 Zu den Sprachausgabe-Risiken siehe den Hinweis beim Sprachtest weiter unten.
@@ -82,8 +84,10 @@ Der Code steht in [play/](play/). Die ersten 6 KiB (Start, Zeichnen,
 Tastatur, Sprache, Tabellen) liegen in jeder der vier 16-KiB-Bänke gleich;
 darüber liegt Bank 0 Eingabe, Bank 1 Bildschirmaufbau, Bank 2 Regeln, Bank 3
 KI und Sprachproben. SDCC schaltet bei `__banked`-Aufrufen über Port `52`
-um. Freier Platz: gemeinsam 144 Bytes, Bänke 0–3: 7875, 3030, 625 und
-2966 Bytes; freies RAM unter `CE00`: 268 Bytes (768 Bytes Stack reserviert).
+um. Das Bild entsteht in einem Puffer bei `D000–DBB7` (normales Arbeits-RAM
+oberhalb der Programmdaten). Freier Platz: gemeinsam 78 Bytes, Bänke 0–3:
+7875, 3020, 625 und 2966 Bytes; freies RAM unter `CE00`: 268 Bytes
+(768 Bytes Stack reserviert).
 
 ```sh
 make -C examples/leaderlomania6000 play-cart PYTHON=/pfad/zur/venv/bin/python

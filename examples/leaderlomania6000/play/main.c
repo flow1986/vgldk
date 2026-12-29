@@ -4,6 +4,7 @@
 #define VGLDK_KEYBOARD_MATRIX_ONLY
 #define VGLDK_LCD_NO_TEXT_CONSOLE
 #include <vgldk.h>
+#include <string.h>
 #include "ui.h"
 
 #define STACK_SIZE 768
@@ -177,15 +178,23 @@ void cursor_toggle(void) {
 			}
 }
 
+/* Clears the back buffer. */
 void clear_screen(void) __naked {
 	__asm
-		ld	hl, #0xe000
-		ld	de, #0xe001
+		ld	hl, #0xd000
+		ld	de, #0xd001
 		ld	bc, #2999
 		ld	(hl), #0
 		ldir
 		ret
 	__endasm;
+}
+
+/* Copies whole rows from the back buffer to the LCD. */
+void present(u8 y, u8 height) {
+	u16 offset = (u16)y * LCD_SCANLINE_SIZE;
+	memcpy((u8 *)LCD_ADDR + offset, (u8 *)BACKBUFFER + offset,
+		(u16)height * LCD_SCANLINE_SIZE);
 }
 
 u8 item_count(void) {
@@ -448,7 +457,7 @@ static void handle_key(u8 key) {
 
 void main(void) {
 	u8 y;
-	for (y = 0; y < 100; y++) rows[y] = (u8 *)LCD_ADDR + (u16)y * LCD_SCANLINE_SIZE;
+	for (y = 0; y < 100; y++) rows[y] = (u8 *)BACKBUFFER + (u16)y * LCD_SCANLINE_SIZE;
 	bank_port = 0x20;
 	current_bank = 0;
 	audio_active = 0;
