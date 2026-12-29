@@ -149,6 +149,18 @@ static void map(void) {
 	number2(176, 2, *own_job(JOB_FACTORY));
 }
 
+/* Groups of at least two living parties, including those without the player. */
+static u8 alliance_count(void) {
+	u8 team, p, members, count = 0;
+	for (team = 0; team < PARTIES; team++) {
+		members = 0;
+		for (p = 0; p < PARTIES; p++)
+			if (g.team[p] == team && party_alive(p)) members++;
+		if (members > 1) count++;
+	}
+	return count;
+}
+
 static void menu(void) {
 	castle_t *c = &g.castle[ui.sector];
 	u8 i;
@@ -160,6 +172,7 @@ static void menu(void) {
 		box(188, 12 + i * 8, 51, 9);
 		text(190, 14 + i * 8, labels[i]);
 	}
+	glyph(230, 86, '0' + alliance_count());
 	if (c->owner != PLAYER) return;
 	/* remaining work in steps, shown while people are assigned */
 	if (c->build_plan != NO_PLAN && c->job[JOB_BUILD])
@@ -219,6 +232,18 @@ static void overview(void) {
 	for (l = 1; l < PARTIES; l++) troop_column(136, l, &row);
 }
 
+/* The allies of one party. (SDCC drops this loop when it is nested in
+ * alliances().) */
+static void partners(u8 party, u8 y) {
+	u8 q, x = 162;
+	for (q = 0; q < PARTIES; q++) {
+		if (q == party || HOSTILE(party, q) || !party_alive(q)) continue;
+		text(146, y, "MIT");
+		party_symbol(x, y, q);
+		x += 8;
+	}
+}
+
 static void alliances(void) {
 	u8 p, y, row = 0;
 	for (p = 1; p < PARTIES; p++) {
@@ -229,6 +254,7 @@ static void alliances(void) {
 		text(62, y, "PARTEI");
 		glyph(90, y, '1' + p);
 		text(102, y, HOSTILE(p, PLAYER) ? "FEIND" : "VERBUENDET");
+		partners(p, y);
 	}
 	if (ui.item != NO_ITEM) selector("A/D WAHL");
 	text(50, 62, "BUND GEGEN STAERKERE");

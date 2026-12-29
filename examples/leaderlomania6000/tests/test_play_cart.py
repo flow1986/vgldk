@@ -255,6 +255,17 @@ class PlayCartTest(unittest.TestCase):
             team = m.cpu.memory[g + G_TEAM:g + G_TEAM + 4]
             self.assertEqual(team[2] == team[0], allied)
 
+        # the menu counts all alliances, the screen also shows those of the AI
+        for teams, count, partners in (((0, 1, 2, 3), "0", False),
+                                       ((0, 1, 1, 3), "1", True),
+                                       ((0, 1, 1, 1), "1", True),
+                                       ((0, 0, 2, 2), "2", True)):
+            for party, team in enumerate(teams):
+                m.cpu.memory[g + G_TEAM + party] = team
+            m.press(SCREEN_SCANS[10])
+            self.assertTrue(m.text(230, 86, count), teams)
+            self.assertEqual(m.text(146, 38, "MIT"), partners, teams)
+
     def test_speech_is_copied_from_bank_three(self):
         m = Machine()
         events = symbols["_g"] + 3
