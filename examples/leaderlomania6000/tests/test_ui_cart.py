@@ -58,7 +58,7 @@ class UICartTest(unittest.TestCase):
         self.assert_text(m, 164, 2, "FA:00")
         self.assert_text(m, 188, 2, "(C):1")
         self.assert_text(m, 212, 2, "(G):1")
-        self.assert_text(m, 190, 67, "R(E)PAR")
+        self.assert_text(m, 190, 68, "R(E)PAR")
         self.assert_text(m, 44, 93, "B:")
         arena = symbols["_stack_arena"]
         self.assertLessEqual(arena + 768, symbols["s__DATA"] + symbols["l__DATA"])
@@ -125,11 +125,20 @@ class UICartTest(unittest.TestCase):
                   "(V)ERT", "R(E)PAR", "(M)FABRIK", "(L)PLAENE")
         m = Machine()
         for i, label in enumerate(labels):
-            self.assert_text(m, 190, 13 + 9 * i, label)
+            self.assert_text(m, 190, 14 + 9 * i, label)
         for i, y in enumerate((16, 24, 32, 40, 52, 60, 68, 76, 88)):
             with self.subTest(entry=i):
                 m.click(192, y)
                 self.assertEqual(m.state(0), i + 1)
+
+    def test_main_menu_has_single_pixel_borders_and_centered_labels(self):
+        m = Machine()
+        for y in range(12, 94):
+            self.assertEqual(common["pixel"](m.cpu, 235, y), (y - 12) % 9 == 0)
+        for i in range(9):
+            for x in range(190, 225):
+                self.assertFalse(common["pixel"](m.cpu, x, 13 + i * 9))
+                self.assertFalse(common["pixel"](m.cpu, x, 20 + i * 9))
 
     def test_weapon_returns_to_stock_and_is_reused_by_type(self):
         m = Machine()
@@ -364,8 +373,8 @@ class UICartTest(unittest.TestCase):
         m.call("process_key", 22)
         m.set_word(symbols["_demo_clock"], 2499)
         m.call("update_demo")
-        self.assert_text(m, 226, 13, "19")
-        self.assert_text(m, 226, 22, "19")
+        self.assert_text(m, 226, 14, "19")
+        self.assert_text(m, 226, 23, "19")
         for _ in range(19):
             m.set_word(symbols["_demo_clock"], 2499)
             m.call("update_demo")
@@ -454,7 +463,7 @@ class UICartTest(unittest.TestCase):
         self.assertEqual(m.state(0), 8)
         self.assert_text(m, 50, 14, "FERTIGUNG")
         self.assert_text(m, 50, 44, "BAUPLAN:JA")
-        self.assert_text(m, 50, 62, "(H)- (N)+ (P)AN/AUS")
+        self.assert_text(m, 50, 62, "(-)  (+)  (P)AN/AUS")
         m.call("process_key", 20)
         self.assert_text(m, 44, 86, "KEINE FABRIK")
         m.cpu.memory[symbols["_ui"] + 186] |= 4
@@ -484,6 +493,39 @@ class UICartTest(unittest.TestCase):
         self.assert_text(m, 100, 44, "1")
         arena = symbols["_stack_arena"]
         self.assertEqual(bytes(m.cpu.memory[arena:arena + 32]), b"\xa5" * 32)
+
+    def test_factory_quantity_with_keyboard_plus_minus(self):
+        m = Machine()
+        m.call("process_key", 35)
+        m.cpu.memory[symbols["_ui"] + 186] |= 4
+        state = {"row": 0xFF, "scan": 0x0C}
+
+        def write(port, value):
+            if port & 0xFF == 0x40:
+                state["row"] = value
+
+        def read(port):
+            scan = state["scan"]
+            if port & 0xFF == 0x41 + (scan >> 6) and not state["row"] & (1 << ((scan & 63) >> 3)):
+                return 0xFF ^ (1 << (scan & 7))
+            return 0xFF
+
+        m.cpu.set_output_callback(write)
+        m.cpu.set_input_callback(read)
+        for scan, expected in ((0x0C, "02"), (0x17, "01"), (0x17, "00"), (0x0C, "01")):
+            m.call("handle_key", 0)
+            state["scan"] = scan
+            m.call("read_key")
+            m.call("handle_key", m.cpu.a)
+            self.assert_text(m, 114, 53, expected)
+            self.assertEqual(m.state(FREE), 75)
+        m.call("process_key", 22)
+        self.assert_text(m, 74, 53, "01")
+        self.assertEqual(m.state(FREE), 74)
+        m.call("process_key", 20)
+        m.call("process_key", 13)
+        self.assert_text(m, 114, 53, "01")
+        self.assert_text(m, 44, 86, "AUFTRAG LAEUFT")
 
     def test_three_party_combat_preview(self):
         m = Machine()

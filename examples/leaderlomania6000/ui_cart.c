@@ -234,10 +234,10 @@ static void menu(void) {
 	text(212, 2, "(G):");
 	lcd_draw_glypth_at(228, 2, '0' + ui.speed);
 	for (i = 0; i < 9; i++) {
-		box(188, 12 + i * 9, 51, 9);
-		text(190, 13 + i * 9, labels[i]);
-		if (i == 0 && ui.build_plan) number2(226, 13, ui.build_time);
-		if (i == 1 && ui.research_plan) number2(226, 22, ui.research_time);
+		box(188, 12 + i * 9, 51, 10);
+		text(190, 14 + i * 9, labels[i]);
+		if (i == 0 && ui.build_plan) number2(226, 14, ui.build_time);
+		if (i == 1 && ui.research_plan) number2(226, 23, ui.research_time);
 	}
 }
 
@@ -402,7 +402,7 @@ static void panel(void) {
 			number2(114, 53, ui.extra.amount);
 			text(130, 53, "ZEIT:");
 			number2(150, 53, ui.extra.time);
-			text(50, 62, "(H)- (N)+ (P)AN/AUS");
+			text(50, 62, "(-)  (+)  (P)AN/AUS");
 			box(50, 71, 61, 12);
 			box(118, 71, 62, 12);
 			text(54, 74, "(S) ZURUECK");
@@ -599,7 +599,10 @@ void process_key(byte key) {
 	}
 	else if (key == K_NEXT) ui_next_item();
 	else if (key == K_PREV) ui_previous_item();
-	else if (key == K_PLUS || key == K_MINUS) ui_adjust(key == K_PLUS);
+	else if (key == K_PLUS || key == K_MINUS) {
+		if (ui.screen == UI_FACTORY) ui_order_amount(key == K_PLUS);
+		else ui_adjust(key == K_PLUS);
+	}
 	else if (key == K_PRODUCE) ui_produce_weapon();
 	else if (key == K_PLAN) ui_toggle_plan();
 	else if (key == K_RESET) ui_init();

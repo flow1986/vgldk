@@ -10,9 +10,9 @@ nicht automatisch für neuere Carts.
 
 ## Neue UI-Testcart: Menüs und Waffenrückgabe
 
-[UI-Testcart herunterladen](out/leaderlomania-ui-20261229-030346-612350Z.bin)
+[UI-Testcart herunterladen](out/leaderlomania-ui-20261229-031208-407370Z.bin)
 – 65.536 Bytes, SHA-256
-`5a33b3b3d0b70a64886d2e0dc8908f9f6d7fc83f61b36076d0d299e91c46b7cf`.
+`b2568a563bb63fcf08dccb1176c0e3bc3c831f5bb03842da73bb2981a0598882`.
 
 **Vorher sichern:** Gerätedaten und vorhandenen OneROM-Inhalt sichern; der
 Cartridge-Start verändert RAM und Bildschirm. OneROM als **27C512**
@@ -58,8 +58,9 @@ Bei Hängenbleiben oder unerwartetem Verhalten ausschalten.
   Plätze; dort wird pro Platz höchstens eine Person zugewiesen. Im Rohstoffmenü verändert
   entsprechend `Shift` + `A`/`D` die Zahl um bis zu zehn; auch `A`/`D`
   lässt sich dort gedrückt halten. Bei fehlenden Personen oder Waffen stoppt
-  die Änderung an der jeweiligen Grenze. `+`/`-` und `J`/`K` bleiben
-  alternativ verfügbar. Die Wiederholgeschwindigkeit und Kombinationen
+  die Änderung an der jeweiligen Grenze. `J`/`K` wählen alternativ einen
+  Eintrag; `+`/`-` ändern alternativ die Zuteilung. Im Fertigungsmenü
+  ändern `+`/`-` stattdessen die Auftragsmenge. Die Wiederholgeschwindigkeit und Kombinationen
   beider Umschalttasten müssen am Gerät geprüft werden.
   Zum schnellen Test starten in `1-1` 75 freie Personen und 70 gelagerte
   Keulen: Im Truppenmenü `Shift` gedrückt halten und fünfmal `W` drücken
@@ -74,7 +75,7 @@ Bei Hängenbleiben oder unerwartetem Verhalten ausschalten.
   | `Z` | Bewegung | Erst Ausgangsfeld wählen, Menü öffnen und ein waagerecht oder senkrecht benachbartes Landfeld anklicken. `W` oder Klick auf `SENDEN` bewegt **alle eigenen Truppentypen** gemeinsam. Bei Platzmangel für einen Typ wird die ganze Bewegung abgelehnt. |
   | `V` | Verteidigung | Typ mit `A`/`D` wählen, mit `H` oder Klick auf `(H) PLATZ` einen der acht Plätze auswählen. `W` besetzt ihn mit einer freien Person und einem Verteidigungsgerät aus dem Lager, `S` holt beides zurück. Das zugehörige Gebäude muss existieren. |
   | `E` | R(E)PAR | Eigenes Gebäude mit `A`/`D` wählen; `W` repariert 10 Zustandspunkte bis höchstens 99. Die Demo kostet dafür einen Schild und ein Holz. |
-  | `M` | Fertigung | Produkt mit `A`/`D`, Menge mit `H`/`N` und Fabrikarbeiter mit `W`/`S` wählen. `P` startet oder bricht den Auftrag ab. Voraussetzung: Fabrik und Bauplan. Jedes Stück kostet in der Demo ein Holz; bei Holzmangel pausiert der Auftrag. Nach Abschluss oder Abbruch werden die Fabrikarbeiter frei. |
+  | `M` | Fertigung | Produkt mit `A`/`D`, Menge mit `-`/`+` und Fabrikarbeiter mit `W`/`S` wählen. `P` startet oder bricht den Auftrag ab. Voraussetzung: Fabrik und Bauplan. Jedes Stück kostet in der Demo ein Holz; bei Holzmangel pausiert der Auftrag. Nach Abschluss oder Abbruch werden die Fabrikarbeiter frei. |
   | `L` | Baupläne | Mit `A`/`D` den Entwurf wählen; angezeigt werden Beispielkosten, Lagerbestand, bekannter Plan und die Fertigungsvoraussetzung `FABRIK JA/NEIN` für das ausgewählte Feld. In der Demo benötigen alle Typen eine Fabrik. `(M)FABRIK` und `(L)PLAENE` stehen auch als anklickbare Einträge im rechten Hauptmenü. |
 
   Arbeitszuweisung, Fertigung, Ausrüstung, Entwaffnung, Verteidigung und Reparatur
@@ -123,7 +124,7 @@ Bei Hängenbleiben oder unerwartetem Verhalten ausschalten.
    `Shift` + `W` 20 Bauleute zuteilen und die Fertigstellung abwarten.
 2. `L` zeigt beim Beispiel `KEULE` den vorhandenen Bauplan, `HOLZ:01` und
    den aktuellen Lagerbestand. Mit `A`/`D` andere Pläne ansehen.
-3. `M` drücken. `N` erhöht die Auftragsmenge von 1 auf 2, `W` teilt
+3. `M` drücken. `+` erhöht die Auftragsmenge von 1 auf 2, `W` teilt
    einen Fabrikarbeiter zu, `P` startet. Nach zwei fertigen Stücken sind
    zwei Keulen mehr im Lager, zwei Holz verbraucht und der Arbeiter frei.
 4. `V`: Mit `A`/`D` den Verteidigungstyp und mit `H` den Gebäudeplatz
@@ -191,8 +192,8 @@ Die vier Gebäude-Sprites werden epochenübergreifend wiederverwendet. Ihre
 Vorlagen belegen jeweils 8 Bytes (8×8 monochrom) und werden für die Übersicht
 auf 16×16 Bildpunkte vergrößert. Vier alternative Vorlagen kosteten je
 zusätzlicher Epoche 32 Bytes reine Bilddaten; Auswahlcode und Tabellen kämen
-hinzu. Das aktuelle UI belegt 16.237 Bytes `_CODE` in der ersten Bank,
-zzgl. 32 Bytes vor Codebeginn. Von 16.384 Bytes bleiben dort nur 115 Bytes;
+hinzu. Das aktuelle UI belegt 16.250 Bytes `_CODE` in der ersten Bank,
+zzgl. 32 Bytes vor Codebeginn. Von 16.384 Bytes bleiben dort nur 102 Bytes;
 die drei weiteren Banken enthalten zusammen 49.152 ungenutzte Bytes. Diese
 sind erst nach sicher implementiertem Bankwechsel nutzbar.
 
