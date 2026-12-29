@@ -8,6 +8,9 @@ Mess-Cart wurden nach verschiedenen Eingaben einschließlich Sprache 74 Bytes
 Stack-Schreibspur gemeldet. Das ist kein garantierter Höchstwert und gilt
 nicht automatisch für neuere Carts.
 
+Der Vorschlag für Spielregeln und Tabellen der späteren Gamecart steht in
+[REGELN.md](REGELN.md); er ist noch nicht implementiert.
+
 ## Neue UI-Testcart: Menüs und Waffenrückgabe
 
 [UI-Testcart herunterladen](out/leaderlomania-ui-20261229-032052-660299Z.bin)
