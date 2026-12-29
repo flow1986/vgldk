@@ -228,14 +228,14 @@ u8 minable(u8 field, u8 resource) __banked;
 /* Stock, or directly payable design below epoch 5? */
 u8 obtainable(u8 field, u8 design, u8 stock) __banked;
 
-/* alliance.c (bank 0) */
+/* alliance.c (bank 3) */
 u8 random_below(u8 limit) __banked;
 u8 party_alive(u8 party) __banked;
 u8 alliance_command(u8 party, u8 command, u8 arg) __banked;
 void alliance_step(void) __banked;
 void alliance_ai(u8 party) __banked;
 
-/* combat.c (bank 0) */
+/* combat.c (bank 3) */
 void castle_clear(castle_t *c) __banked;
 void castle_found(u8 field, u8 party, u8 epoch, u16 people) __banked;
 u8 combat_on_field(u8 field) __banked;

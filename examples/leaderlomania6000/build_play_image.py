@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Build the banked 64 KiB play cartridge from the linked Intel HEX file.
 
-The common area 0x8000..BANK_START is linked once and copied into all four
-pages; _CODE_n holds the code of bank n, the speech table sits in bank 3.
+Page 0 holds the start code, the common code and the speech table. It starts at
+0x8000 and then stays visible in the window at 0x4000, where the common code is
+linked. _CODE_n holds the code of bank n = 1..3, switched in at 0x8000.
 """
 
 import datetime
@@ -13,10 +14,11 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 PAGE = 0x4000
-BANKS = 4
-BANK_START = 0x9800     # keep in sync with the Makefile
-SPEECH_BANK = 3
-SAMPLE_TABLE = 0xb000
+PAGES = 4
+HEADER_END = 0x8100     # start code, linked at 0x8000
+COMMON_START = 0x4100   # keep in sync with the Makefile
+SAMPLE_TABLE = 0x7000   # keep in sync with play/main.c
+WINDOW_END = 0x8000
 SPEECH_BUFFER = 360
 RAM_LIMIT = 0xd000      # the back buffer starts here
 # Sample of each table entry: entries 0..15 are the EV_ event bits of lm.h,
@@ -62,16 +64,15 @@ def read_areas(path):
 
 
 def check_map(path):
-    """Returns the free bytes of the common area and of every bank."""
+    """Returns the free bytes of the common area, the RAM and every bank."""
     areas = read_areas(path)
-    limits = {"_HEADER0": (0x8000, 0x8020), "_CODE": (0x8020, BANK_START),
-              "_DATA": (0xc000, RAM_LIMIT)}
-    for bank in range(BANKS):
+    limits = {"_HEADER0": (0x8000, HEADER_END),
+              "_CODE": (COMMON_START, SAMPLE_TABLE), "_DATA": (0xc000, RAM_LIMIT)}
+    for bank in range(1, PAGES):
         base = bank << 16
-        end = SAMPLE_TABLE if bank == SPEECH_BANK else 0xc000
-        limits[f"_CODE_{bank}"] = (base + BANK_START, base + end)
+        limits[f"_CODE_{bank}"] = (base + 0x8000, base + 0xc000)
     for name, (start, size) in areas.items():
-        if name == "_HEADER0" and size <= 0x20:
+        if name == "_HEADER0" and size <= 0x40:
             continue
         low, high = limits.get(name, (0, 0))
         if not (low <= start and start + size <= high):
@@ -85,7 +86,7 @@ def check_map(path):
             data_start + data_size - STACK_SIZE):
         raise ValueError("stack arena is not fully reserved in _DATA")
     return {name: limits[name][1] - sum(areas[name])
-            for name in ["_CODE", "_DATA"] + [f"_CODE_{b}" for b in range(BANKS)]}
+            for name in ["_CODE", "_DATA"] + [f"_CODE_{b}" for b in range(1, PAGES)]}
 
 
 def speech_table():
@@ -104,26 +105,27 @@ def speech_table():
         header += len(sample).to_bytes(2, "little") + bytes((checksum,))
         data += sample
     table = bytes(header + data)
-    if SAMPLE_TABLE + len(table) > 0xc000:
-        raise ValueError("speech table does not fit into its bank")
+    if SAMPLE_TABLE + len(table) > WINDOW_END:
+        raise ValueError("speech table does not fit into page 0")
     return table
 
 
 def make_image(ihx):
     check_map(ihx.with_suffix(".map"))
-    image = bytearray(b"\xff" * (BANKS * PAGE))
+    image = bytearray(b"\xff" * (PAGES * PAGE))
     for (upper, address), value in read_ihx(ihx).items():
-        if upper == 0 and 0x8000 <= address < BANK_START:
-            for bank in range(BANKS):
-                image[bank * PAGE + address - 0x8000] = value
-        elif upper < BANKS and BANK_START <= address < 0xc000:
+        if upper == 0 and 0x8000 <= address < HEADER_END:
+            image[address - 0x8000] = value
+        elif upper == 0 and COMMON_START <= address < SAMPLE_TABLE:
+            image[address - 0x4000] = value
+        elif 1 <= upper < PAGES and 0x8000 <= address < 0xc000:
             image[upper * PAGE + address - 0x8000] = value
         else:
             raise ValueError(f"code outside cartridge page: {upper}:{address:04x}")
     if image[:4] != b"\x55\xaa\x59\x45":
         raise ValueError("missing cartridge signature")
     table = speech_table()
-    start = SPEECH_BANK * PAGE + SAMPLE_TABLE - 0x8000
+    start = SAMPLE_TABLE - 0x4000
     image[start:start + len(table)] = table
     return bytes(image)
 

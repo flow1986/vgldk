@@ -97,7 +97,6 @@ static void island_preview(void) {
 }
 
 #define CAMPAIGN_EPOCHS 8
-#define AI_PEOPLE 34        /* a third of the 100 per epoch */
 #define SAY_LOST 5          /* behind the SAVE_... messages */
 
 static campaign_t camp;
@@ -180,6 +179,13 @@ static const char *const messages[] = {
 };
 
 /* Island and people, then the start fields; 1 starts the game. */
+/* People of each computer party: a base that grows with the epoch (like
+ * Gigalomania's 20, 25, 30, ...) plus half of what the player sends beyond it. */
+static u16 campaign_ai(u16 people) {
+	u16 base = 15 + 5 * setup.epoch;
+	return people > base ? base + (people - base) / 2 : base;
+}
+
 static u8 campaign_islands(u8 message) {
 	u8 island = 2, open, key;
 	u16 most;
@@ -222,7 +228,7 @@ static u8 campaign_islands(u8 message) {
 		setup.custom = 1;
 		setup.island = island;
 		setup.opponents = island + 1;
-		setup.ai_people = AI_PEOPLE;
+		setup.ai_people = campaign_ai(setup.people);
 		if (place_starts()) {
 			setup.campaign = 1;
 			return 1;

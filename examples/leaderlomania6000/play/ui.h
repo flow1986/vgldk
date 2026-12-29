@@ -125,7 +125,7 @@ u8 place_starts(void) __banked;     /* start fields; 0 = back */
 void redraw(void) __banked;
 void redraw_map(void) __banked;
 
-/* bank 0 */
+/* ui.c (bank 1) */
 void ui_init(void) __banked;
 void ui_key(u8 key) __banked;
 u8 item_visible(u8 item) __banked;  /* is it possible here right now? */

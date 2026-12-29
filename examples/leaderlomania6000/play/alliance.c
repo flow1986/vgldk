@@ -1,8 +1,8 @@
-/* Alliances and random numbers (bank 0).
+/* Alliances and random numbers (bank 3).
  * Gigalomania decides requests by chance (1/3) with a waiting time; here the
  * balance of power counts too: a strong third party makes allies. */
 #ifdef __SDCC
-#pragma bank 0
+#pragma bank 3
 #endif
 #include "lm.h"
 

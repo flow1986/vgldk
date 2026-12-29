@@ -56,6 +56,8 @@ class Machine:
         self.rows = 0xff
         self.keys = set()
         self.ticks = 0
+        self.select = 0x0c
+        self.cpu.set_memory_block(0x4000, bytes(0x4000))   # firmware ROM
         self.cpu.set_memory_block(0x8000, self.pages[0])
         self.cpu.set_input_callback(self.input)
         self.cpu.set_output_callback(self.output)
@@ -103,6 +105,8 @@ class Machine:
         port &= 0xff
         if port == 0x10:
             return 0
+        if port == 0x55:
+            return self.select
         if port == 0x53:
             return self.ram_bank
         if port in (0x41, 0x42):
@@ -123,10 +127,17 @@ class Machine:
             self.ram[self.ram_bank] = bytes(self.cpu.memory[0xc000:0xe000])
             self.ram_bank = value
             self.cpu.set_memory_block(0xc000, self.ram[value])
+        elif port == 0x55:
+            if not value & 4 or value & 0x21:
+                raise AssertionError(f"0x8000 would lose the cartridge: {value:02x}")
+            self.select = value
+        elif port == 0x51:
+            if value != 0x20 or not self.select & 2:
+                raise AssertionError(f"common code not mapped: {value:02x}")
+            self.cpu.set_memory_block(0x4000, self.pages[0])
         elif port == 0x52:
             if not 0x20 <= value <= 0x23:
                 raise AssertionError(f"invalid bank {value:02x}")
-            # The common area is identical, so only the upper part changes.
             self.bank = value - 0x20
             self.banks_seen.add(self.bank)
             self.cpu.set_memory_block(0x8000, self.pages[self.bank])
@@ -411,7 +422,7 @@ class PlayCartTest(unittest.TestCase):
                              samples[sample])
             self.assertEqual(m.cpu.memory[events + 1], 0)
 
-    def test_speech_is_copied_from_bank_three(self):
+    def test_speech_is_copied_from_the_window(self):
         m = Machine()
         events = symbols["_g"] + 3
         m.cpu.memory[events] = 1 << 5  # rocket launched
@@ -505,7 +516,7 @@ class MenuTest(unittest.TestCase):
         self.assertEqual(sorted(owners), [0, 1])
         people = sorted(m.word(symbols["_g"] + G_CASTLE + f * CASTLE_SIZE + 2)
                         for f, o in enumerate(self.castle_owners(m)) if o != 0xff)
-        self.assertEqual(people, [34, 38])
+        self.assertEqual(people, [29, 38])          # base 20 + half of 38 - 20
         self.assert_document_untouched(m)
         m.cpu.memory[symbols["_g"] + 5] = 1
         m.press(ENTER)
@@ -541,6 +552,13 @@ class MenuTest(unittest.TestCase):
         m.press(ENTER)                              # new campaign
         self.assertTrue(m.text(136, 74, "100"))
         self.assertTrue(m.text(156, 66, "01"))
+        for _ in range(5):
+            m.press(S)
+        for _ in range(3):
+            m.press(ENTER)
+        people = sorted(m.word(symbols["_g"] + G_CASTLE + f * CASTLE_SIZE + 2)
+                        for f, o in enumerate(self.castle_owners(m)) if o != 0xff)
+        self.assertEqual(people, [10, 20])          # never below the base
 
     def test_campaign_won(self):
         m = Machine(self.save(8, "110", 40), menu=True)

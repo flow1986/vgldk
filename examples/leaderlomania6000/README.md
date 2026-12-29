@@ -9,11 +9,12 @@ Die Spielregeln stehen in [REGELN.md](REGELN.md).
 
 ## Spiel-Testcart
 
-[Spiel-Testcart herunterladen (27C512, 64 KiB)](out/leaderlomania-play-20261229-231336-730910Z.bin)
-– SHA-256 `9834d014383d3174c603bcd491bee017844f94c6e8603b9951e3d5187fed9bc6`.
+[Spiel-Testcart herunterladen (27C512, 64 KiB)](out/leaderlomania-play-20261229-233612-065687Z.bin)
+– SHA-256 `dd4ff2270c15268662f772613f4717906fd92dca2d221181aa0a42da1e4c77bb`.
 Vorversion am Gerät bestätigt: Editorinseln, Startfeldwahl und Speichern hinter
-dem Text (auch nach Aus- und Einschalten). **Neu und nur im Modell geprüft: die
-[Kampagne](#kampagne).** Sie speichert nach jeder gewonnenen Insel in das
+dem Text (auch nach Aus- und Einschalten). **Neu und nur im Modell geprüft: der
+Speicheraufbau über das Fenster `4000`, die [Kampagne](#kampagne) und ihre
+KI-Stärke.** Die Kampagne speichert nach jeder gewonnenen Insel in das
 Dokument der Textverarbeitung – vorher eine Kopie der Inseltexte notieren.
 Vor dem Einsatz Gerätedaten und OneROM-Inhalt
 sichern; OneROM im **27C512-Modus**, Cart nur bei ausgeschaltetem Gerät stecken
@@ -41,7 +42,10 @@ Zu den Sprachausgabe-Risiken siehe den Hinweis beim Sprachtest weiter unten.
 * Du hast einen Vorrat an Leuten: 100 zu Beginn, je neuer Epoche 100 dazu.
   Mit `W`/`S` (Fünferschritte) wählst du, wie viele auf die Insel gehen;
   für jede weitere offene Insel der Epoche bleiben mindestens 10 im Vorrat.
-  Vorgabe ist ein gleicher Anteil. Jede Gegnerpartei startet mit 34 Leuten.
+  Vorgabe ist ein gleicher Anteil.
+* Jede Gegnerpartei startet mit 20 Leuten in Epoche 1, je Epoche 5 mehr, plus
+  der Hälfte dessen, was du über diese Grundzahl hinaus einsetzt (siehe
+  [Spielmodi](REGELN.md#9-spielmodi-und-speicherung)).
 * Danach Startfelder wählen wie im Editor.
 * Nur ein Sieg kostet die eingesetzten Leute und wird gespeichert
   („(ENTER) WEITER“ drücken, dann erscheint „GESPEICHERT“). Überlebende einer
@@ -178,7 +182,7 @@ erobert/verloren, zu wenig Rohstoffe, Rohstoff erschöpft (unten steht z. B.
 „EISN LEER 2-3“; nur Felder mit eigener Burg), Bündnisanfrage, Bündnis
 gebrochen (ein Verbündeter geht), Nein/Akzeptiert, Atomrakete, Turm kritisch,
 neue Technologiestufe, gewonnen, Niederlage. Ist auf dem angezeigten Feld ein
-Kampf, kommen gelegentlich Kampflaute. Im Sprachbereich (4 KiB in Bank 3)
+Kampf, kommen gelegentlich Kampflaute. Im Sprachbereich (4 KiB in Seite 0)
 sind noch 455 Bytes frei.
 
 ### Bewusste Vereinfachungen dieser Testcart
@@ -196,14 +200,16 @@ sind noch 455 Bytes frei.
 
 ### Aufbau und Prüfung
 
-Der Code steht in [play/](play/). Die ersten 6 KiB (Start, Zeichnen,
-Tastatur, Sprache, Tabellen) liegen in jeder der vier 16-KiB-Bänke gleich;
-darüber liegt Bank 0 Eingabe, Kampf und Bündnisse, Bank 1 Bildschirmaufbau,
-Bank 2 Regeln und Menü, Bank 3 KI, Textleser und Sprachproben. SDCC schaltet bei `__banked`-Aufrufen über Port `52`
-um. Das Bild entsteht in einem Puffer bei `D000–DBB7` (normales Arbeits-RAM
-oberhalb der Programmdaten). Freier Platz: gemeinsam 269 Bytes, Bänke 0–3:
-916, 1098, 125 und 1291 Bytes (in Bank 3 liegen zusätzlich die
-Sprachproben); freies RAM unter `D000`: 193 Bytes
+Der Code steht in [play/](play/). Seite 0 enthält Start, gemeinsamen Code
+(Zeichnen, Tastatur, Sprache, Tabellen) und die Sprachproben; der Start
+blendet sie fest in das Fenster `4000–7FFF` ein (wie in der
+[Fenster-Testcart](#testcart-cart-fenster-bei-0x4000)). Bei `8000` wechseln die
+Seiten: Bank 1 Eingabe und Bildschirmaufbau, Bank 2 Regeln und Menü, Bank 3 KI,
+Kampf, Bündnisse und Textleser. SDCC schaltet bei `__banked`-Aufrufen über Port
+`52` um. Das Bild entsteht in einem Puffer bei `D000–DBB7` (normales Arbeits-RAM
+oberhalb der Programmdaten). Freier Platz: gemeinsam 6234 Bytes, Bänke 1–3:
+3696, 6228 und 5753 Bytes, zusammen rund 21 KiB; freies RAM unter `D000`:
+193 Bytes
 (768 Bytes Stack reserviert). Der Compiler optimiert dafür mit
 `--max-allocs-per-node 50000` (spart rund 2,7 KiB, dauert einige Minuten;
 `make -j8` beschleunigt). Ein eigener Start ([play/crt0.s](play/crt0.s))
@@ -226,13 +232,14 @@ noch den Sprachchip.
 
 [Test-Cart herunterladen (27C512, 64 KiB)](out/leaderlomania-window-20261229-232541-007108Z.bin)
 – SHA-256 `8ec619ca941125a5a23ac60e378740e216b753c9643f4602ecf03bc672c9f9cc`.
-**Am Gerät noch nicht erprobt.**
+**Am Gerät bestätigt:** 33 Durchläufe ohne Fehler, Seiten 0–3 „OK“, Sprache
+in Ordnung.
 
-Das Spiel hält den gemeinsamen Code (rund 6 KiB) in jeder der vier 16-KiB-Seiten
-vor. Diese Cart prüft, ob eine einzige Kopie reicht: Ein kurzer Starter bei
-`0x8000` schaltet mit Port `55` (Bit 1) und Port `51` Seite 0 zusätzlich in das
-Fenster `0x4000`. Von dort läuft das Programm und schaltet bei `0x8000` die
-Seiten um. Gelingt das, würden im Spiel rund 18 KiB frei.
+Bis zu diesem Test hielt das Spiel den gemeinsamen Code (rund 6 KiB) in jeder
+der vier 16-KiB-Seiten vor. Diese Cart prüft, ob eine einzige Kopie reicht: Ein
+kurzer Starter bei `0x8000` schaltet mit Port `55` (Bit 1) und Port `51` Seite 0
+zusätzlich in das Fenster `0x4000`. Von dort läuft das Programm und schaltet bei
+`0x8000` die Seiten um. Die Spiel-Testcart ist jetzt so aufgebaut.
 Quellen: [window/](window/).
 
 Bedienung und erwartetes Ergebnis:

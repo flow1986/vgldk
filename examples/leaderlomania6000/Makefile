@@ -115,8 +115,6 @@ PLAY_RELS = $(PLAY)/crt0.rel $(PLAY)/main.rel $(PLAY)/bank.rel $(PLAY)/tables.re
 	$(PLAY)/ui.rel $(PLAY)/draw.rel $(PLAY)/rules.rel $(PLAY)/ai.rel \
 	$(PLAY)/combat.rel $(PLAY)/alliance.rel $(PLAY)/menu.rel $(PLAY)/island.rel \
 	$(PLAY)/place.rel
-# Banks 0..3 start above the common area; keep in sync with build_play_image.py
-BANK_START = 9800
 
 $(PLAY):
 	mkdir -p $(PLAY)
@@ -130,10 +128,11 @@ $(PLAY)/crt0.rel: play/crt0.s | $(PLAY)
 $(PLAY)/bank.rel: play/bank.s | $(PLAY)
 	sdasz80 -o $@ $<
 
+# common code in the window at 0x4000, banks 1..3 at 0x8000; the addresses
+# must match build_play_image.py
 $(OUT)/leaderlomania-play.ihx: $(PLAY_RELS)
-	sdcc -mz80 --no-std-crt0 --code-loc 0x8020 --data-loc 0xc000 \
-		-Wl-b_CODE_0=0x$(BANK_START) -Wl-b_CODE_1=0x1$(BANK_START) \
-		-Wl-b_CODE_2=0x2$(BANK_START) -Wl-b_CODE_3=0x3$(BANK_START) \
+	sdcc -mz80 --no-std-crt0 --code-loc 0x4100 --data-loc 0xc000 \
+		-Wl-b_CODE_1=0x18000 -Wl-b_CODE_2=0x28000 -Wl-b_CODE_3=0x38000 \
 		-o $@ $(PLAY_RELS)
 
 play-check: $(OUT)/leaderlomania-play.ihx speech_samples.h

@@ -18,9 +18,8 @@ static const u16 step_loops[3] = {600, 200, 50};
 #define SPEECH_POS 0xf981
 #define SPEECH_END 0xf983
 #define SPEECH_BUFFER 360
-/* Sample table at a fixed address in bank 3, written by build_play_image.py */
-#define SAMPLE_TABLE 0xb000
-#define SPEECH_BANK 3
+/* Sample table at a fixed address in page 0, written by build_play_image.py */
+#define SAMPLE_TABLE 0x7000
 #define SAMPLE_UGH 16
 
 __sfr __at 0x10 speech_control;
@@ -317,12 +316,11 @@ void audio_stop(void) {
 	audio_active = 0;
 }
 
-/* Copies a sample from the speech bank into RAM; 0 if the table is damaged. */
+/* Copies a sample from the table into RAM; 0 if the table is damaged. */
 static u16 load_sample(u8 index) {
 	const u8 *table = (const u8 *)SAMPLE_TABLE, *source;
 	u16 length = 0, i;
 	u8 checksum = 0;
-	bank_port = 0x20 | SPEECH_BANK;
 	if (table[0] == 'L' && table[1] == 'P' && index < table[2]) {
 		source = table + 3 + index * 5;
 		length = source[2] | (u16)source[3] << 8;
@@ -334,7 +332,6 @@ static u16 load_sample(u8 index) {
 			checksum ^= speech_buffer[i];
 		}
 	}
-	bank_port = 0x20 | current_bank;
 	return checksum ? 0 : length;
 }
 

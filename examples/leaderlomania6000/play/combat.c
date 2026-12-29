@@ -1,6 +1,6 @@
-/* Castles, fighting and the rocket (bank 0). Allies never harm each other. */
+/* Castles, fighting and the rocket (bank 3). Allies never harm each other. */
 #ifdef __SDCC
-#pragma bank 0
+#pragma bank 3
 #endif
 #include "lm.h"
 

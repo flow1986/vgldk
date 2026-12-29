@@ -1,6 +1,6 @@
-/* Input handling (bank 0). Only game_command() changes the game. */
+/* Input handling (bank 1). Only game_command() changes the game. */
 #ifdef __SDCC
-#pragma bank 0
+#pragma bank 1
 #endif
 #include "ui.h"
 
