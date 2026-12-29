@@ -2,7 +2,7 @@ OUT = out
 ROOT = ../..
 PYTHON ?= python3
 
-.PHONY: all cart check stack-cart stack-check game-cart game-check ui-cart ui-check speech-cart speech-check play-cart play-check
+.PHONY: all cart check stack-cart stack-check game-cart game-check ui-cart ui-check speech-cart speech-check play-cart play-check window-cart window-check
 all: cart
 
 $(OUT):
@@ -78,6 +78,34 @@ speech-check: $(OUT)/leaderlomania-speech.ihx speech_samples.h
 
 speech-cart: speech-check
 	$(PYTHON) build_speech_image.py $(OUT)/leaderlomania-speech.ihx
+
+WINDOW = $(OUT)/window
+WINDOW_CFLAGS = -mz80 --std-c99 --opt-code-size -DVGLDK_SERIES=6000 -I$(ROOT)/include
+WINDOW_RELS = $(WINDOW)/crt0.rel $(WINDOW)/main.rel $(WINDOW)/bank.rel \
+	$(WINDOW)/bank1.rel $(WINDOW)/bank2.rel $(WINDOW)/bank3.rel
+
+$(WINDOW):
+	mkdir -p $(WINDOW)
+
+$(WINDOW)/%.rel: window/%.c window/window.h | $(WINDOW)
+	sdcc $(WINDOW_CFLAGS) -c -o $@ $<
+
+$(WINDOW)/crt0.rel: window/crt0.s | $(WINDOW)
+	sdasz80 -o $@ $<
+
+$(WINDOW)/bank.rel: play/bank.s | $(WINDOW)
+	sdasz80 -o $@ $<
+
+$(OUT)/leaderlomania-window.ihx: $(WINDOW_RELS)
+	sdcc -mz80 --no-std-crt0 --code-loc 0x4100 --data-loc 0xc000 \
+		-Wl-b_CODE_1=0x18000 -Wl-b_CODE_2=0x28000 -Wl-b_CODE_3=0x38000 \
+		-o $@ $(WINDOW_RELS)
+
+window-check: $(OUT)/leaderlomania-window.ihx speech_samples.h
+	$(PYTHON) tests/test_window_cart.py $(OUT)/leaderlomania-window.ihx
+
+window-cart: window-check
+	$(PYTHON) build_window_image.py $(OUT)/leaderlomania-window.ihx
 
 PLAY = $(OUT)/play
 # the high allocation limit saves about 2.7 KiB; build with make -j

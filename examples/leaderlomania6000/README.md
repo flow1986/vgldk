@@ -222,6 +222,35 @@ Tests im Z80-Modell (Bankwechsel, alle Menüs, Spiellauf, Sprache) aus, baut
 das Image und behält die drei neuesten. Das Modell prüft weder echtes Timing
 noch den Sprachchip.
 
+## Testcart: Cart-Fenster bei 0x4000
+
+[Test-Cart herunterladen (27C512, 64 KiB)](out/leaderlomania-window-20261229-232541-007108Z.bin)
+– SHA-256 `8ec619ca941125a5a23ac60e378740e216b753c9643f4602ecf03bc672c9f9cc`.
+**Am Gerät noch nicht erprobt.**
+
+Das Spiel hält den gemeinsamen Code (rund 6 KiB) in jeder der vier 16-KiB-Seiten
+vor. Diese Cart prüft, ob eine einzige Kopie reicht: Ein kurzer Starter bei
+`0x8000` schaltet mit Port `55` (Bit 1) und Port `51` Seite 0 zusätzlich in das
+Fenster `0x4000`. Von dort läuft das Programm und schaltet bei `0x8000` die
+Seiten um. Gelingt das, würden im Spiel rund 18 KiB frei.
+Quellen: [window/](window/).
+
+Bedienung und erwartetes Ergebnis:
+
+1. Gerätedaten sichern, ausschalten, Cart stecken, einschalten.
+2. „PROGRAMM LAEUFT BEI 5…“ erscheint; alle vier Seiten werden „OK“,
+   „DURCHLAEUFE“ zählt hoch, „FEHLER“ bleibt 0.
+3. `ENTER` mehrmals: je eine Sprachansage, danach weiter ohne Fehler und
+   Absturz. Andere Tasten werden angezeigt.
+4. `OFF`, Cart ziehen: Das Gerät muss wieder normal starten.
+
+Erscheint „0X4000 ZEIGT NICHT DIE CART.“, bitte die sechs Zahlen notieren.
+Bei Absturz oder wirrem Bild ausschalten und melden, wann er auftrat.
+
+```sh
+make -C examples/leaderlomania6000 window-cart PYTHON=/pfad/zur/venv/bin/python
+```
+
 ## Sprach- und Banktest: separate Testcart
 
 [Sprachtest herunterladen (27C512, 64 KiB)](out/leaderlomania-speech-20261229-114117-751793Z.bin)
