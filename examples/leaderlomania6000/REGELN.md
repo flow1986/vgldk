@@ -108,6 +108,8 @@ Die bisherigen Demo-Namen GOLD und KRST entfallen zugunsten von KNOCH
 * Jedes Vorkommen ist **endlich** (1–250 Einheiten je Feld). Ist es leer,
   werden die dort arbeitenden Leute frei. Baupläne bleiben erhalten.
 * Wie viel noch im Boden liegt, ist geheim und wird nicht angezeigt.
+* Ist ein Vorkommen unter der eigenen Burg leer, meldet eine Ansage
+  „Rohstoff erschöpft!“ und unten stehen Rohstoff und Feld.
 
 ### Geländearten
 

@@ -8,11 +8,10 @@ Die Spielregeln stehen in [REGELN.md](REGELN.md).
 
 ## Spiel-Testcart: eine Insel gegen drei Gegner
 
-[Spiel-Testcart herunterladen (27C512, 64 KiB)](out/leaderlomania-play-20261229-215040-836398Z.bin)
-– SHA-256 `959069dcb72952b1ea98b80482d81a2cf2fab34ff7f23c1f982cf60a8b25e67a`.
+[Spiel-Testcart herunterladen (27C512, 64 KiB)](out/leaderlomania-play-20261229-215531-469698Z.bin)
+– SHA-256 `47b856cde10c0edec9570405bff5a488ea789c86c0cdc55208962dab83160223`.
 Die Vorversionen liefen am Gerät ohne Flackern und Bildfehler, mit Sprache.
-Neu: Startepoche 1, drei Gegner auf Stufe „leicht“, Bündnisse, schnellerer
-Cursor. Vor dem Einsatz Gerätedaten und OneROM-Inhalt sichern; OneROM im
+Neu: Ansage „Rohstoff erschöpft!“, wenn ein Vorkommen leer ist. Vor dem Einsatz Gerätedaten und OneROM-Inhalt sichern; OneROM im
 **27C512-Modus**, Cart nur bei ausgeschaltetem Gerät stecken oder ziehen.
 Zu den Sprachausgabe-Risiken siehe den Hinweis beim Sprachtest weiter unten.
 
@@ -87,8 +86,9 @@ Atomrakete setzt das Tempo auf 1, ist in der Statuszeile mit Ziel und Restzeit
 (40 Schritte) zu sehen und blinkt auf der Karte.
 
 Sprachansagen: Entwurf fertig, unter Beschuss, Sektor erobert/verloren,
-zu wenig Rohstoffe, Atomrakete, Turm kritisch, neue Technologiestufe,
-gewonnen. Ist auf dem angezeigten Feld ein Kampf, kommen gelegentlich
+zu wenig Rohstoffe, Rohstoff erschöpft (unten steht z. B. „EISN LEER 2-3“;
+nur Felder mit eigener Burg), Atomrakete, Turm kritisch, neue
+Technologiestufe, gewonnen. Ist auf dem angezeigten Feld ein Kampf, kommen gelegentlich
 Kampflaute.
 
 ### Bewusste Vereinfachungen dieser Testcart
@@ -110,8 +110,9 @@ Tastatur, Sprache, Tabellen) liegen in jeder der vier 16-KiB-Bänke gleich;
 darüber liegt Bank 0 Eingabe, Kampf und Bündnisse, Bank 1 Bildschirmaufbau,
 Bank 2 Regeln, Bank 3 KI und Sprachproben. SDCC schaltet bei `__banked`-Aufrufen über Port `52`
 um. Das Bild entsteht in einem Puffer bei `D000–DBB7` (normales Arbeits-RAM
-oberhalb der Programmdaten). Freier Platz: gemeinsam 237 Bytes, Bänke 0–3:
-161, 2031, 3832 und 2696 Bytes; freies RAM unter `D000`: 248 Bytes
+oberhalb der Programmdaten). Freier Platz: gemeinsam 236 Bytes, Bänke 0–3:
+161, 1938, 3580 und 2696 Bytes (in Bank 3 liegen zusätzlich die
+Sprachproben); freies RAM unter `D000`: 245 Bytes
 (768 Bytes Stack reserviert).
 
 ```sh
@@ -120,7 +121,7 @@ make -C examples/leaderlomania6000 play-cart PYTHON=/pfad/zur/venv/bin/python
 
 Der Aufruf führt einen Regeltest auf dem PC (inklusive Balancing-Simulation:
 ein mittlerer Computer anstelle des Spielers gewinnt 69 von 100 Partien gegen
-drei leichte, 7 von 100 gegen drei schwere Gegner; das ersetzt keinen Test
+drei leichte, 8 von 100 gegen drei schwere Gegner; das ersetzt keinen Test
 durch Menschen) und
 Tests im Z80-Modell (Bankwechsel, alle Menüs, Spiellauf, Sprache) aus, baut
 das Image und behält die drei neuesten. Das Modell prüft weder echtes Timing

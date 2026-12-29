@@ -32,6 +32,7 @@ SAMPLES = (
     ("UGH", "Ugh!"),
     ("AH", "Ah!"),
     ("KLONK", "Klonk!"),
+    ("ROHSTOFF LEER", "Rohstoff erschöpft!"),
 )
 
 

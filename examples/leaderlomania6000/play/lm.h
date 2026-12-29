@@ -117,6 +117,8 @@ typedef unsigned short u16;
 #define EV_VICTORY 8
 #define EV_NO 9
 #define EV_YES 10
+#define EV_DEPLETED 14      /* 11..13 are the combat noises in the sample table */
+#define DEPLETED_STEPS 8    /* how long the message stays */
 
 #define RESULT_NONE 0
 #define RESULT_WON 1
@@ -164,7 +166,9 @@ typedef struct {
 	field_t field[FIELDS];
 	castle_t castle[FIELDS];
 	u8 troops[FIELDS][PARTIES][TROOP_TYPES];
-	u8 player_wait[PARTIES];    /* steps until the player may ask this party again */
+    u8 player_wait[PARTIES];    /* steps until the player may ask this party again */
+	/* the player's last used up deposit */
+	u8 empty_res, empty_field, empty_time;
 } game_t;
 
 extern game_t g;

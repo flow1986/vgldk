@@ -369,15 +369,15 @@ static void audio_poll(void) {
 
 /* Most urgent message first; combat noises only when nothing is waiting. */
 static void speak(void) {
-	static const u8 priority[11] = {
+	static const u8 priority[12] = {
 		EV_VICTORY, EV_ROCKET, EV_NO, EV_YES, EV_LOST, EV_CONQUERED, EV_ATTACK,
-		EV_TOWER, EV_TECH, EV_DESIGN, EV_NO_RESOURCES
+		EV_TOWER, EV_TECH, EV_DESIGN, EV_DEPLETED, EV_NO_RESOURCES
 	};
 	u8 i, event;
 	audio_poll();
 	if (audio_active) return;
 	if (g.events) {
-		for (i = 0; i < 11; i++) {
+		for (i = 0; i < 12; i++) {
 			event = priority[i];
 			if (!(g.events & (1u << event))) continue;
 			if (audio_start(event)) g.events &= ~(1u << event);

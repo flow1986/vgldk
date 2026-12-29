@@ -322,6 +322,25 @@ class PlayCartTest(unittest.TestCase):
             self.assertEqual((m.screen(), m.byte("ui", 1), m.byte("ui", 4)), (5, target, 0xff))
             here = target
 
+    def test_an_empty_deposit_is_spoken_and_shown(self):
+        m = Machine()
+        g = symbols["_g"]
+        # leave one unit of wood or stone under the player's castle
+        deposit = g + 26 + 1
+        self.assertTrue(m.cpu.memory[deposit] or m.cpu.memory[deposit + 1])
+        name = "HOLZ" if m.cpu.memory[deposit] else "STEN"
+        m.cpu.memory[deposit + (name == "STEN")] = 1
+        m.cpu.memory[deposit + (name == "HOLZ")] = 0
+        buffer = symbols["_speech_buffer"]
+        for _ in range(20):
+            m.run_loops(600)
+            if m.text(44, 93, name):
+                break
+        self.assertTrue(m.text(44, 93, name))
+        self.assertTrue(m.text(68, 93, "LEER"))
+        m.run_loops(3)
+        self.assertEqual(bytes(m.cpu.memory[buffer:buffer + len(samples[14])]), samples[14])
+
     def test_speech_is_copied_from_bank_three(self):
         m = Machine()
         events = symbols["_g"] + 3

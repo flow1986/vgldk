@@ -473,6 +473,11 @@ static void status_line(void) {
 		text(g.rocket_time ? 144 : 44, 93, s);
 		if (ui.message == MSG_WAIT)
 			number2(g.rocket_time ? 176 : 76, 93, g.player_wait[ui.unit]);
+	} else if (g.empty_time) {
+		u8 x = g.rocket_time ? 144 : 44;
+		text(x, 93, resource_name[g.empty_res]);
+		text(x + 24, 93, "LEER");
+		field_name(x + 44, 93, g.empty_field);
 	}
 }
 

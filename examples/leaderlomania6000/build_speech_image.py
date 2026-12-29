@@ -13,7 +13,8 @@ from build_image import build, check_map
 HERE = Path(__file__).resolve().parent
 PAGE = 0x4000
 SLOT = 512
-COUNT = 14
+COUNT = 15
+SPEECH_CART_COUNT = 14  # the last sample is only used by the play cart
 
 
 def samples_from_header():
@@ -38,7 +39,7 @@ def make_image(ihx):
     image = bytearray(build(ihx) + bytes([0xff]) * 32768)
     if len(image) != 4 * PAGE:
         raise ValueError("invalid base image size")
-    for index, sample in enumerate(samples_from_header()):
+    for index, sample in enumerate(samples_from_header()[:SPEECH_CART_COUNT]):
         bank = 0x21 + index // 5
         offset = (bank - 0x20) * PAGE + index % 5 * SLOT
         checksum = 0

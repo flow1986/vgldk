@@ -364,12 +364,19 @@ static void gather(u8 field, u8 r, u8 *progress, u8 amount) {
 	castle_t *c = &g.castle[field];
 	u8 *deposit = &g.field[field].deposit[r];
 	u16 sum = *progress + amount;
+	u8 before = *deposit;
 	while (sum >= 20 && *deposit && c->stock[r] < STOCK_MAX) {
 		sum -= 20;
 		c->stock[r]++;
 		(*deposit)--;
 	}
 	*progress = sum >= 20 ? 0 : sum;
+	if (before && !*deposit && c->owner == PLAYER) {
+		g.events |= 1u << EV_DEPLETED;
+		g.empty_res = r;
+		g.empty_field = field;
+		g.empty_time = DEPLETED_STEPS;
+	}
 }
 
 static void production(u8 field) {
@@ -440,6 +447,7 @@ void game_step(void) __banked {
 	u8 f, p, enemies = 0;
 	if (g.result) return;
 	g.steps++;
+	if (g.empty_time) g.empty_time--;      /* before production sets it again */
 	for (f = 0; f < FIELDS; f++)
 		if (g.castle[f].owner != NOBODY) production(f);
 	battle_step();

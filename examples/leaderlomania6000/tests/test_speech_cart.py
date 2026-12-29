@@ -13,7 +13,7 @@ HERE = Path(__file__).resolve().parents[1]
 ihx = Path(sys.argv[1])
 builder = runpy.run_path(str(HERE / "build_speech_image.py"))
 image = builder["make_image"](ihx)
-samples = builder["samples_from_header"]()
+samples = builder["samples_from_header"]()[:builder["SPEECH_CART_COUNT"]]
 symbols = {
     name: int(value, 16)
     for value, name in re.findall(
