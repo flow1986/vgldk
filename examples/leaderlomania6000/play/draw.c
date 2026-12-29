@@ -1,0 +1,417 @@
+/* All screen drawing (bank 1). */
+#ifdef __SDCC
+#pragma bank 1
+#endif
+#include "ui.h"
+
+/* MANN, then the weapons of epochs 6, 7 and 8. */
+static const u8 sprites[TROOP_TYPES][8] = {
+	{0x18, 0x18, 0x3c, 0x5a, 0x18, 0x24, 0x24, 0x42},
+	{0x00, 0x03, 0x0e, 0x38, 0x7c, 0xd6, 0x7c, 0x00},
+	{0x08, 0x1c, 0x5c, 0x7e, 0x7f, 0x78, 0x48, 0x48},
+	{0x00, 0x7e, 0x00, 0x7f, 0x38, 0x54, 0x92, 0x00},
+	{0x7e, 0x24, 0x18, 0xff, 0x18, 0x24, 0x7e, 0x00},
+	{0x02, 0x04, 0x08, 0x10, 0x3c, 0x7e, 0x5a, 0x00},
+	{0x18, 0x3e, 0x38, 0x7e, 0xff, 0x81, 0x7e, 0x00},
+	{0x10, 0x10, 0x38, 0x7c, 0xfe, 0x10, 0x38, 0x00},
+	{0x3c, 0x7f, 0x7c, 0xff, 0xff, 0x81, 0x7e, 0x00},
+	{0x18, 0x3c, 0x3c, 0x3c, 0x3c, 0x3c, 0x7e, 0x99}
+};
+static const u8 building_sprites[BUILDINGS][8] = {
+	{0xaa, 0xfe, 0x7c, 0x7c, 0x7c, 0x6c, 0x6c, 0xfe},
+	{0x18, 0x3c, 0x7e, 0xff, 0xdb, 0x99, 0x99, 0xff},
+	{0x24, 0x24, 0x24, 0x3c, 0xfe, 0xaa, 0xaa, 0xfe},
+	{0x18, 0x3c, 0x7e, 0x5a, 0x5a, 0x7e, 0x42, 0x7e}
+};
+static const char building_names[BUILDINGS][7] = {"BURG", "MINE", "FABRIK", "LABOR"};
+static const char terrain_names[6][8] = {
+	"WASSER", "WALD", "EBENE", "GEBIRGE", "WUESTE", "SUMPF"
+};
+static const char * const messages[MSG_COUNT] = {
+	"", "KEINE FREIEN", "KEINE BURG", "KEIN BAUPLAN", "ROHSTOFF FEHLT",
+	"KEIN GEBAEUDE", "VOLL", "ZIEL UNGUELTIG", "WASSER", "SCHON GEBAUT",
+	"NICHT MOEGLICH", "LAGER LEER", "LABOR FEHLT", "SCHON ERFORSCHT",
+	"KEINE TRUPPEN", "RAKETE FLIEGT"
+};
+static const char titles[10][13] = {
+	"", "BAU", "FORSCHUNG", "ROHSTOFFE", "TRUPPEN", "BEWEGUNG",
+	"VERTEIDIGUNG", "REPARIEREN", "FERTIGUNG", "BAUPLAENE"
+};
+static const char labels[9][10] = {
+	"(B)AU", "(F)ORSCH", "(R)OH", "(T)RUPP", "(Z)IEHEN", "(V)ERT", "R(E)PAR",
+	"(M)FABRIK", "(L)PLAENE"
+};
+
+static void sprite(u8 x, u8 y, const u8 *data, u8 scale) {
+	u8 row, col, mask, i, j;
+	for (row = 0; row < 8; row++) {
+		mask = 0x80;
+		for (col = 0; col < 8; col++, mask >>= 1)
+			if (data[row] & mask)
+				for (i = 0; i < scale; i++)
+					for (j = 0; j < scale; j++)
+						pixel(x + col * scale + i, y + row * scale + j, 1);
+	}
+}
+
+static const char *troop_name(u8 type) {
+	return type ? troop_item(type)->name : "MANN";
+}
+
+static u8 *own_job(u8 job) {
+	static u8 zero;
+	castle_t *c = &g.castle[ui.sector];
+	zero = 0;
+	return c->owner == PLAYER ? &c->job[job] : &zero;
+}
+
+static void boxed_buttons(const char *left, const char *right) {
+	box(50, 71, 61, 12);
+	box(118, 71, 62, 12);
+	text(54, 74, left);
+	text(122, 74, right);
+}
+
+static void selector(const char *name) {
+	text(50, 26, "(A)<");
+	text(72, 26, name);
+	text(126, 26, "(D)>");
+	box(48, 23, 21, 11);
+	box(122, 23, 22, 11);
+}
+
+/* e.g. "3EISN 1KOHLE" */
+static void costs(u8 x, u8 y, const u8 *recipe) {
+	u8 i;
+	for (i = 0; i < 3; i++) {
+		if (!recipe[i]) continue;
+		glyph(x, y, '0' + (recipe[i] & 15));
+		text(x + 4, y, resource_name[recipe[i] >> 4]);
+		x += 32;
+	}
+}
+
+static void map_cells(void) {
+	u8 i, x, y, j, k;
+	for (i = 0; i < FIELDS; i++) {
+		x = 4 + (i & 3) * 9;
+		y = 12 + (i >> 2) * 9;
+		for (j = 1; j < 9; j++)
+			for (k = 1; k < 9; k++) pixel(x + j, y + k, 0);
+		if (g.field[i].terrain == TERRAIN_WATER) {
+			for (j = 2; j < 7; j++) {
+				pixel(x + j, y + 2 + (j & 1), 1);
+				pixel(x + j, y + 5 + (j & 1), 1);
+			}
+		} else {
+			if (g.castle[i].owner != NOBODY) party_symbol(x + 2, y + 2, g.castle[i].owner);
+			if (!ui.blink) {
+				if (field_units(i, PLAYER))
+					for (j = 1; j < 4; j++) for (k = 1; k < 4; k++)
+						pixel(x + j, y + k, 1);
+				if (field_units(i, ENEMY))
+					for (j = 5; j < 8; j++) for (k = 5; k < 8; k++)
+						pixel(x + j, y + k, 1);
+			}
+			if (g.rocket_time && g.rocket_target == i && !ui.blink)
+				for (j = 1; j < 9; j++) {
+					pixel(x + j, y + j, 1);
+					pixel(x + 9 - j, y + j, 1);
+				}
+		}
+		if (i == ui.sector || (ui.screen == SCREEN_MOVE && i == ui.target))
+			for (j = 1; j < 9; j++) pixel(x + j, y + 8, 1);
+	}
+}
+
+static void map(void) {
+	u8 i, r;
+	u16 miners = 0;
+	text(4, 2, "FELD");
+	field_name(24, 2, ui.sector);
+	for (i = 0; i < FIELDS; i++) box(4 + (i & 3) * 9, 12 + (i >> 2) * 9, 10, 10);
+	map_cells();
+	text(4, 54, "FREI:");
+	if (g.castle[ui.sector].owner == PLAYER) number3(24, 54, g.castle[ui.sector].free_people);
+	text(4, 64, "BAU:");
+	number2(20, 64, *own_job(JOB_BUILD));
+	text(4, 74, "FOR:");
+	number2(20, 74, *own_job(JOB_RESEARCH));
+	text(4, 84, "ROH:");
+	for (r = R_KNOCH; r < RES_COUNT; r++) miners += *own_job(JOB_MINE + r);
+	number3(20, 84, miners);
+	text(4, 93, "TR:");
+	number3(16, 93, field_units(ui.sector, PLAYER));
+	text(164, 2, "FA:");
+	number2(176, 2, *own_job(JOB_FACTORY));
+}
+
+static void menu(void) {
+	castle_t *c = &g.castle[ui.sector];
+	u8 i;
+	text(188, 2, "(C):");
+	glyph(204, 2, '0' + ui.cursor_speed);
+	text(212, 2, "(G):");
+	glyph(228, 2, '0' + ui.speed);
+	for (i = 0; i < 9; i++) {
+		box(188, 12 + i * 9, 51, 10);
+		text(190, 14 + i * 9, labels[i]);
+	}
+	if (c->owner != PLAYER) return;
+	/* remaining work in steps, shown while people are assigned */
+	if (c->build_plan != NO_PLAN && c->job[JOB_BUILD])
+		number2(226, 14, (40 - c->build_progress + c->job[JOB_BUILD] - 1) / c->job[JOB_BUILD]);
+	if (c->research_plan != NO_PLAN && c->job[JOB_RESEARCH])
+		number2(226, 23, ((50u << (c->research_plan / 5)) - c->research_progress +
+			c->job[JOB_RESEARCH] - 1) / c->job[JOB_RESEARCH]);
+	if (c->product != NO_PLAN) number2(226, 77, c->amount);
+}
+
+static void troop_column(u8 x, u8 party) {
+	u8 t, row = 0, y;
+	for (t = 0; t < TROOP_TYPES && row < 9; t++) {
+		u8 count = g.troops[ui.sector][party][t];
+		if (!count) continue;
+		y = 12 + row * 9;
+		if (ui.names) text(x, y + 1, troop_name(t));
+		else {
+			glyph(x, y + 1, troop_name(t)[0]);
+			sprite(x + 6, y, sprites[t], 1);
+			number3(x + 15, y + 1, count);
+			party_symbol(x + 29, y + 1, party);
+		}
+		row++;
+	}
+}
+
+static void overview(void) {
+	castle_t *c = &g.castle[ui.sector];
+	u8 unit, x, y, l;
+	text(44, 2, "DU");
+	if (c->owner != NOBODY) {
+		text(72, 2, "EPO:");
+		glyph(88, 2, '0' + c->epoch);
+	}
+	text(100, 2, terrain_names[g.field[ui.sector].terrain]);
+	text(136, 2, "GEGNER");
+	if (c->owner != NOBODY) {
+		party_symbol(108, 9, c->owner);
+		for (unit = 0; unit < BUILDINGS; unit++) {
+			if (!c->health[unit]) continue;
+			x = 88 + (unit & 1) * 24;
+			y = 26 + (unit >> 1) * 32;
+			number2(x + 4, y - 8, c->health[unit]);
+			sprite(x, y, building_sprites[unit], 2);
+			for (l = 0; l < 2; l++)
+				if (c->slot[unit * 2 + l])
+					glyph(x + l * 12, y + 18, '0' + c->slot[unit * 2 + l]);
+		}
+	} else if (g.field[ui.sector].site_progress) {
+		text(88, 25, "BURG");
+		text(88, 34, "BAU:");
+		number2(104, 34, g.field[ui.sector].site_progress);
+	}
+	troop_column(44, PLAYER);
+	troop_column(136, ENEMY);
+}
+
+static void research_state(u8 x, u8 y, u8 design) {
+	u8 state = design_check(ui.sector, design);
+	if (state == MSG_OK) text(x, y, "ERFORSCHBAR");
+	else if (state == MSG_NOT_POSSIBLE) {
+		text(x, y, "AB EPOCHE");
+		glyph(x + 40, y, '0' + design_epoch(design));
+	} else text(x, y, messages[state]);
+}
+
+static void panel(void) {
+	castle_t *c = &g.castle[ui.sector];
+	const item_t *item;
+	u8 i, x, y, d = ui.item, own = c->owner == PLAYER;
+	box(46, 11, 138, 76);
+	text(50, 14, titles[ui.screen]);
+	if (own) {
+		text(138, 14, "FREI:");
+		number3(158, 14, c->free_people);
+	}
+	if (ui.screen == SCREEN_MOVE) {
+		u8 rocket = 0;
+		text(50, 26, "VON:");
+		field_name(66, 26, ui.sector);
+		text(90, 26, "ZU:");
+		if (ui.target == NOBODY) text(102, 26, "---");
+		else field_name(102, 26, ui.target);
+		text(50, 39, "ALLE TRUPPEN:");
+		number3(106, 39, field_units(ui.sector, PLAYER));
+		for (i = 1; i < TROOP_TYPES; i++)
+			if (g.troops[ui.sector][PLAYER][i] && is_rocket_troop(i)) rocket = 1;
+		if (rocket) text(50, 50, "NUR DIE RAKETE STARTET!");
+		text(50, 61, "ZIEL AUF KARTE");
+		box(118, 71, 62, 12);
+		text(122, 74, "(W) SENDEN");
+		return;
+	}
+	if (ui.screen == SCREEN_RESOURCES) {
+		text(50, 24, "NAME P LG VOR");
+		text(116, 24, "NAME P LG VOR");
+		for (i = 0; i < RES_COUNT; i++) {
+			x = i < 4 ? 50 : 116;
+			y = 34 + (i % 4) * 11;
+			if (i == ui.item) box(x - 2, y - 2, 66, 10);
+			text(x, y, resource_name[i]);
+			if (i < R_KNOCH) text(x + 22, y, "--");
+			else number2(x + 22, y, *own_job(JOB_MINE + i));
+			number2(x + 32, y, own ? c->stock[i] : 0);
+			number3(x + 45, y, g.field[ui.sector].deposit[i]);
+		}
+		text(50, 79, terrain_names[g.field[ui.sector].terrain]);
+		text(90, 79, "W/S WAHL A/D LEUTE");
+		return;
+	}
+	if (!own) {
+		text(50, 40, "KEINE BURG AUF DEM FELD");
+		return;
+	}
+	switch (ui.screen) {
+	case SCREEN_BUILD:
+		selector(building_names[d + 1]);
+		sprite(108, 25, building_sprites[d + 1], 1);
+		text(50, 39, "LEUTE:");
+		number2(74, 39, c->job[JOB_BUILD]);
+		text(90, 39, "STAND:");
+		number2(114, 39, c->build_progress);
+		text(122, 39, "/40");
+		text(50, 51, "PLAN:");
+		text(74, 51, c->build_plan == NO_PLAN ? "KEINER" : building_names[c->build_plan]);
+		if (c->health[d + 1]) text(110, 51, "STEHT");
+		text(50, 61, "(P) PLAN EIN/AUS");
+		boxed_buttons("(S) WENIGER", "(W) MEHR");
+		break;
+	case SCREEN_RESEARCH:
+		item = design_item(d);
+		selector(item->name);
+		text(148, 26, d % 5 == DESIGN_DEF ? "(V)" : d % 5 == DESIGN_SHIELD ? "(R)" : "(A)");
+		text(50, 37, "LEUTE:");
+		number2(74, 37, c->job[JOB_RESEARCH]);
+		text(90, 37, "PLAN:");
+		text(110, 37, c->research_plan == NO_PLAN ? "KEINER" :
+			design_item(c->research_plan)->name);
+		text(50, 46, "ZEIT:");
+		number3(70, 46, c->research_plan == d ? c->research_progress : 0);
+		glyph(82, 46, '/');
+		number3(86, 46, 50u << (d / 5));
+		research_state(102, 46, d);
+		text(50, 55, "A:");
+		costs(58, 55, item->recipe[0]);
+		text(50, 62, "B:");
+		costs(58, 62, item->recipe[1]);
+		boxed_buttons("(S) WENIGER", "(W) MEHR");
+		text(148, 62, "(P)LAN");
+		break;
+	case SCREEN_ARMY:
+		selector(troop_name(d));
+		sprite(108, 25, sprites[d], 1);
+		text(50, 39, "VORRAT:");
+		if (d) number3(78, 39, c->armory[d - 1]);
+		else text(78, 39, "---");
+		text(100, 39, "FELD:");
+		number2(120, 39, g.troops[ui.sector][PLAYER][d]);
+		text(134, 39, "MANN:");
+		glyph(154, 39, '0' + troop_men(d));
+		text(50, 51, "(U) ALLE IN BURG");
+		if (d && troop_epoch(d) > 8) break;
+		boxed_buttons("(S) BURG", "(W) FELD");
+		break;
+	case SCREEN_DEFENSE:
+		x = g.start_epoch + d - 1;
+		selector(defences[x].name);
+		glyph(108, 26, '1' + d);
+		text(50, 39, "PLATZ:");
+		text(78, 39, building_names[ui.slot >> 1]);
+		glyph(106, 39, '1' + (ui.slot & 1));
+		text(50, 49, "BELEGT:");
+		text(82, 49, !c->health[ui.slot >> 1] ? "KEIN GEBAEUDE" :
+			c->slot[ui.slot] ? defences[g.start_epoch + c->slot[ui.slot] - 2].name : "NEIN");
+		text(50, 60, "(H) PLATZ  LAGER:");
+		number2(118, 60, c->def_stock[d]);
+		boxed_buttons("(S) ZURUECK", "(W) SETZEN");
+		break;
+	case SCREEN_REPAIR:
+		selector(building_names[d]);
+		text(50, 39, "ZUSTAND:");
+		number2(86, 39, c->health[d]);
+		text(50, 51, "SCHILDE:");
+		number3(86, 51, c->shield_stock[0] + c->shield_stock[1] + c->shield_stock[2]);
+		text(50, 61, "KOSTEN: 1 SCHILD");
+		box(118, 71, 62, 12);
+		text(122, 74, "(W) REPAR");
+		break;
+	case SCREEN_FACTORY:
+		item = design_item(d);
+		selector(item->name);
+		costs(50, 37, item->recipe[(c->recipe_b >> d) & 1]);
+		text(50, 45, "LAGER:");
+		number2(74, 45, d % 5 == DESIGN_DEF ? c->def_stock[d / 5] :
+			d % 5 == DESIGN_SHIELD ? c->shield_stock[d / 5] :
+			c->armory[(u8)(d / 5 * 3 + d % 5)]);
+		text(90, 45, (c->designs & (1u << d)) ? "BAUPLAN:JA" : "BAUPLAN:NEIN");
+		text(50, 53, "LEUTE:");
+		number2(74, 53, c->job[JOB_FACTORY]);
+		text(90, 53, "MENGE:");
+		number2(114, 53, c->amount);
+		text(130, 53, "AUFTRAG:");
+		text(130, 60, c->product == NO_PLAN ? "KEINER" : design_item(c->product)->name);
+		text(50, 62, "(-)  (+)  (P)AN/AUS");
+		boxed_buttons("(S) WENIGER", "(W) MEHR");
+		break;
+	default:
+		item = design_item(d);
+		selector(item->name);
+		text(50, 39, "A:");
+		costs(58, 39, item->recipe[0]);
+		text(50, 49, "B:");
+		costs(58, 49, item->recipe[1]);
+		text(50, 60, (c->designs & (1u << d)) ?
+			(c->recipe_b & (1u << d) ? "ERFORSCHT (B)" : "ERFORSCHT (A)") : "NICHT ERFORSCHT");
+		if (!(c->designs & (1u << d))) research_state(50, 70, d);
+		break;
+	}
+}
+
+static void status_line(void) {
+	if (g.rocket_time) {
+		text(44, 93, g.rocket_party == PLAYER ? "DEINE RAKETE AUF" : "ATOMRAKETE AUF");
+		field_name(112, 93, g.rocket_target);
+		glyph(128, 93, ':');
+		number2(132, 93, g.rocket_time);
+	}
+	if (ui.message_time) {
+		const char *s = ui.message == MSG_UNIT ? troop_name(ui.unit) : messages[ui.message];
+		text(g.rocket_time ? 144 : 44, 93, s);
+	}
+}
+
+void redraw(void) __banked {
+	clear_screen();
+	map();
+	menu();
+	if (ui.screen == SCREEN_OVERVIEW) overview();
+	else panel();
+	status_line();
+	if (g.result) {
+		u8 y, x;
+		for (y = 30; y < 68; y++)
+			for (x = 56; x < 184; x++) pixel(x, y, 0);
+		box(56, 30, 128, 38);
+		text(g.result == RESULT_WON ? 104 : 100, 38,
+			g.result == RESULT_WON ? "GEWONNEN!" : "VERLOREN");
+		text(84, 54, "(ENTER) NEU STARTEN");
+	}
+	cursor_toggle();
+}
+
+void redraw_map(void) __banked {
+	cursor_toggle();
+	map_cells();
+	cursor_toggle();
+}

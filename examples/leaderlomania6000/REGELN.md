@@ -1,7 +1,9 @@
 # Leaderlomania 6000 – Spielregeln (Entwurf 3)
 
-Stand 29.12.2026. Regelentwurf, noch nicht implementiert; Tabellen und
-offene Einzelheiten müssen noch abgestimmt und geprüft werden.
+Stand 29.12.2026. Eine erste Umsetzung steckt in der
+[Spiel-Testcart](README.md#spiel-testcart-eine-insel-gegen-die-ki) (eine
+Testinsel, eine KI; dort auch die Vereinfachungen). Tabellen und offene
+Einzelheiten müssen noch nach Spieltests abgestimmt werden.
 Vorbild sind Mega-Lo-Mania und Gigalomania. Struktur (Epochen, Hauptwaffen,
 Gebäudeschwellen, Bauzeit-Verhältnisse) stammt aus Gigalomania; Rezepte,
 Stärkewerte und Zusatzwaffen sind eigene, noch nicht ausbalancierte

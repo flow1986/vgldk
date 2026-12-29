@@ -1,0 +1,195 @@
+#!/usr/bin/env python3
+"""Run the banked play cartridge in the Z80 model."""
+
+import re
+import runpy
+import sys
+import unittest
+from pathlib import Path
+
+from z80 import Z80Machine
+
+HERE = Path(__file__).resolve().parents[1]
+ihx = Path(sys.argv[1])
+builder = runpy.run_path(str(HERE / "build_play_image.py"))
+image = builder["make_image"](ihx)
+samples = runpy.run_path(str(HERE / "build_speech_image.py"))["samples_from_header"]()
+symbols = {
+    name: int(value, 16)
+    for value, name in re.findall(
+        r"\b([0-9A-F]{8})\s+([A-Za-z_][A-Za-z0-9_]*)\b",
+        ihx.with_suffix(".map").read_text(),
+    )
+}
+sys.argv = sys.argv[:1]
+
+K_ESCAPE, K_BUILD, K_RESEARCH, K_SPEED = 0x2a, 0x2e, 0x3c, 0x05
+# Letters that open the other screens, and W/S/A/D
+SCREEN_SCANS = {1: 0x2e, 2: 0x3c, 3: 0x0b, 4: 0x13, 5: 0x0e, 6: 0x26, 7: 0x03, 8: 0x3e, 9: 0x25}
+W, S, A, D = 0x3a, 0x2c, 0x24, 0x34
+
+
+class Machine:
+    def __init__(self):
+        self.cpu = Z80Machine()
+        self.pages = [image[i:i + 0x4000] for i in range(0, len(image), 0x4000)]
+        self.bank = 0
+        self.banks_seen = set()
+        self.rows = 0xff
+        self.keys = set()
+        self.ticks = 0
+        self.cpu.set_memory_block(0x8000, self.pages[0])
+        self.cpu.set_input_callback(self.input)
+        self.cpu.set_output_callback(self.output)
+        self.cpu.pc = 0x8004
+        self.run_loops(2)
+
+    def input(self, port):
+        port &= 0xff
+        if port == 0x10:
+            return 0
+        if port in (0x41, 0x42):
+            value = 0xff
+            for scan in self.keys:
+                if (scan >= 64) == (port == 0x42) and not self.rows & (1 << ((scan & 63) >> 3)):
+                    value &= ~(1 << (scan & 7))
+            return value & 0xff
+        return 0xff
+
+    def output(self, port, value):
+        port &= 0xff
+        if port == 0x40:
+            self.rows = value
+        elif port == 0x52:
+            if not 0x20 <= value <= 0x23:
+                raise AssertionError(f"invalid bank {value:02x}")
+            # The common area is identical, so only the upper part changes.
+            self.bank = value - 0x20
+            self.banks_seen.add(self.bank)
+            self.cpu.set_memory_block(0x8000, self.pages[self.bank])
+
+    def run_until(self, address):
+        self.cpu.set_breakpoint(address)
+        for _ in range(2000):
+            self.cpu.ticks_to_stop = 100000
+            self.cpu.run()
+            self.ticks += 100000 - self.cpu.ticks_to_stop
+            if self.cpu.pc == address:
+                break
+        else:
+            raise AssertionError(f"did not reach {address:04x} from {self.cpu.pc:04x}")
+        self.cpu.clear_breakpoint(address)
+
+    def run_loops(self, count):
+        """Run until the main loop has read the keyboard count times."""
+        for _ in range(count):
+            self.run_until(symbols["_read_key"])
+            self.step_over()
+
+    def step_over(self):
+        self.cpu.ticks_to_stop = 20
+        self.cpu.run()
+
+    def press(self, *scans):
+        self.keys = set(scans)
+        self.run_loops(2)
+        self.keys = set()
+        self.run_loops(2)
+
+    def byte(self, name, offset=0):
+        return self.cpu.memory[symbols["_" + name] + offset]
+
+    def word(self, address):
+        return self.cpu.memory[address] | self.cpu.memory[address + 1] << 8
+
+    def screen(self):
+        return self.byte("ui")
+
+    def steps(self):
+        return self.word(symbols["_g"] + 1)
+
+    def text(self, x, y, value):
+        font = symbols["_console_font_4x6_font_bitmap"]
+        for i, char in enumerate(value):
+            expected = [v >> 4 for v in self.cpu.memory[font + ord(char) * 6:font + ord(char) * 6 + 6]]
+            shown = []
+            for dy in range(6):
+                row = 0
+                for dx in range(4):
+                    px = x + 4 * i + dx
+                    bit = self.cpu.memory[0xe000 + (y + dy) * 30 + px // 8] >> (7 - px % 8) & 1
+                    row |= bit << (3 - dx)
+                shown.append(row)
+            if shown != expected:
+                return False
+        return True
+
+
+class PlayCartTest(unittest.TestCase):
+    def test_boot_draws_overview_from_bank_one(self):
+        m = Machine()
+        self.assertEqual(image[:4], b"\x55\xaa\x59\x45")
+        self.assertEqual(m.screen(), 0)
+        self.assertEqual(m.bank, 0)
+        self.assertIn(1, m.banks_seen)
+        self.assertTrue(m.text(44, 2, "DU"))
+        self.assertTrue(m.text(72, 2, "EPO:6"))
+        self.assertTrue(m.text(136, 2, "GEGNER"))
+
+    def test_every_screen_and_key_uses_the_banks_safely(self):
+        m = Machine()
+        arena = symbols["_stack_arena"]
+        for screen, scan in SCREEN_SCANS.items():
+            m.press(scan)
+            self.assertEqual(m.screen(), screen)
+            for key in (D, W, S, A, 0x3b, W):
+                m.press(key)
+        m.press(K_ESCAPE)
+        self.assertEqual(m.screen(), 0)
+        self.assertEqual(m.bank, 0)
+        self.assertEqual(bytes(m.cpu.memory[arena:arena + 256]), b"\xa5" * 256)
+
+    def test_build_adds_people_and_game_and_ai_run(self):
+        m = Machine()
+        m.press(K_BUILD)
+        self.assertTrue(m.text(50, 14, "BAU"))
+        m.press(W)
+        self.assertTrue(m.text(74, 39, "01"))
+        for _ in range(10):
+            m.run_loops(600)
+        self.assertGreaterEqual(m.steps(), 8)
+        self.assertIn(2, m.banks_seen)
+        self.assertIn(3, m.banks_seen)
+        self.assertEqual(m.bank, 0)
+
+    def test_short_press_during_redraw_is_not_lost(self):
+        m = Machine()
+        m.keys = {K_BUILD}
+        m.run_until(symbols["_clear_screen"])   # redraw of the build screen
+        m.keys = set()
+        m.run_until(symbols["_text"])
+        m.step_over()
+        m.run_until(symbols["_text"])
+        m.keys = {K_RESEARCH}                   # tapped and released again
+        m.step_over()
+        m.run_until(symbols["_text"])
+        m.keys = set()
+        m.run_loops(3)
+        self.assertEqual(m.screen(), 2)
+
+    def test_speech_is_copied_from_bank_three(self):
+        m = Machine()
+        events = symbols["_g"] + 3
+        m.cpu.memory[events] = 1 << 5  # rocket launched
+        m.run_loops(3)
+        buffer = symbols["_speech_buffer"]
+        self.assertEqual(bytes(m.cpu.memory[buffer:buffer + len(samples[5])]), samples[5])
+        self.assertEqual(m.word(0xf981), buffer)
+        self.assertEqual(m.word(0xf983), buffer + len(samples[5]) - 1)
+        self.assertEqual(m.byte("audio_active"), 1)
+        self.assertEqual(m.cpu.memory[events], 0)
+        self.assertEqual(m.bank, 0)
+
+
+if __name__ == "__main__":
+    unittest.main()

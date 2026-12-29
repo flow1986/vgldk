@@ -2,7 +2,7 @@ OUT = out
 ROOT = ../..
 PYTHON ?= python3
 
-.PHONY: all cart check stack-cart stack-check game-cart game-check ui-cart ui-check speech-cart speech-check
+.PHONY: all cart check stack-cart stack-check game-cart game-check ui-cart ui-check speech-cart speech-check play-cart play-check
 all: cart
 
 $(OUT):
@@ -78,3 +78,33 @@ speech-check: $(OUT)/leaderlomania-speech.ihx speech_samples.h
 
 speech-cart: speech-check
 	$(PYTHON) build_speech_image.py $(OUT)/leaderlomania-speech.ihx
+
+PLAY = $(OUT)/play
+PLAY_CFLAGS = -mz80 --std-c99 --opt-code-size -DVGLDK_SERIES=6000 -I$(ROOT)/include
+PLAY_RELS = $(OUT)/stack_crt0.rel $(PLAY)/main.rel $(PLAY)/bank.rel $(PLAY)/tables.rel \
+	$(PLAY)/ui.rel $(PLAY)/draw.rel $(PLAY)/rules.rel $(PLAY)/ai.rel
+# Banks 0..3 start above the common area; keep in sync with build_play_image.py
+BANK_START = 9800
+
+$(PLAY):
+	mkdir -p $(PLAY)
+
+$(PLAY)/%.rel: play/%.c play/lm.h play/ui.h | $(PLAY)
+	sdcc $(PLAY_CFLAGS) -c -o $@ $<
+
+$(PLAY)/bank.rel: play/bank.s | $(PLAY)
+	sdasz80 -o $@ $<
+
+$(OUT)/leaderlomania-play.ihx: $(PLAY_RELS)
+	sdcc -mz80 --no-std-crt0 --code-loc 0x8020 --data-loc 0xc000 \
+		-Wl-b_CODE_0=0x$(BANK_START) -Wl-b_CODE_1=0x1$(BANK_START) \
+		-Wl-b_CODE_2=0x2$(BANK_START) -Wl-b_CODE_3=0x3$(BANK_START) \
+		-o $@ $(PLAY_RELS)
+
+play-check: $(OUT)/leaderlomania-play.ihx speech_samples.h
+	cc -std=c99 -Wall -Wextra -Werror play/rules.c play/tables.c play/ai.c tests/test_play_rules.c -o $(PLAY)/rules-test
+	$(PLAY)/rules-test
+	$(PYTHON) tests/test_play_cart.py $(OUT)/leaderlomania-play.ihx
+
+play-cart: play-check
+	$(PYTHON) build_play_image.py $(OUT)/leaderlomania-play.ihx

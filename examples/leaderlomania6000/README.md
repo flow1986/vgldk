@@ -1,15 +1,98 @@
 # Leaderlomania 6000 – Testcart und Machbarkeitsprüfung
 
-Stand: 29.12.2026. Aktuell geht es zuerst um den **UI-Entwurf mit
-Beispieldaten**, nicht um ein fertiges Spiel. Die vorige UI-Cart wurde am
-Gerät getestet; die hier verlinkte neue Version ist **noch nicht am Gerät
-getestet**. Die ältere Grafikdemo lief laut Nutzer flackerfrei; bei deren
-Mess-Cart wurden nach verschiedenen Eingaben einschließlich Sprache 74 Bytes
-Stack-Schreibspur gemeldet. Das ist kein garantierter Höchstwert und gilt
-nicht automatisch für neuere Carts.
+Stand: 29.12.2026. Die erste **spielbare Testcart** (eine Insel gegen eine
+KI, Bankwechsel, Sprache) steht unten. Sie ist im Z80-Modell geprüft, aber
+**noch nicht am Gerät getestet**.
 
-Der Vorschlag für Spielregeln und Tabellen der späteren Gamecart steht in
-[REGELN.md](REGELN.md); er ist noch nicht implementiert.
+Die Spielregeln stehen in [REGELN.md](REGELN.md).
+
+## Spiel-Testcart: eine Insel gegen die KI
+
+[Spiel-Testcart herunterladen (27C512, 64 KiB)](out/leaderlomania-play-20261229-132459-089008Z.bin)
+– SHA-256 `67b0e2cbfd738b3b60626850b5d98c78a6360b55e3c0896c52273a1671b11951`.
+Vor dem Einsatz Gerätedaten und OneROM-Inhalt sichern; OneROM im
+**27C512-Modus**, Cart nur bei ausgeschaltetem Gerät stecken oder ziehen.
+Zu den Sprachausgabe-Risiken siehe den Hinweis beim Sprachtest weiter unten.
+
+### Spielstart und Ziel
+
+* Feste Testinsel, Startepoche 6 (bis Epoche 8 mit Atomrakete). Du startest
+  auf Feld 1-2 (Karte: ◆), die KI auf 4-3 (✕), jede Seite mit 100 Leuten.
+* Gewonnen ist, wenn die KI keine Burg und keine Truppen mehr hat.
+  Nach dem Ende startet `ENTER` neu. Gespeichert wird nichts.
+
+### Bedienung
+
+| Taste | Wirkung |
+|---|---|
+| Pfeile, `ENTER` | Cursor bewegen, anklicken (Karte, Menü, Schaltflächen) |
+| `B` `F` `R` `T` `Z` `V` `E` `M` `L` | Bau, Forschung, Rohstoffe, Truppen, Ziehen, Verteidigung, Reparieren, Fabrik, Baupläne |
+| `ESC` | zurück zur Übersicht |
+| `A` / `D` | vorheriger / nächster Eintrag (Rohstoffe: weniger / mehr Leute) |
+| `W` / `S` | mehr / weniger Leute, Truppen setzen / zurück (Rohstoffe: Zeile wählen); mit Shift 10-fach |
+| `P` | Plan bzw. Auftrag ein/aus |
+| `+` / `-` | Stückzahl in der Fabrik |
+| `H` | Verteidigerplatz wählen |
+| `U` | alle Truppen des Feldes in die Burg |
+| `N` | Übersicht: Truppennamen statt Zahlen |
+| `G` | Spieltempo 0 (Pause) bis 3 |
+| `C` | Cursortempo 1 bis 3 |
+| `OFF` | ausschalten |
+
+„(W) MEHR“ im Bau- oder Forschungsmenü legt ohne Plan automatisch den
+angezeigten Eintrag als Plan fest. Ziehen: `Z`, Ziel auf der Karte
+anklicken, `W`.
+
+### Ablauf zum Ausprobieren
+
+1. `R`: Leute auf ERZ/KOHLE/EISN (Kohle und Eisen brauchen eine Mine).
+   Holz und Stein werden automatisch gesammelt.
+2. `B`: Mine, danach Fabrik und Labor bauen.
+3. `F`: Waffen und Verteidigungen erforschen; `M`: in der Fabrik fertigen.
+4. `T`: Truppen aufstellen, `Z`: angreifen oder freie Felder besiedeln.
+
+Die KI verteidigt, forscht, fertigt und besiedelt Nachbarfelder. Sie greift
+erst nach etwa 600 Spielschritten an und ist absichtlich eher langsam. Auf
+Tempo 1 dauert ein Schritt geschätzt rund 1,4 s (Tempo 2 ≈ 0,9 s, Tempo 3
+≈ 0,5 s, unter Annahme von 4 MHz; am Gerät prüfen). Eine gestartete
+Atomrakete setzt das Tempo auf 1, ist in der Statuszeile mit Ziel und Restzeit
+(40 Schritte) zu sehen und blinkt auf der Karte.
+
+Sprachansagen: Entwurf fertig, unter Beschuss, Sektor erobert/verloren,
+zu wenig Rohstoffe, Atomrakete, Turm kritisch, neue Technologiestufe,
+gewonnen. Ist auf dem angezeigten Feld ein Kampf, kommen gelegentlich
+Kampflaute.
+
+### Bewusste Vereinfachungen dieser Testcart
+
+* Zusätzliche Truppenart **MANN** (unbewaffnet, Stärke 1), um Leute zu
+  bewegen und Burgen zu bauen.
+* Die Atomrakete ist eine Truppenart. Steht sie auf dem Feld, schickt
+  „Ziehen“ nur die Rakete; nur ein ABWEHR-Verteidiger hält sie auf.
+* Flugzeuge treffen Bodentruppen und Gebäude; Bodentruppen treffen keine
+  Flugzeuge, Verteidigungen erst ab Epoche 6 (Doppeldecker) bzw. 7 (Jet).
+* Die Testinsel garantiert die Mindestversorgung nur für die Startfelder.
+* Nur zwei Parteien (RAM); Bündnisse, Netzwerk, Editor, Kampagne und
+  Speichern folgen später. Alle Spieleraktionen laufen über dieselbe
+  Befehlsfunktion wie die der KI, als Grundlage für das Netzwerk.
+
+### Aufbau und Prüfung
+
+Der Code steht in [play/](play/). Die ersten 6 KiB (Start, Zeichnen,
+Tastatur, Sprache, Tabellen) liegen in jeder der vier 16-KiB-Bänke gleich;
+darüber liegt Bank 0 Eingabe, Bank 1 Bildschirmaufbau, Bank 2 Regeln, Bank 3
+KI und Sprachproben. SDCC schaltet bei `__banked`-Aufrufen über Port `52`
+um. Freier Platz: gemeinsam 144 Bytes, Bänke 0–3: 7875, 3030, 625 und
+2966 Bytes; freies RAM unter `CE00`: 268 Bytes (768 Bytes Stack reserviert).
+
+```sh
+make -C examples/leaderlomania6000 play-cart PYTHON=/pfad/zur/venv/bin/python
+```
+
+Der Aufruf führt einen Regeltest auf dem PC (inklusive KI gegen KI) und
+Tests im Z80-Modell (Bankwechsel, alle Menüs, Spiellauf, Sprache) aus, baut
+das Image und behält die drei neuesten. Das Modell prüft weder echtes Timing
+noch den Sprachchip.
 
 ## Sprach- und Banktest: separate Testcart
 

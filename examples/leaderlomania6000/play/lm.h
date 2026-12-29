@@ -1,0 +1,183 @@
+/* Shared game state and interfaces for the banked Leaderlomania play cart. */
+#ifndef LM_H
+#define LM_H
+
+#ifndef __SDCC
+#define __banked
+#endif
+
+typedef unsigned char u8;
+typedef unsigned short u16;
+
+#define FIELDS 16
+/* Network play with more parties needs a larger RAM budget first. */
+#define PARTIES 2
+#define PLAYER 0
+#define ENEMY 1
+#define NOBODY 0xff
+
+#define RES_COUNT 8
+#define R_HOLZ 0
+#define R_STEN 1
+#define R_KNOCH 2
+#define R_ERZ 3
+#define R_KOHLE 4
+#define R_EISN 5
+#define R_OEL 6
+#define R_URAN 7
+#define R_FIRST_MINE R_KOHLE
+#define STOCK_MAX 99
+
+#define TERRAIN_WATER 0
+
+/* Troop type 0 is unarmed, 1..9 are the weapons of epochs S..S+2. */
+#define TROOP_TYPES 10
+#define TROOP_MAX 99
+#define DESIGNS 15          /* 3 epochs x (3 weapons, defence, shield) */
+#define DESIGN_DEF 3
+#define DESIGN_SHIELD 4
+#define SLOTS 8             /* 2 defender places per building */
+
+#define B_CASTLE 0
+#define B_MINE 1
+#define B_FACTORY 2
+#define B_LAB 3
+#define BUILDINGS 4
+#define NO_PLAN 0xff
+
+#define JOB_BUILD 0
+#define JOB_RESEARCH 1
+#define JOB_MINE 2          /* + resource index */
+#define JOB_FACTORY 10
+#define JOBS 11
+#define JOB_MAX 99
+
+#define START_EPOCH 6
+#define START_PEOPLE 100
+#define PEOPLE_MAX 999
+#define BUILD_CASTLE 80
+#define ROCKET_STEPS 40
+
+/* Commands: the single path used by local input, the AI and later the network. */
+#define CMD_JOB_ADD 1
+#define CMD_JOB_SUB 2
+#define CMD_BUILD_PLAN 3
+#define CMD_RESEARCH_PLAN 4
+#define CMD_PRODUCT 5
+#define CMD_AMOUNT_ADD 6
+#define CMD_AMOUNT_SUB 7
+#define CMD_DEPLOY 8
+#define CMD_RECALL 9
+#define CMD_RECALL_ALL 10
+#define CMD_MOVE 11
+#define CMD_DEFEND 12       /* arg = slot | (level << 3) */
+#define CMD_UNDEFEND 13     /* arg = slot */
+#define CMD_REPAIR 14       /* arg = building */
+
+#define MSG_OK 0
+#define MSG_NO_PEOPLE 1
+#define MSG_NO_CASTLE 2
+#define MSG_NO_DESIGN 3
+#define MSG_NO_RESOURCES 4
+#define MSG_NO_BUILDING 5
+#define MSG_FULL 6
+#define MSG_BAD_TARGET 7
+#define MSG_WATER 8
+#define MSG_EXISTS 9
+#define MSG_NOT_POSSIBLE 10
+#define MSG_EMPTY 11
+#define MSG_NEEDS_LAB 12
+#define MSG_DONE 13
+#define MSG_NO_TROOPS 14
+#define MSG_ROCKET_BUSY 15
+#define MSG_COUNT 16
+
+/* Event bits are speech sample numbers. */
+#define EV_DESIGN 0
+#define EV_ATTACK 1
+#define EV_CONQUERED 2
+#define EV_LOST 3
+#define EV_NO_RESOURCES 4
+#define EV_ROCKET 5
+#define EV_TOWER 6
+#define EV_TECH 7
+#define EV_VICTORY 8
+
+#define RESULT_NONE 0
+#define RESULT_WON 1
+#define RESULT_LOST 2
+
+typedef struct {
+	u8 owner;           /* NOBODY = no castle on this field */
+	u8 epoch;
+	u16 free_people;
+	u8 job[JOBS];
+	u8 stock[RES_COUNT];
+	u16 designs, recipe_b;
+	u8 armory[TROOP_TYPES - 1];
+	u8 def_stock[3], shield_stock[3];
+	u8 build_plan, research_plan;
+	u16 build_progress, research_progress, product_progress;
+	u8 product, amount, paid;
+	u8 mine_progress[RES_COUNT];
+	u8 health[BUILDINGS];
+	u8 slot[SLOTS];     /* 0 = empty, 1..3 = defence epoch S..S+2 */
+} castle_t;
+
+typedef struct {
+	u8 terrain;
+	u8 deposit[RES_COUNT];
+	u8 builder;         /* party building a castle with troops */
+	u8 site_progress;
+	u8 alarm;           /* player castle currently under attack */
+	u16 damage[PARTIES][3];     /* ground, biplane, jet */
+	u16 damage_defender, damage_building;
+} field_t;
+
+typedef struct {
+	u8 start_epoch;
+	u16 steps;
+	u16 events;         /* pending speech for the local player */
+	u8 result;
+	u8 rocket_party, rocket_target, rocket_time;
+	u8 dirty;
+	field_t field[FIELDS];
+	castle_t castle[FIELDS];
+	u8 troops[FIELDS][PARTIES][TROOP_TYPES];
+} game_t;
+
+extern game_t g;
+
+/* tables.c (common area) */
+typedef struct {
+	char name[9];
+	u8 strength, men;
+	u8 recipe[2][3];    /* (resource << 4) | count, 0 = unused */
+} item_t;
+
+extern const item_t weapons[24];
+extern const item_t defences[8];
+extern const item_t shields[8];
+extern const u8 shield_repair[8];
+extern const char resource_name[RES_COUNT][6];
+
+const item_t *design_item(u8 design);
+u8 design_epoch(u8 design);
+const item_t *troop_item(u8 type);
+u8 troop_epoch(u8 type);
+u8 troop_men(u8 type);
+u8 design_of_troop(u8 type);
+u16 field_units(u8 field, u8 party);
+
+/* rules.c (bank 2) */
+void game_new(void) __banked;
+void game_step(void) __banked;
+u8 game_command(u8 party, u8 command, u8 field, u8 arg) __banked;
+u8 design_check(u8 field, u8 design) __banked;   /* MSG_OK if researchable */
+u8 is_adjacent(u8 a, u8 b) __banked;
+u8 is_rocket_troop(u8 type);
+
+/* ai.c (bank 3) */
+void ai_step(u8 party) __banked;
+
+#endif

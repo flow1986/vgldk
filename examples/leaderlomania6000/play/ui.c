@@ -1,0 +1,216 @@
+/* Input handling (bank 0). Only game_command() changes the game. */
+#ifdef __SDCC
+#pragma bank 0
+#endif
+#include "ui.h"
+
+void ui_init(void) __banked {
+	u8 i;
+	u8 *p = (u8 *)&ui;
+	for (i = 0; i < sizeof(ui_t); i++) p[i] = 0;
+	ui.sector = 1;
+	ui.target = NOBODY;
+	ui.cursor_speed = 1;
+	ui.speed = 1;
+	ui.cursor_x = 8;
+	ui.cursor_y = 16;
+}
+
+static void report(u8 message) {
+	ui.message = message;
+	ui.message_time = message ? MESSAGE_LOOPS : 0;
+	if (message == MSG_NO_RESOURCES) g.events |= 1u << EV_NO_RESOURCES;
+}
+
+static u8 command(u8 cmd, u8 arg) {
+	u8 result = game_command(PLAYER, cmd, ui.sector, arg);
+	report(result);
+	return result;
+}
+
+static void open_screen(u8 screen) {
+	ui.screen = screen;
+	ui.item = 0;
+	ui.slot = 0;
+	ui.target = NOBODY;
+	report(MSG_OK);
+	if (screen == SCREEN_ARMY && g.castle[ui.sector].owner != PLAYER)
+		report(MSG_NO_CASTLE);
+}
+
+static void next_item(void) {
+	ui.item = ui.item + 1 >= item_count() ? 0 : ui.item + 1;
+	report(MSG_OK);
+}
+
+static void previous_item(void) {
+	ui.item = ui.item ? ui.item - 1 : item_count() - 1;
+	report(MSG_OK);
+}
+
+static void select_sector(u8 sector) {
+	if (g.field[sector].terrain == TERRAIN_WATER) {
+		report(MSG_WATER);
+		return;
+	}
+	if (ui.screen == SCREEN_MOVE && sector != ui.sector) ui.target = sector;
+	else {
+		ui.sector = sector;
+		ui.target = NOBODY;
+	}
+	report(MSG_OK);
+}
+
+static void adjust(u8 add) {
+	castle_t *c = &g.castle[ui.sector];
+	/* "more people" without a plan starts the one on screen */
+	if (add && c->owner == PLAYER &&
+	    ((ui.screen == SCREEN_BUILD && c->build_plan == NO_PLAN) ||
+	     (ui.screen == SCREEN_RESEARCH && c->research_plan == NO_PLAN))) {
+		if (command(ui.screen == SCREEN_BUILD ? CMD_BUILD_PLAN : CMD_RESEARCH_PLAN,
+			    ui.screen == SCREEN_BUILD ? ui.item + 1 : ui.item) != MSG_OK)
+			return;
+	}
+	switch (ui.screen) {
+	case SCREEN_BUILD:
+		command(add ? CMD_JOB_ADD : CMD_JOB_SUB, JOB_BUILD);
+		break;
+	case SCREEN_RESEARCH:
+		command(add ? CMD_JOB_ADD : CMD_JOB_SUB, JOB_RESEARCH);
+		break;
+	case SCREEN_RESOURCES:
+		command(add ? CMD_JOB_ADD : CMD_JOB_SUB, JOB_MINE + ui.item);
+		break;
+	case SCREEN_ARMY:
+		command(add ? CMD_DEPLOY : CMD_RECALL, ui.item);
+		break;
+	case SCREEN_DEFENSE:
+		command(add ? CMD_DEFEND : CMD_UNDEFEND,
+			add ? ui.slot | (ui.item << 3) : ui.slot);
+		break;
+	case SCREEN_FACTORY:
+		command(add ? CMD_JOB_ADD : CMD_JOB_SUB, JOB_FACTORY);
+		break;
+	case SCREEN_REPAIR:
+		if (add) command(CMD_REPAIR, ui.item);
+		break;
+	case SCREEN_MOVE:
+		if (!add) break;
+		if (ui.target == NOBODY) report(MSG_BAD_TARGET);
+		else if (command(CMD_MOVE, ui.target) == MSG_OK) ui.screen = SCREEN_OVERVIEW;
+		break;
+	}
+}
+
+static void toggle_plan(void) {
+	if (ui.screen == SCREEN_BUILD) command(CMD_BUILD_PLAN, ui.item + 1);
+	else if (ui.screen == SCREEN_RESEARCH) command(CMD_RESEARCH_PLAN, ui.item);
+	else if (ui.screen == SCREEN_FACTORY) command(CMD_PRODUCT, ui.item);
+}
+
+static void order_amount(u8 add) {
+	if (ui.screen == SCREEN_FACTORY) command(add ? CMD_AMOUNT_ADD : CMD_AMOUNT_SUB, 0);
+}
+
+static void show_troop(u8 row, u8 party) {
+	u8 t, n = 0;
+	for (t = 0; t < TROOP_TYPES; t++) {
+		if (!g.troops[ui.sector][party][t]) continue;
+		if (n++ == row) {
+			ui.unit = t;
+			ui.message = MSG_UNIT;
+			ui.message_time = MESSAGE_LOOPS;
+			return;
+		}
+	}
+}
+
+static void click(void) {
+	u8 x = ui.cursor_x, y = ui.cursor_y, entry, s = ui.screen;
+	if (x >= 4 && x < 40 && y >= 12 && y < 48) {
+		select_sector(((y - 12) / 9) * 4 + (x - 4) / 9);
+	} else if (x >= 188 && y >= 12 && y < 93) {
+		open_screen((y - 12) / 9 + 1);
+	} else if (s == SCREEN_OVERVIEW) {
+		if (y >= 12 && y < 93 && ((x >= 44 && x < 85) || (x >= 136 && x < 177)))
+			show_troop((y - 12) / 9, x < 85 ? PLAYER : ENEMY);
+	} else if (s == SCREEN_RESOURCES) {
+		if (x >= 48 && x < 182 && y >= 32 && y < 76) {
+			entry = (y - 32) / 11 + (x >= 114 ? 4 : 0);
+			if (entry < RES_COUNT) ui.item = entry;
+		}
+	} else if (y >= 23 && y < 34 && s != SCREEN_MOVE) {
+		if (x >= 48 && x < 69) previous_item();
+		else if (x >= 122 && x < 144) next_item();
+	} else if (y >= 71 && y < 83) {
+		if (x >= 50 && x < 111 && s != SCREEN_MOVE) adjust(0);
+		else if (x >= 118 && x < 180) adjust(1);
+	} else if (s == SCREEN_ARMY && y >= 49 && y < 59 && x >= 50 && x < 150) {
+		command(CMD_RECALL_ALL, 0);
+	} else if (s == SCREEN_FACTORY && y >= 60 && y < 70 && x >= 50 && x < 126) {
+		if (x < 70) order_amount(0);
+		else if (x < 90) order_amount(1);
+		else toggle_plan();
+	} else if (s == SCREEN_DEFENSE && y >= 57 && y < 69 && x >= 50 && x < 90) {
+		ui.slot = (ui.slot + 1) & (SLOTS - 1);
+	} else if ((s == SCREEN_BUILD || s == SCREEN_RESEARCH) &&
+		   y >= 59 && y < 69 && x >= 50 && x < 150) {
+		toggle_plan();
+	}
+}
+
+void ui_key(u8 key) __banked {
+	u8 i;
+	if (key >= K_UP && key <= K_RIGHT) {
+		cursor_toggle();
+		if (key == K_UP && ui.cursor_y >= 4) ui.cursor_y -= 4;
+		if (key == K_DOWN && ui.cursor_y < 92) ui.cursor_y += 4;
+		if (key == K_LEFT && ui.cursor_x >= 4) ui.cursor_x -= 4;
+		if (key == K_RIGHT && ui.cursor_x < 232) ui.cursor_x += 4;
+		cursor_toggle();
+		return;
+	}
+	if (g.result) {
+		if (key != K_ENTER) return;
+		game_new();
+		ui_init();
+	}
+	else if (key == K_ENTER) click();
+	else if (key == K_ESCAPE) open_screen(SCREEN_OVERVIEW);
+	else if (key >= K_BUILD && key <= K_MOVE) open_screen(key - K_BUILD + 1);
+	else if (key == K_DEFENSE) open_screen(SCREEN_DEFENSE);
+	else if (key == K_REPAIR) open_screen(SCREEN_REPAIR);
+	else if (key == K_FACTORY) open_screen(SCREEN_FACTORY);
+	else if (key == K_BLUEPRINTS) open_screen(SCREEN_BLUEPRINTS);
+	else if (key == K_SPEED) {
+		if (!g.rocket_time) ui.speed = ui.speed == 3 ? 0 : ui.speed + 1;
+	}
+	else if (key == K_CURSOR_SPEED)
+		ui.cursor_speed = ui.cursor_speed == 3 ? 1 : ui.cursor_speed + 1;
+	else if (key == K_RECALL_ALL && ui.screen == SCREEN_ARMY) command(CMD_RECALL_ALL, 0);
+	else if (key == K_SLOT && ui.screen == SCREEN_DEFENSE) ui.slot = (ui.slot + 1) & (SLOTS - 1);
+	else if (key == K_NAMES && ui.screen == SCREEN_OVERVIEW) ui.names ^= 1;
+	else if (key == K_W || key == K_S) {
+		if (ui.screen == SCREEN_RESOURCES) {
+			if (key == K_W) previous_item(); else next_item();
+		} else adjust(key == K_W);
+	} else if (key == K_A || key == K_D) {
+		if (ui.screen == SCREEN_RESOURCES) adjust(key == K_D);
+		else if (key == K_A) previous_item(); else next_item();
+	}
+	else if (key == K_NEXT) next_item();
+	else if (key == K_PREV) previous_item();
+	else if (key == K_PLUS || key == K_MINUS) {
+		if (ui.screen == SCREEN_FACTORY) order_amount(key == K_PLUS);
+		else adjust(key == K_PLUS);
+	}
+	else if (key == K_PLAN) toggle_plan();
+	else if (key >= K_FAST_W && key <= K_FAST_D) {
+		for (i = 0; i < 10; i++) {
+			adjust(key == K_FAST_W || key == K_FAST_D);
+			if (ui.message != MSG_OK) break;
+		}
+	}
+	else return;
+	redraw();
+}

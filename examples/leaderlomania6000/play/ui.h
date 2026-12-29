@@ -1,0 +1,88 @@
+/* UI state and the drawing primitives of the common area. */
+#ifndef LM_UI_H
+#define LM_UI_H
+
+#include "lm.h"
+
+#define SCREEN_OVERVIEW 0
+#define SCREEN_BUILD 1
+#define SCREEN_RESEARCH 2
+#define SCREEN_RESOURCES 3
+#define SCREEN_ARMY 4
+#define SCREEN_MOVE 5
+#define SCREEN_DEFENSE 6
+#define SCREEN_REPAIR 7
+#define SCREEN_FACTORY 8
+#define SCREEN_BLUEPRINTS 9
+
+#define K_UP 1
+#define K_DOWN 2
+#define K_LEFT 3
+#define K_RIGHT 4
+#define K_ENTER 5
+#define K_ESCAPE 6
+#define K_BUILD 7
+#define K_RESEARCH 8
+#define K_RESOURCES 9
+#define K_ARMY 10
+#define K_MOVE 11
+#define K_NEXT 12
+#define K_PLUS 13
+#define K_MINUS 14
+#define K_OFF 18
+#define K_PREV 19
+#define K_PLAN 20
+#define K_NAMES 21
+#define K_W 22
+#define K_S 23
+#define K_A 24
+#define K_D 25
+#define K_DEFENSE 26
+#define K_REPAIR 27
+#define K_SPEED 28
+#define K_SLOT 29
+#define K_FAST_W 30
+#define K_FAST_S 31
+#define K_FAST_A 32
+#define K_FAST_D 33
+#define K_CURSOR_SPEED 34
+#define K_FACTORY 35
+#define K_BLUEPRINTS 36
+#define K_RECALL_ALL 37
+
+#define MSG_UNIT 0x80       /* message shows the troop type in ui.unit */
+#define MESSAGE_LOOPS 1500
+
+typedef struct {
+	u8 screen, sector, item, slot, target;
+	u8 message, unit;
+	u16 message_time;
+	u8 cursor_speed, speed, names, blink;
+	u8 cursor_x, cursor_y;
+} ui_t;
+
+extern ui_t ui;
+
+void pixel(u8 x, u8 y, u8 on);
+void box(u8 x, u8 y, u8 width, u8 height);
+void text(u8 x, u8 y, const char *s);
+void glyph(u8 x, u8 y, char c);
+void number2(u8 x, u8 y, u8 n);
+void number3(u8 x, u8 y, u16 n);
+void field_name(u8 x, u8 y, u8 field);
+void party_symbol(u8 x, u8 y, u8 party);
+void cursor_toggle(void);
+void clear_screen(void);
+
+u8 item_count(void);
+u8 combat_on_field(u8 field);
+
+/* bank 1 */
+void redraw(void) __banked;
+void redraw_map(void) __banked;
+
+/* bank 0 */
+void ui_init(void) __banked;
+void ui_key(u8 key) __banked;
+
+#endif
