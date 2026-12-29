@@ -79,51 +79,6 @@ static void document_info(u8 y, u16 length) {
 	}
 }
 
-/* The campaign is not there yet: this screen tests the saved game in the
- * word processor's text and starts the test island. */
-static u8 campaign(void) {
-	static const char *const results[] = {
-		"GESPEICHERT", "KEIN DOKUMENT: NICHTS GESCHRIEBEN",
-		"STAND VERAENDERT: NICHTS GESCHRIEBEN",
-		"KEIN PLATZ: NICHTS GESCHRIEBEN", "SCHREIBEN FEHLGESCHLAGEN"
-	};
-	u16 length = doc_open(), save;
-	u8 key, islands, result = IDLE;
-	selected = length == NO_DOCUMENT || save_state() != SAVE_NONE;
-	for (;;) {
-		length = doc_open();
-		islands = find_island(IDLE);
-		save = save_state();
-		frame("KAMPAGNE: SPEICHERTEST");
-		document_info(14, length);
-		text(94, 22, "INSELN:");
-		number2(126, 22, islands);
-		if (save == SAVE_NONE) center(30, "SPIELSTAND: KEINER");
-		else if (save == SAVE_BROKEN) center(30, "SPIELSTAND: VERAENDERT");
-		else {
-			text(84, 30, "SPIELSTAND NR");
-			number3(140, 30, save);
-			text(156, 30, "OK");
-		}
-		item(42, "TESTDATEN SPEICHERN", 0);
-		item(55, "TESTLEVEL STARTEN", 1);
-		if (result != IDLE) center(70, results[result]);
-		center(81, "KAMPAGNE SELBST FOLGT NOCH");
-		center(90, "(ENTER) OK   (ESC) ZURUECK");
-		key = wait_key();
-		if (key == K_ESCAPE) return 0;
-		if (key == K_ENTER) {
-			if (selected) {
-				setup.custom = 0;
-				game_new();
-				return 1;
-			}
-			result = save_write();
-		}
-		choose(key, 2);
-	}
-}
-
 static void island_preview(void) {
 	u8 i, x, y;
 	for (i = 0; i < FIELDS; i++) {
@@ -139,6 +94,185 @@ static void island_preview(void) {
 	number3(156, 58, setup.people);
 	text(104, 66, "STARTEPOCHE:");
 	number2(156, 66, setup.epoch);
+}
+
+#define CAMPAIGN_EPOCHS 8
+#define AI_PEOPLE 34        /* a third of the 100 per epoch */
+#define SAY_LOST 5          /* behind the SAVE_... messages */
+
+static campaign_t camp;
+
+/* The 24 campaign islands, two fields per byte. */
+#define W 0                 /* water */
+#define F 1                 /* forest */
+#define E 2                 /* plains */
+#define G 3                 /* mountain */
+#define D 4                 /* desert */
+#define S 5                 /* swamp */
+#define R(a, b, c, d) (a << 4 | b), (c << 4 | d)
+static const u8 islands[CAMPAIGN_EPOCHS * 3][FIELDS / 2] = {
+	{R(F,F,E,W), R(F,E,F,F), R(E,W,F,F), R(F,F,E,G)},
+	{R(F,E,G,W), R(E,F,F,F), R(F,W,W,F), R(F,F,E,F)},
+	{R(W,F,F,W), R(F,E,G,F), R(F,G,E,F), R(W,F,F,W)},
+
+	{R(F,F,D,W), R(F,E,F,F), R(W,F,E,D), R(D,E,F,F)},
+	{R(D,F,E,W), R(F,W,F,E), R(E,F,W,D), R(W,F,F,F)},
+	{R(F,D,W,F), R(F,F,E,F), R(F,E,F,D), R(D,W,F,F)},
+
+	{R(F,E,G,F), R(D,W,W,E), R(F,F,E,F), R(G,F,D,F)},
+	{R(W,F,E,G), R(F,D,F,F), R(E,W,F,D), R(G,F,E,W)},
+	{R(F,G,W,F), R(E,F,D,E), R(D,E,F,G), R(F,W,G,F)},
+
+	{R(G,F,E,F), R(F,W,D,G), R(E,F,W,F), R(D,G,F,E)},
+	{R(F,E,G,W), R(S,F,F,G), R(D,W,E,F), R(W,F,G,E)},
+	{R(E,F,G,F), R(G,W,S,D), R(F,S,W,G), R(F,E,F,E)},
+
+	{R(G,E,F,S), R(F,W,G,E), R(S,G,W,F), R(E,F,G,D)},
+	{R(F,G,E,W), R(E,W,S,G), R(G,S,F,E), R(W,F,G,D)},
+	{R(G,F,G,F), R(E,W,W,E), R(S,W,G,S), R(F,G,F,D)},
+
+	{R(G,E,G,F), R(S,W,D,E), R(E,F,W,G), R(G,S,E,F)},
+	{R(W,G,S,F), R(G,E,W,E), R(D,W,G,F), R(F,E,G,W)},
+	{R(G,S,E,G), R(E,F,G,D), R(D,G,F,E), R(G,E,S,G)},
+
+	{R(G,E,D,F), R(S,W,G,E), R(E,G,W,S), R(F,D,E,G)},
+	{R(D,G,W,S), R(E,W,G,F), R(G,S,E,W), R(W,F,D,G)},
+	{R(G,D,E,G), R(S,W,F,D), R(D,F,W,S), R(G,E,D,G)},
+
+	{R(G,D,E,F), R(D,W,G,S), R(E,G,W,D), R(S,E,D,G)},
+	{R(W,D,G,S), R(G,E,W,D), R(D,W,E,G), R(S,G,D,W)},
+	{R(G,D,S,G), R(D,E,G,E), R(E,G,D,D), R(G,S,G,D)}
+};
+#undef W
+#undef F
+#undef E
+#undef G
+#undef D
+#undef S
+#undef R
+
+static u8 open_islands(void) {
+	return 3 - (camp.done & 1) - (camp.done >> 1 & 1) - (camp.done >> 2 & 1);
+}
+
+/* The next island not yet won; step 2 goes backwards. */
+static u8 next_island(u8 island, u8 step) {
+	do {
+		island += step;
+		if (island >= 3) island -= 3;
+	} while (camp.done & (1 << island));
+	return island;
+}
+
+static void load_island(u8 island) {
+	const u8 *packed = islands[(u8)((camp.epoch - 1) * 3 + island)];
+	u8 i;
+	for (i = 0; i < FIELDS / 2; i++) {
+		setup.terrain[(u8)(i * 2)] = packed[i] >> 4;
+		setup.terrain[(u8)(i * 2 + 1)] = packed[i] & 15;
+	}
+}
+
+static const char *const messages[] = {
+	"GESPEICHERT", "KEIN DOKUMENT: KEIN SPEICHERN",
+	"STAND VERAENDERT: KEIN SPEICHERN", "KEIN PLATZ: KEIN SPEICHERN",
+	"SPEICHERN FEHLGESCHLAGEN", "VERLOREN: INSEL WIEDERHOLEN"
+};
+
+/* Island and people, then the start fields; 1 starts the game. */
+static u8 campaign_islands(u8 message) {
+	u8 island = 2, open, key;
+	u16 most;
+	if (camp.epoch > CAMPAIGN_EPOCHS) {
+		frame("KAMPAGNE GEWONNEN!");
+		center(40, "ALLE 24 INSELN EROBERT");
+		if (message != IDLE) center(60, messages[message]);
+		notice();
+		return 0;
+	}
+	open = open_islands();
+	island = next_island(island, 1);
+	/* every other open island needs at least ten */
+	most = camp.pool - (u8)((open - 1) * 10);
+	setup.people = camp.pool / open;
+	setup.epoch = camp.epoch;
+	for (;;) {
+		load_island(island);
+		frame("KAMPAGNE: INSEL WAEHLEN");
+		text(96, 16, "INSEL");
+		number2(120, 16, island + 1);
+		text(132, 16, "VON 3");
+		if (message != IDLE) center(23, messages[message]);
+		island_preview();
+		text(104, 74, "VORRAT:");
+		number3(136, 74, camp.pool);
+		text(156, 74, "GEGNER:");
+		glyph(186, 74, '1' + island);
+		center(82, "(A/D) INSEL   (W/S) LEUTE");
+		center(90, "(ENTER) OK   (ESC) MENUE");
+		key = wait_key();
+		if (key == K_ESCAPE) return 0;
+		if (key == K_A || key == K_LEFT) island = next_island(island, 2);
+		if (key == K_D || key == K_RIGHT) island = next_island(island, 1);
+		if (key == K_W || key == K_UP)
+			setup.people = setup.people + 5 < most ? setup.people + 5 : most;
+		if (key == K_S || key == K_DOWN)
+			setup.people = setup.people > 15 ? setup.people - 5 : 10;
+		if (key != K_ENTER) continue;
+		setup.custom = 1;
+		setup.island = island;
+		setup.opponents = island + 1;
+		setup.ai_people = AI_PEOPLE;
+		if (place_starts()) {
+			setup.campaign = 1;
+			return 1;
+		}
+	}
+}
+
+/* Only a won island costs people and is saved. */
+static u8 island_finished(void) {
+	if (g.result != RESULT_WON) return SAY_LOST;
+	camp.pool -= setup.people;
+	camp.done |= 1 << setup.island;
+	if (camp.done == 7) {
+		camp.done = 0;
+		if (++camp.epoch <= CAMPAIGN_EPOCHS) camp.pool += 100;
+		if (camp.pool > PEOPLE_MAX) camp.pool = PEOPLE_MAX;
+	}
+	return save_write(&camp);
+}
+
+static u8 campaign(void) {
+	campaign_t stored;
+	u8 key, found, message = IDLE;
+	found = save_read(&stored);
+	if (found == SAVE_BROKEN) message = SAVE_DAMAGED;
+	else if (doc_open() == NO_DOCUMENT) message = SAVE_NO_DOCUMENT;
+	if (found == SAVE_FOUND) {
+		selected = 0;
+		for (;;) {
+			frame("KAMPAGNE");
+			text(68, 18, "SPIELSTAND: EPOCHE");
+			number2(144, 18, stored.epoch);
+			item(38, "WEITER", 0);
+			item(54, "NEU", 1);
+			center(74, "NEU UEBERSCHREIBT BEIM ERSTEN SIEG");
+			center(90, "(ENTER) OK   (ESC) ZURUECK");
+			key = wait_key();
+			if (key == K_ESCAPE) return 0;
+			if (key == K_ENTER) break;
+			choose(key, 2);
+		}
+		if (!selected) {
+			camp = stored;
+			return campaign_islands(IDLE);
+		}
+	}
+	camp.epoch = 1;
+	camp.done = 0;
+	camp.pool = START_PEOPLE;
+	return campaign_islands(message);
 }
 
 static void no_island(u16 length) {
@@ -208,6 +342,8 @@ static u8 editor(void) {
 			if (key == K_ESCAPE) break;
 			if (key == K_ENTER) {
 				setup.custom = 1;
+				setup.campaign = 0;
+				setup.ai_people = setup.people;
 				if (place_starts()) return 1;
 				continue;
 			}
@@ -227,7 +363,7 @@ static u8 editor(void) {
 	}
 }
 
-void menu_run(void) __banked {
+static void main_menu(void) {
 	u8 choice = 0, key;
 	for (;;) {
 		selected = choice;
@@ -254,6 +390,15 @@ void menu_run(void) __banked {
 			notice();
 		}
 	}
+}
+
+void menu_run(void) __banked {
+	u8 started = 0;
+	if (setup.campaign && g.result) {
+		setup.campaign = 0;
+		started = campaign_islands(island_finished());
+	}
+	if (!started) main_menu();
 	/* the Enter that started the game must not click in it */
 	held_key = K_ENTER;
 	key_released = 0;

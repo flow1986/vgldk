@@ -99,15 +99,21 @@ void doc_poke(u16 address, u16 value);
 extern u8 island_broken;    /* unreadable islands */
 extern u8 island_land;      /* land fields of the loaded island */
 u16 doc_open(void) __banked;            /* characters, or NO_DOCUMENT */
+typedef struct {
+	u8 epoch;           /* 1..8, 9 = campaign won */
+	u8 done;            /* bit per island won in this epoch */
+	u16 pool;           /* people not yet sent to an island */
+} campaign_t;
 #define SAVE_NONE 0
-#define SAVE_BROKEN 0xffff
-u16 save_state(void) __banked;          /* number of the save, or SAVE_... */
+#define SAVE_FOUND 1
+#define SAVE_BROKEN 2
+u8 save_read(campaign_t *c) __banked;   /* fills c when SAVE_FOUND */
 #define SAVE_OK 0
 #define SAVE_NO_DOCUMENT 1
 #define SAVE_DAMAGED 2                  /* left as it is */
 #define SAVE_FULL 3
 #define SAVE_FAILED 4                   /* did not read back */
-u8 save_write(void) __banked;           /* appends or replaces the test save */
+u8 save_write(const campaign_t *c) __banked;    /* appends or replaces the save */
 u8 find_island(u8 wanted) __banked;     /* count; loads one into setup */
 
 /* bank 2 */

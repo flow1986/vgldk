@@ -80,7 +80,9 @@ speech-cart: speech-check
 	$(PYTHON) build_speech_image.py $(OUT)/leaderlomania-speech.ihx
 
 PLAY = $(OUT)/play
-PLAY_CFLAGS = -mz80 --std-c99 --opt-code-size -DVGLDK_SERIES=6000 -I$(ROOT)/include
+# the high allocation limit saves about 2.7 KiB; build with make -j
+PLAY_CFLAGS = -mz80 --std-c99 --opt-code-size --max-allocs-per-node 50000 \
+	-DVGLDK_SERIES=6000 -I$(ROOT)/include
 PLAY_RELS = $(PLAY)/crt0.rel $(PLAY)/main.rel $(PLAY)/bank.rel $(PLAY)/tables.rel \
 	$(PLAY)/ui.rel $(PLAY)/draw.rel $(PLAY)/rules.rel $(PLAY)/ai.rel \
 	$(PLAY)/combat.rel $(PLAY)/alliance.rel $(PLAY)/menu.rel $(PLAY)/island.rel \

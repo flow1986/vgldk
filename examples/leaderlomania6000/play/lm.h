@@ -205,7 +205,10 @@ typedef struct {
 	u8 opponents;           /* computer parties on a custom island */
 	u8 level;               /* AI strength */
 	u8 epoch;               /* start epoch of a custom island */
-	u16 people;             /* start people of every party */
+	u16 people;             /* start people of the player */
+	u16 ai_people;          /* start people of every computer party */
+	u8 campaign;            /* the game is a campaign island */
+	u8 island;              /* 0..2 within the campaign epoch */
 	u8 terrain[FIELDS];
 } setup_t;
 extern setup_t setup;

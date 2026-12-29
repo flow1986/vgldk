@@ -9,11 +9,12 @@ Die Spielregeln stehen in [REGELN.md](REGELN.md).
 
 ## Spiel-Testcart
 
-[Spiel-Testcart herunterladen (27C512, 64 KiB)](out/leaderlomania-play-20261229-223807-920397Z.bin)
-– SHA-256 `47dd265e2c44fc205826ae4398ac25229af58880e0abd927e32691bfa2731926`.
-Die Vorversion lief am Gerät einschließlich Editorinseln und Startfeldwahl.
-Neu: Speichertest im Kampagnenmenü. **Diese Version schreibt auf Wunsch in das
-Dokument der Textverarbeitung** – vorher eine Kopie der Inseltexte notieren.
+[Spiel-Testcart herunterladen (27C512, 64 KiB)](out/leaderlomania-play-20261229-231336-730910Z.bin)
+– SHA-256 `9834d014383d3174c603bcd491bee017844f94c6e8603b9951e3d5187fed9bc6`.
+Vorversion am Gerät bestätigt: Editorinseln, Startfeldwahl und Speichern hinter
+dem Text (auch nach Aus- und Einschalten). **Neu und nur im Modell geprüft: die
+[Kampagne](#kampagne).** Sie speichert nach jeder gewonnenen Insel in das
+Dokument der Textverarbeitung – vorher eine Kopie der Inseltexte notieren.
 Vor dem Einsatz Gerätedaten und OneROM-Inhalt
 sichern; OneROM im **27C512-Modus**, Cart nur bei ausgeschaltetem Gerät stecken
 oder ziehen.
@@ -23,14 +24,50 @@ Zu den Sprachausgabe-Risiken siehe den Hinweis beim Sprachtest weiter unten.
 
 `W`/`S` wählt, `ENTER` oder Leertaste bestätigt, `ESC` geht zurück.
 
-* **Kampagne:** noch nicht vorhanden. Das Menü ist vorläufig der
-  [Speichertest](#speichertest) und startet das bisherige Testlevel.
+* **Kampagne:** 24 Inseln in acht Epochen, siehe [Kampagne](#kampagne).
 * **Editor:** spielt eine Insel aus dem Dokument (siehe unten): Insel wählen,
   dann Startleute (`A`/`D`, Zehnerschritte, 1–999) und KI-Gegner (1–3, höchstens
   Landfelder − 1) einstellen, dann die Startfelder wählen.
 * **Schwierigkeit:** leicht (Vorgabe), mittel, schwer; gilt für Kampagne und
   Editor (siehe [Schwierigkeitsgrad](REGELN.md#schwierigkeitsgrad)).
 * **Netzwerk:** noch nicht implementiert.
+
+### Kampagne
+
+* Liegt ein Spielstand im Dokument, fragt die Cart „WEITER“ oder „NEU“. „NEU“
+  überschreibt den alten Stand erst beim ersten Sieg.
+* Jede Epoche hat drei Inseln mit 1, 2 und 3 Gegnern; die Reihenfolge ist
+  frei (`A`/`D`). Gewonnene Inseln werden nicht mehr angeboten.
+* Du hast einen Vorrat an Leuten: 100 zu Beginn, je neuer Epoche 100 dazu.
+  Mit `W`/`S` (Fünferschritte) wählst du, wie viele auf die Insel gehen;
+  für jede weitere offene Insel der Epoche bleiben mindestens 10 im Vorrat.
+  Vorgabe ist ein gleicher Anteil. Jede Gegnerpartei startet mit 34 Leuten.
+* Danach Startfelder wählen wie im Editor.
+* Nur ein Sieg kostet die eingesetzten Leute und wird gespeichert
+  („(ENTER) WEITER“ drücken, dann erscheint „GESPEICHERT“). Überlebende einer
+  Insel kommen nicht in den Vorrat zurück. Nach einer Niederlage wird die Insel
+  mit unverändertem Vorrat wiederholt.
+* Ohne Dokument kann man spielen, aber nicht speichern.
+* Die Schwierigkeit wird nicht gespeichert.
+
+Der Spielstand steht hinter dem vorhandenen Text und wird dort an seiner Stelle
+überschrieben. Beispiel: Epoche 2, erste Insel gewonnen, 150 Leute im Vorrat:
+
+```
+KAMPAGNE
+EPOCHE 2
+INSELN 100
+LEUTE 150
+ENDE
+```
+
+Die Werte dürfen geändert werden, die Zeilen und ihre Länge nicht (sonst wird
+nichts gespeichert). Ein alter `SPIELSTAND`-Block aus dem Speichertest wird
+nicht mehr gebraucht und kann im Textprogramm gelöscht werden.
+
+Am Gerät prüfen: eine Insel gewinnen, „GESPEICHERT“ abwarten, aus- und
+einschalten, Kampagne → „WEITER“: stimmen Epoche, Insel und Vorrat, und sind
+die Editorinseln unverändert?
 
 ### Inseln für den Editor schreiben
 
@@ -58,7 +95,8 @@ WWFW
 angezeigt. Wer vor dir dran ist, hat schon gesetzt; du wählst mit `WASD` oder
 den Pfeilen ein freies Landfeld und setzt mit `ENTER`. Danach setzen die
 übrigen Gegner, ein weiteres `ENTER` startet. `ESC` geht zurück (beim nächsten
-Mal wird neu gelost). Die Gegner halten Abstand und bevorzugen Wald.
+Mal wird neu gelost). Die Gegner halten Abstand und bevorzugen Wald, ab
+Epoche 5 Gelände mit Erz (Berg, Ebene, Sumpf).
 Die Inselwahl im Editor liest das Dokument nur.
 
 Ungetestet bzw. zu beachten:
@@ -69,46 +107,11 @@ Ungetestet bzw. zu beachten:
 * Höhere Startepochen sind nicht ausbalanciert, die Truppensymbole bleiben
   gleich, und ab Epoche 5 brauchen Waffen eine Fabrik.
 
-### Speichertest
-
-„TESTDATEN SPEICHERN“ hängt diesen Block hinter den vorhandenen Text:
-
-```
-SPIELSTAND
-NR 001
-EPOCHE 1 KARTE 1
-LEUTE 100 100 100 100
-ABCDEFGHIJKLMNOPQRSTUVWXYZ
-ENDE
-```
-
-Ein vorhandener, unveränderter Block wird an seiner Stelle überschrieben (die
-Nummer zählt hoch); Text davor und danach bleibt stehen. Ist der Block
-verändert, das Dokument nicht erkannt oder der Text schon sehr lang, wird
-nichts geschrieben. Zum Entfernen den Block im Textprogramm löschen.
-
-Am Gerät prüfen:
-
-1. Im Textprogramm eine oder zwei Inseln anlegen (Kopie notieren).
-2. Cart: Kampagne → „TESTDATEN SPEICHERN“. Erwartet: „SPIELSTAND NR 001 OK“
-   und dieselbe Inselzahl wie vorher.
-3. Ausschalten, wieder einschalten, Kampagne: weiterhin „NR 001 OK“?
-4. Editor: sind die Inseln unverändert?
-5. Ausschalten, Cart ziehen, Textprogramm: steht der Block hinter den Inseln,
-   und lässt sich der Text normal ansehen und bearbeiten?
-
-Bisher am Gerät belegt ist nur das Schreiben in ein leeres Dokument
-([Editor-Textprobe](../ram_persistence_gl6000sl/README.md#editor-textprobe-i-variable-testlängen)),
-nicht das Anhängen an vorhandenen Text.
-
 ### Spielstart und Ziel
 
-* Testlevel (Kampagne): feste Insel, Startepoche 1 (Steinzeit, bis Epoche 3).
-  Du startest oben links auf Feld 1-1 (Symbol ◆), die Gegner in den anderen
-  Ecken, jede Partei mit 100 Leuten.
 * Gewonnen ist, wenn kein Gegner mehr eine Burg oder Truppen hat.
-  Nach dem Ende führt `ENTER` ins Hauptmenü. Aus einer laufenden Partie gibt
-  es noch keinen Weg ins Menü (nur `OFF`).
+  Nach dem Ende führt `ENTER` ins Hauptmenü, in der Kampagne zur Inselwahl.
+  Aus einer laufenden Partie gibt es noch keinen Weg ins Menü (nur `OFF`).
 
 ### Bündnisse
 
@@ -186,10 +189,10 @@ sind noch 455 Bytes frei.
   „Ziehen“ nur die Rakete; nur ein ABWEHR-Verteidiger hält sie auf.
 * Flugzeuge treffen Bodentruppen und Gebäude; Bodentruppen treffen keine
   Flugzeuge, Verteidigungen erst ab Epoche 6 (Doppeldecker) bzw. 7 (Jet).
-* Die Testinsel garantiert die Mindestversorgung nur für die Startfelder.
-* Netzwerk, Kampagne und Speichern folgen später; der Editor ist die oben
-  beschriebene Textdatei. Alle Spieleraktionen laufen über dieselbe
-  Befehlsfunktion wie die der KI, als Grundlage für das Netzwerk.
+* Die Kampagneninseln sind nicht durch Spieltests ausbalanciert.
+* Netzwerk folgt später; der Editor ist die oben beschriebene Textdatei. Alle
+  Spieleraktionen laufen über dieselbe Befehlsfunktion wie die der KI, als
+  Grundlage für das Netzwerk.
 
 ### Aufbau und Prüfung
 
@@ -198,15 +201,17 @@ Tastatur, Sprache, Tabellen) liegen in jeder der vier 16-KiB-Bänke gleich;
 darüber liegt Bank 0 Eingabe, Kampf und Bündnisse, Bank 1 Bildschirmaufbau,
 Bank 2 Regeln und Menü, Bank 3 KI, Textleser und Sprachproben. SDCC schaltet bei `__banked`-Aufrufen über Port `52`
 um. Das Bild entsteht in einem Puffer bei `D000–DBB7` (normales Arbeits-RAM
-oberhalb der Programmdaten). Freier Platz: gemeinsam 161 Bytes, Bänke 0–3:
-86, 498, 608 und 872 Bytes (in Bank 3 liegen zusätzlich die
-Sprachproben); freies RAM unter `D000`: 201 Bytes
-(768 Bytes Stack reserviert). Ein eigener Start ([play/crt0.s](play/crt0.s))
+oberhalb der Programmdaten). Freier Platz: gemeinsam 269 Bytes, Bänke 0–3:
+916, 1098, 125 und 1291 Bytes (in Bank 3 liegen zusätzlich die
+Sprachproben); freies RAM unter `D000`: 193 Bytes
+(768 Bytes Stack reserviert). Der Compiler optimiert dafür mit
+`--max-allocs-per-node 50000` (spart rund 2,7 KiB, dauert einige Minuten;
+`make -j8` beschleunigt). Ein eigener Start ([play/crt0.s](play/crt0.s))
 verhindert, dass die RAM-Bank der Textverarbeitung (Bank 3) als Arbeitsspeicher
 dient.
 
 ```sh
-make -C examples/leaderlomania6000 play-cart PYTHON=/pfad/zur/venv/bin/python
+make -j8 -C examples/leaderlomania6000 play-cart PYTHON=/pfad/zur/venv/bin/python
 ```
 
 Der Aufruf führt einen Regeltest auf dem PC (inklusive Balancing-Simulation:

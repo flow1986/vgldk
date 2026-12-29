@@ -307,9 +307,13 @@ muss das Kampfmodell noch festlegen.
   nach den drei Inseln übrig ist, kommt zur Zuteilung der nächsten Epoche
   hinzu. Beispiel: 100 − 20 − 25 − 30 = 25; die nächste Epoche beginnt
   mit 125.
-* Dasselbe Vorratsprinzip gilt für jede KI-Partei. Die genaue Auswahl ihrer
-  Startfelder und Einsatzstärken sowie die Behandlung von Verlusten und
-  Überlebenden nach einer Insel sind noch festzulegen.
+* Dasselbe Vorratsprinzip gilt für jede KI-Partei. In der Testcart setzt jede
+  KI-Partei je Insel 34 Leute ein (ein Drittel der 100 je Epoche).
+* Überlebende einer Insel kommen nicht in den Vorrat zurück. Eine verlorene
+  Insel wird mit unverändertem Vorrat wiederholt; gespeichert wird nur nach
+  einem Sieg. Für jede weitere offene Insel der Epoche bleiben mindestens
+  10 Leute im Vorrat.
+* Die Inseln einer Epoche haben 1, 2 und 3 Gegner; die Reihenfolge ist frei.
 * Pro Insel sind höchstens die Startepoche und die zwei folgenden Epochen
   erreichbar, begrenzt auf Epoche 8. Nach allen 24 Siegen ist die Kampagne
   gewonnen; kein Bunker-Endspiel.

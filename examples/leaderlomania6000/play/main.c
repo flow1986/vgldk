@@ -496,6 +496,7 @@ void main(void) {
 	repeat_count = step_clock = blink_clock = combat_clock = 0;
 	noise = 1;
 	setup.custom = 0;
+	setup.campaign = 0;
 	setup.level = LEVEL_EASY;
 	ui.screen = SCREEN_OVERVIEW;
 	menu_run();

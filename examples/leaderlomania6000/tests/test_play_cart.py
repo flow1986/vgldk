@@ -35,6 +35,7 @@ G_PLAYER_WAIT = 2474  # behind the troops at the end of game_t
 G_LEVEL, G_FIELD, FIELD_SIZE, CASTLE_SIZE = 16, 26, 40, 73
 ENTER = 0x3d
 RAM_BANK = 0x2000
+SETUP_CAMPAIGN = 8          # custom, opponents, level, epoch, people, ai_people
 
 
 class Machine:
@@ -61,9 +62,37 @@ class Machine:
         self.cpu.pc = 0x8004
         self.run_loops(2)
         if not menu:
-            # campaign, then "new": the built-in test island
-            self.press(ENTER)
-            self.press(ENTER)
+            self.start_test_island()
+
+    def start_test_island(self):
+        """The rule tests need fixed start fields: open the first campaign
+        island, but build the test island instead of choosing start fields."""
+        setup = symbols["_setup"]
+        self.press(ENTER)                           # campaign
+        self.keys = {ENTER}
+        entry = symbols["_place_starts"] & 0xffff
+        self.run_until(entry)
+        while self.bank != 1:                       # same address, other bank
+            self.step_over()
+            self.run_until(entry)
+        self.keys = set()
+        self.cpu.memory[setup] = 0                  # custom
+        caller = self.cpu.sp
+        self.cpu.sp = caller - 2
+        self.cpu.memory[caller - 2], self.cpu.memory[caller - 1] = 0x10, 0x80
+        self.map_bank(2)
+        self.cpu.pc = symbols["_game_new"] & 0xffff
+        self.run_until(0x8010)
+        self.map_bank(1)
+        self.cpu.pc = self.word(caller)             # place_starts() returns 1
+        self.cpu.sp = caller + 2
+        self.cpu.a = 1
+        self.run_loops(2)
+        self.cpu.memory[setup + SETUP_CAMPAIGN] = 0
+
+    def map_bank(self, bank):
+        self.cpu.memory[symbols["_current_bank"]] = bank
+        self.output(0x52, 0x20 + bank)
 
     def document(self):
         """The text as the word processor would show it."""
@@ -435,8 +464,9 @@ class MenuTest(unittest.TestCase):
         m.press(W)
         m.press(W)
         m.press(ENTER)
-        self.assertTrue(m.text(70, 14, "KEIN DOKUMENT IM SPEICHER"))
-        m.press(ENTER)
+        self.assertTrue(m.text(62, 23, "KEIN DOKUMENT: KEIN SPEICHERN"))
+        m.press(K_ESCAPE)
+        m.start_test_island()
         self.assertEqual([self.game(m, G_LEVEL + p) for p in range(4)], [2] * 4)
         self.assertTrue(m.text(72, 2, "EPO:1"))
         m.cpu.memory[symbols["_g"] + 5] = 1        # game won
@@ -448,46 +478,93 @@ class MenuTest(unittest.TestCase):
         m = Machine(self.ISLANDS, menu=True, ram_bank=3)
         self.assert_document_untouched(m)
 
-    def test_campaign_saves_behind_the_islands_and_reads_after_restart(self):
+    def play_island(self, m, result):
+        """From the island screen: place, then force the result (1 won, 2 lost)."""
+        for _ in range(3):
+            m.press(ENTER)
+        self.assertTrue(m.text(72, 2, "EPO:"))
+        m.cpu.memory[symbols["_g"] + 5] = result
+        m.press(ENTER)
+
+    @staticmethod
+    def save(epoch, islands, people):
+        return (f"KAMPAGNE\rEPOCHE {epoch}\rINSELN {islands}\r"
+                f"LEUTE {people:03}\rENDE\r").encode()
+
+    def test_campaign_saves_won_islands_behind_the_text_and_continues(self):
         m = Machine(self.ISLANDS, menu=True)
         m.press(ENTER)
-        self.assertTrue(m.text(84, 30, "SPIELSTAND: KEINER"))
-        m.press(ENTER)                              # write
-        self.assertTrue(m.text(98, 70, "GESPEICHERT"))
-        self.assertTrue(m.text(140, 30, "001"))
-        self.assertTrue(m.text(126, 22, "02"))      # islands unchanged
+        self.assertTrue(m.text(120, 16, "01"))
+        self.assertTrue(m.text(156, 58, "033"))     # a third of the 100
+        self.assertTrue(m.text(136, 74, "100"))
+        m.press(W)
+        self.assertTrue(m.text(156, 58, "038"))
+        for _ in range(3):
+            m.press(ENTER)
+        owners = [o for o in self.castle_owners(m) if o != 0xff]
+        self.assertEqual(sorted(owners), [0, 1])
+        people = sorted(m.word(symbols["_g"] + G_CASTLE + f * CASTLE_SIZE + 2)
+                        for f, o in enumerate(self.castle_owners(m)) if o != 0xff)
+        self.assertEqual(people, [34, 38])
+        self.assert_document_untouched(m)
+        m.cpu.memory[symbols["_g"] + 5] = 1
+        m.press(ENTER)
+        self.assertTrue(m.text(98, 23, "GESPEICHERT"))
+        self.assertTrue(m.text(120, 16, "02"))
+        self.assertTrue(m.text(136, 74, "062"))
         saved = m.document()
-        self.assertTrue(saved.startswith(self.ISLANDS + b"\rSPIELSTAND\rNR 001\r"))
-        self.assertTrue(saved.endswith(b"\rENDE\r"))
+        self.assertEqual(saved, self.ISLANDS + b"\r" + self.save(1, "100", 62))
 
         later = saved + b"Insel 9\rFFFF\rFFFF\rFFFF\rFFFF\r"
         m = Machine(later, menu=True)               # text typed behind the save
         m.press(ENTER)
-        self.assertTrue(m.text(140, 30, "001"))
-        self.assertTrue(m.text(126, 22, "03"))
-        m.press(W)
-        m.press(ENTER)                              # replace in place
-        self.assertEqual(m.document(), later.replace(b"NR 001", b"NR 002"))
-        m.press(S)
+        self.assertTrue(m.text(144, 18, "01"))
+        m.press(ENTER)                              # continue
+        self.assertTrue(m.text(120, 16, "02"))
+        self.assertTrue(m.text(136, 74, "062"))
+        self.play_island(m, 2)
+        self.assertTrue(m.text(66, 23, "VERLOREN: INSEL WIEDERHOLEN"))
+        self.assertTrue(m.text(136, 74, "062"))
+        self.assertEqual(m.document(), later)
+        self.play_island(m, 1)                      # 31 of 62 people
+        self.assertTrue(m.text(120, 16, "03"))
+        self.play_island(m, 1)                      # the rest: next epoch
+        self.assertEqual(m.document(), later.replace(
+            self.save(1, "100", 62), self.save(2, "000", 100)))
+        self.assertTrue(m.text(156, 66, "02"))
+        m.press(K_ESCAPE)
+        self.assertTrue(m.text(104, 24, "KAMPAGNE"))
+
+        m = Machine(m.document(), menu=True)
         m.press(ENTER)
-        self.assertEqual(self.castle_owners(m)[15], 2)
+        m.press(S)
+        m.press(ENTER)                              # new campaign
+        self.assertTrue(m.text(136, 74, "100"))
+        self.assertTrue(m.text(156, 66, "01"))
+
+    def test_campaign_won(self):
+        m = Machine(self.save(8, "110", 40), menu=True)
+        m.press(ENTER)
+        m.press(ENTER)
+        self.play_island(m, 1)
+        self.assertTrue(m.text(76, 40, "ALLE 24 INSELN EROBERT"))
+        self.assertEqual(m.document(), self.save(9, "000", 0))
 
     def test_campaign_leaves_a_changed_save_and_a_full_text_alone(self):
-        for text, label in ((b"spielstand 1\r", "STAND VERAENDERT"),
-                            (b"x" * (0xdc08 - 0xc008 - 20), "KEIN PLATZ")):
+        for text, label in ((b"kampagne 1\r", "STAND VERAENDERT: KEIN SPEICHERN"),
+                            (b"x" * (0xdc08 - 0xc008 - 20), "KEIN PLATZ: KEIN SPEICHERN")):
             m = Machine(text, menu=True)
             m.press(ENTER)
-            if label == "STAND VERAENDERT":
-                m.press(W)                          # a found save preselects start
-            m.press(ENTER)
+            self.play_island(m, 1)
+            self.assertTrue(m.text(120 - 2 * len(label), 23, label), label)
             self.assertEqual(m.document(), text, label)
 
     def test_campaign_without_a_document_writes_nothing(self):
         m = Machine(menu=True)
         m.press(ENTER)
-        m.press(W)
-        m.press(ENTER)
-        self.assertTrue(m.text(54, 70, "KEIN DOKUMENT: NICHTS GESCHRIEBEN"))
+        self.play_island(m, 1)
+        self.assertTrue(m.text(62, 23, "KEIN DOKUMENT: KEIN SPEICHERN"))
+        self.assertTrue(m.text(120, 16, "02"))
         self.assertEqual(m.ram[3], m.document_bank)
 
     def test_editor_without_island_explains_the_format(self):

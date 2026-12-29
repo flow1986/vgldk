@@ -496,7 +496,8 @@ void redraw(void) __banked {
 		box(56, 30, 128, 38);
 		text(g.result == RESULT_WON ? 104 : 100, 38,
 			g.result == RESULT_WON ? "GEWONNEN!" : "VERLOREN");
-		text(90, 54, "(ENTER) HAUPTMENUE");
+		if (setup.campaign) text(92, 54, "(ENTER) WEITER");
+		else text(90, 54, "(ENTER) HAUPTMENUE");
 	}
 	present(0, 100);
 	cursor_toggle();    /* the cursor exists only on the LCD */
