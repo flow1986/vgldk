@@ -59,7 +59,7 @@ angezeigt. Wer vor dir dran ist, hat schon gesetzt; du wählst mit `WASD` oder
 den Pfeilen ein freies Landfeld und setzt mit `ENTER`. Danach setzen die
 übrigen Gegner, ein weiteres `ENTER` startet. `ESC` geht zurück (beim nächsten
 Mal wird neu gelost). Die Gegner halten Abstand und bevorzugen Wald.
-Die Cart liest das Dokument nur.
+Die Inselwahl im Editor liest das Dokument nur.
 
 Ungetestet bzw. zu beachten:
 
@@ -68,6 +68,38 @@ Ungetestet bzw. zu beachten:
   Partie unentscheidbar werden.
 * Höhere Startepochen sind nicht ausbalanciert, die Truppensymbole bleiben
   gleich, und ab Epoche 5 brauchen Waffen eine Fabrik.
+
+### Speichertest
+
+„TESTDATEN SPEICHERN“ hängt diesen Block hinter den vorhandenen Text:
+
+```
+SPIELSTAND
+NR 001
+EPOCHE 1 KARTE 1
+LEUTE 100 100 100 100
+ABCDEFGHIJKLMNOPQRSTUVWXYZ
+ENDE
+```
+
+Ein vorhandener, unveränderter Block wird an seiner Stelle überschrieben (die
+Nummer zählt hoch); Text davor und danach bleibt stehen. Ist der Block
+verändert, das Dokument nicht erkannt oder der Text schon sehr lang, wird
+nichts geschrieben. Zum Entfernen den Block im Textprogramm löschen.
+
+Am Gerät prüfen:
+
+1. Im Textprogramm eine oder zwei Inseln anlegen (Kopie notieren).
+2. Cart: Kampagne → „TESTDATEN SPEICHERN“. Erwartet: „SPIELSTAND NR 001 OK“
+   und dieselbe Inselzahl wie vorher.
+3. Ausschalten, wieder einschalten, Kampagne: weiterhin „NR 001 OK“?
+4. Editor: sind die Inseln unverändert?
+5. Ausschalten, Cart ziehen, Textprogramm: steht der Block hinter den Inseln,
+   und lässt sich der Text normal ansehen und bearbeiten?
+
+Bisher am Gerät belegt ist nur das Schreiben in ein leeres Dokument
+([Editor-Textprobe](../ram_persistence_gl6000sl/README.md#editor-textprobe-i-variable-testlängen)),
+nicht das Anhängen an vorhandenen Text.
 
 ### Spielstart und Ziel
 
@@ -166,9 +198,9 @@ Tastatur, Sprache, Tabellen) liegen in jeder der vier 16-KiB-Bänke gleich;
 darüber liegt Bank 0 Eingabe, Kampf und Bündnisse, Bank 1 Bildschirmaufbau,
 Bank 2 Regeln und Menü, Bank 3 KI, Textleser und Sprachproben. SDCC schaltet bei `__banked`-Aufrufen über Port `52`
 um. Das Bild entsteht in einem Puffer bei `D000–DBB7` (normales Arbeits-RAM
-oberhalb der Programmdaten). Freier Platz: gemeinsam 173 Bytes, Bänke 0–3:
-86, 498, 936 und 1829 Bytes (in Bank 3 liegen zusätzlich die
-Sprachproben); freies RAM unter `D000`: 203 Bytes
+oberhalb der Programmdaten). Freier Platz: gemeinsam 161 Bytes, Bänke 0–3:
+86, 498, 608 und 872 Bytes (in Bank 3 liegen zusätzlich die
+Sprachproben); freies RAM unter `D000`: 201 Bytes
 (768 Bytes Stack reserviert). Ein eigener Start ([play/crt0.s](play/crt0.s))
 verhindert, dass die RAM-Bank der Textverarbeitung (Bank 3) als Arbeitsspeicher
 dient.
