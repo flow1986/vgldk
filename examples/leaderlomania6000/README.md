@@ -10,9 +10,9 @@ nicht automatisch für neuere Carts.
 
 ## Neue UI-Testcart: Menüs und Waffenrückgabe
 
-[UI-Testcart herunterladen](out/leaderlomania-ui-20261229-025119-361946Z.bin)
+[UI-Testcart herunterladen](out/leaderlomania-ui-20261229-030346-612350Z.bin)
 – 65.536 Bytes, SHA-256
-`7df9cde0a4f1a074b0f2ef810b2e49478919d93f2b7e8560446c28388c623ef0`.
+`5a33b3b3d0b70a64886d2e0dc8908f9f6d7fc83f61b36076d0d299e91c46b7cf`.
 
 **Vorher sichern:** Gerätedaten und vorhandenen OneROM-Inhalt sichern; der
 Cartridge-Start verändert RAM und Bildschirm. OneROM als **27C512**
@@ -36,10 +36,10 @@ Bei Hängenbleiben oder unerwartetem Verhalten ausschalten.
   erscheinen die vorhandenen Waffentypen und ihre Feldzahlen in bis zu neun
   Zeilen je Seite; rechts stehen statische gegnerische Beispielzahlen.
   `EPO:1` ist für alle Felder eine Beispielanzeige. In der Mitte stehen
-  Symbole fertiger Gebäude und jeweils deren Zustand. Die zwei kleinen
-  Kästchen darunter stehen für Verteidigerplätze; ein Punkt im Kästchen
-  zeigt einen zugewiesenen Verteidiger. Der Typ wird im Verteidigungsmenü
-  angezeigt. Auf `4-4` zeigt `BURG:70` eine feste gegnerische Burgvorschau.
+  Symbole fertiger Gebäude und jeweils deren Zustand. Die zwei Zahlen
+  darunter stehen für die Verteidigerplätze: `0` bedeutet leer, `1` Wache,
+  `2` Kanone und `3` Rakete. Dieselben Nummern stehen hinter den Namen im
+  Verteidigungsmenü. Auf `4-4` zeigt `BURG:70` eine feste gegnerische Burgvorschau.
   `FA:` oben zeigt die zugeteilten Fabrikarbeiter. `N` schaltet in der
   Übersicht zwischen Symbolen mit Zahlen und ausgeschriebenen Waffennamen ohne
   Zahlen um; so bleiben die Gebäude frei. Rechts oben zeigt `(C)` die mit `C`
@@ -75,7 +75,7 @@ Bei Hängenbleiben oder unerwartetem Verhalten ausschalten.
   | `V` | Verteidigung | Typ mit `A`/`D` wählen, mit `H` oder Klick auf `(H) PLATZ` einen der acht Plätze auswählen. `W` besetzt ihn mit einer freien Person und einem Verteidigungsgerät aus dem Lager, `S` holt beides zurück. Das zugehörige Gebäude muss existieren. |
   | `E` | R(E)PAR | Eigenes Gebäude mit `A`/`D` wählen; `W` repariert 10 Zustandspunkte bis höchstens 99. Die Demo kostet dafür einen Schild und ein Holz. |
   | `M` | Fertigung | Produkt mit `A`/`D`, Menge mit `H`/`N` und Fabrikarbeiter mit `W`/`S` wählen. `P` startet oder bricht den Auftrag ab. Voraussetzung: Fabrik und Bauplan. Jedes Stück kostet in der Demo ein Holz; bei Holzmangel pausiert der Auftrag. Nach Abschluss oder Abbruch werden die Fabrikarbeiter frei. |
-  | `L` | Baupläne | Mit `A`/`D` den Entwurf wählen; angezeigt werden Beispielkosten, Lagerbestand und ob der Plan auf diesem Feld bekannt ist. `M` und `L` lassen sich auch unten rechts anklicken. |
+  | `L` | Baupläne | Mit `A`/`D` den Entwurf wählen; angezeigt werden Beispielkosten, Lagerbestand, bekannter Plan und die Fertigungsvoraussetzung `FABRIK JA/NEIN` für das ausgewählte Feld. In der Demo benötigen alle Typen eine Fabrik. `(M)FABRIK` und `(L)PLAENE` stehen auch als anklickbare Einträge im rechten Hauptmenü. |
 
   Arbeitszuweisung, Fertigung, Ausrüstung, Entwaffnung, Verteidigung und Reparatur
   funktionieren nur auf einem eigenen Burgfeld. Ein neues Burgfeld hat
@@ -128,7 +128,7 @@ Bei Hängenbleiben oder unerwartetem Verhalten ausschalten.
    zwei Keulen mehr im Lager, zwei Holz verbraucht und der Arbeiter frei.
 4. `V`: Mit `A`/`D` den Verteidigungstyp und mit `H` den Gebäudeplatz
    wählen. `W` besetzt ihn, `S` holt die Person und das Gerät zurück. Mit
-   `ESC` werden die belegten Kästchen unter den Gebäuden sichtbar.
+   `ESC` zeigen die Zahlen unter den Gebäuden die belegten Plätze und Typen.
 
 ### Vergleich mit den Vorbildern
 
@@ -191,8 +191,8 @@ Die vier Gebäude-Sprites werden epochenübergreifend wiederverwendet. Ihre
 Vorlagen belegen jeweils 8 Bytes (8×8 monochrom) und werden für die Übersicht
 auf 16×16 Bildpunkte vergrößert. Vier alternative Vorlagen kosteten je
 zusätzlicher Epoche 32 Bytes reine Bilddaten; Auswahlcode und Tabellen kämen
-hinzu. Das aktuelle UI belegt 16.331 Bytes `_CODE` in der ersten Bank,
-zzgl. 32 Bytes vor Codebeginn. Von 16.384 Bytes bleiben dort nur 21 Bytes;
+hinzu. Das aktuelle UI belegt 16.237 Bytes `_CODE` in der ersten Bank,
+zzgl. 32 Bytes vor Codebeginn. Von 16.384 Bytes bleiben dort nur 115 Bytes;
 die drei weiteren Banken enthalten zusammen 49.152 ungenutzte Bytes. Diese
 sind erst nach sicher implementiertem Bankwechsel nutzbar.
 

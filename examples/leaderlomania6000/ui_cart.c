@@ -65,6 +65,9 @@ static const char * const research_names[UI_RESEARCH_TYPES] = {
 	"REITER", "MUSKETE", "PANZER", "FLUGZEUG",
 	"WACHE", "KANONE", "RAKETE", "SCHILD"
 };
+static const char * const defense_names[3] = {
+	"WACHE (1)", "KANONE (2)", "RAKETE (3)"
+};
 static const byte weapon_sprites[UI_TYPES][8] = {
 	{0x3c, 0x7e, 0x7e, 0x3c, 0x18, 0x18, 0x18, 0x00},
 	{0x04, 0x02, 0xfe, 0x02, 0x04, 0x00, 0x00, 0x00},
@@ -222,18 +225,19 @@ static void map(void) {
 
 static void menu(void) {
 	byte i;
-	static const char * const labels[7] = {
-		"(B)AU", "(F)ORSCH", "(R)OH", "(T)RUPP", "(Z)IEHEN", "(V)ERT", "R(E)PAR"
+	static const char * const labels[9] = {
+		"(B)AU", "(F)ORSCH", "(R)OH", "(T)RUPP", "(Z)IEHEN", "(V)ERT", "R(E)PAR",
+		"(M)FABRIK", "(L)PLAENE"
 	};
 	text(188, 2, "(C):");
 	lcd_draw_glypth_at(204, 2, '0' + ui.cursor_speed);
 	text(212, 2, "(G):");
 	lcd_draw_glypth_at(228, 2, '0' + ui.speed);
-	for (i = 0; i < 7; i++) {
-		box(188, 12 + i * 12, 51, 10);
-		text(190, 14 + i * 12, labels[i]);
-		if (i == 0 && ui.build_plan) number2(226, 14, ui.build_time);
-		if (i == 1 && ui.research_plan) number2(226, 26, ui.research_time);
+	for (i = 0; i < 9; i++) {
+		box(188, 12 + i * 9, 51, 9);
+		text(190, 13 + i * 9, labels[i]);
+		if (i == 0 && ui.build_plan) number2(226, 13, ui.build_time);
+		if (i == 1 && ui.research_plan) number2(226, 22, ui.research_time);
 	}
 }
 
@@ -252,7 +256,6 @@ static void alliances(void) {
 		if (ui.enemy_allies & (1u << i))
 			for (j = 0; j < 5; j++) pixel(136 + i * 8 + j, 99, 1);
 	}
-	text(160, 93, "(M)(L)");
 }
 
 static void overview(void) {
@@ -277,10 +280,8 @@ static void overview(void) {
 						pixel(bx + col * 2 + 1, by + row * 2 + 1, 1);
 					}
 			}
-			box(bx, by + 18, 4, 4);
-			box(bx + 12, by + 18, 4, 4);
-			if (ui.extra.slots[unit * 2]) pixel(bx + 1, by + 19, 1);
-			if (ui.extra.slots[unit * 2 + 1]) pixel(bx + 13, by + 19, 1);
+			lcd_draw_glypth_at(bx, by + 18, '0' + ui.extra.slots[unit * 2]);
+			lcd_draw_glypth_at(bx + 12, by + 18, '0' + ui.extra.slots[unit * 2 + 1]);
 		}
 	} else if (ui.sector == 15) {
 		text(88, 25, "BURG:70");
@@ -363,7 +364,7 @@ static void panel(void) {
 	}
 	if (ui.screen == UI_DEFENSE) {
 		text(50, 26, "(A)<");
-		text(72, 26, research_names[UI_TYPES + ui.item]);
+		text(72, 26, defense_names[ui.item]);
 		text(126, 26, "(D)>");
 		box(48, 23, 21, 11);
 		box(122, 23, 22, 11);
@@ -406,7 +407,7 @@ static void panel(void) {
 			box(118, 71, 62, 12);
 			text(54, 74, "(S) ZURUECK");
 			text(122, 74, "(W) MEHR");
-		}
+		} else text(50, 53, (ui.buildings & 4) ? "FERT: FABRIK JA" : "FERT: FABRIK NEIN");
 		return;
 	}
 	if (ui.screen == UI_REPAIR) {
@@ -523,11 +524,8 @@ void process_key(byte key) {
 			   ((cursor_x >= 70 && cursor_x < 94) || (cursor_x >= 134 && cursor_x < 158))) {
 			if (cursor_x < 94) ui_toggle_ally((cursor_x - 70) / 8);
 			else ui_toggle_enemy_ally((cursor_x - 134) / 8);
-		} else if (cursor_y >= 92 && cursor_x >= 160 && cursor_x < 184) {
-			ui_open(cursor_x < 172 ? UI_FACTORY : UI_BLUEPRINTS);
-		} else if (cursor_x >= 188 && cursor_y >= 12 && cursor_y < 96 &&
-			   (cursor_y - 12) % 12 < 10) {
-			entry = (cursor_y - 12) / 12;
+		} else if (cursor_x >= 188 && cursor_y >= 12 && cursor_y < 93) {
+			entry = (cursor_y - 12) / 9;
 			ui_open(entry + 1);
 		} else if (ui.screen == UI_OVERVIEW && cursor_y >= 12 && cursor_y < 93 &&
 			   ((cursor_x >= 44 && cursor_x < 85) ||
