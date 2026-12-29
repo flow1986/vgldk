@@ -19,6 +19,9 @@ SPEECH_BANK = 3
 SAMPLE_TABLE = 0xb000
 SPEECH_BUFFER = 360
 RAM_LIMIT = 0xd000      # the back buffer starts here
+# Sample of each table entry: entries 0..15 are the EV_ event bits of lm.h,
+# then the combat noises (SAMPLE_UGH in main.c).
+SPEECH_ORDER = (*range(11), 15, 16, 17, 14, 18, 11, 12, 13)
 STACK_SIZE = 768
 
 
@@ -86,7 +89,8 @@ def check_map(path):
 
 
 def speech_table():
-    samples = runpy.run_path(str(HERE / "build_speech_image.py"))["samples_from_header"]()
+    recorded = runpy.run_path(str(HERE / "build_speech_image.py"))["samples_from_header"]()
+    samples = [recorded[index] for index in SPEECH_ORDER]
     header = bytearray(b"LP" + bytes((len(samples),)))
     offset = len(header) + 5 * len(samples)
     data = bytearray()

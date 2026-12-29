@@ -95,6 +95,7 @@ static u8 propose(u8 from, u8 to) {
 		*wait = ASK_WAIT * 4;
 		g.asking = from;
 		g.ask_time = ASK_STEPS;
+		g.events |= 1u << EV_ASK;
 		return MSG_ASKED;
 	}
 	*wait = ASK_WAIT;
@@ -125,7 +126,7 @@ u8 alliance_command(u8 party, u8 command, u8 arg) __banked {
 	}
 	for (p = 0; p < PARTIES; p++)
 		if (p != party && !HOSTILE(p, party)) {
-			if (!HOSTILE(p, PLAYER) && party != PLAYER) g.events |= 1u << EV_NO;
+			if (!HOSTILE(p, PLAYER) && party != PLAYER) g.events |= 1u << EV_BROKEN;
 			leave(party);
 			return MSG_OK;
 		}

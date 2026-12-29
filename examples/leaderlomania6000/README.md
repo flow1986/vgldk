@@ -8,10 +8,11 @@ Die Spielregeln stehen in [REGELN.md](REGELN.md).
 
 ## Spiel-Testcart: eine Insel gegen drei Gegner
 
-[Spiel-Testcart herunterladen (27C512, 64 KiB)](out/leaderlomania-play-20261229-215531-469698Z.bin)
-– SHA-256 `47b856cde10c0edec9570405bff5a488ea789c86c0cdc55208962dab83160223`.
+[Spiel-Testcart herunterladen (27C512, 64 KiB)](out/leaderlomania-play-20261229-215946-190204Z.bin)
+– SHA-256 `0a293dbc4944d52dc5861c7d12183a60629d9f2a1092915d00b91f60184896dc`.
 Die Vorversionen liefen am Gerät ohne Flackern und Bildfehler, mit Sprache.
-Neu: Ansage „Rohstoff erschöpft!“, wenn ein Vorkommen leer ist. Vor dem Einsatz Gerätedaten und OneROM-Inhalt sichern; OneROM im
+Neu: Ansagen für Bündnisanfrage, gebrochenes Bündnis, fertiges Gebäude,
+Niederlage und erschöpften Rohstoff. Vor dem Einsatz Gerätedaten und OneROM-Inhalt sichern; OneROM im
 **27C512-Modus**, Cart nur bei ausgeschaltetem Gerät stecken oder ziehen.
 Zu den Sprachausgabe-Risiken siehe den Hinweis beim Sprachtest weiter unten.
 
@@ -85,11 +86,13 @@ Tempo 1 dauert ein Schritt geschätzt rund 1,4 s (Tempo 2 ≈ 0,9 s, Tempo 3
 Atomrakete setzt das Tempo auf 1, ist in der Statuszeile mit Ziel und Restzeit
 (40 Schritte) zu sehen und blinkt auf der Karte.
 
-Sprachansagen: Entwurf fertig, unter Beschuss, Sektor erobert/verloren,
-zu wenig Rohstoffe, Rohstoff erschöpft (unten steht z. B. „EISN LEER 2-3“;
-nur Felder mit eigener Burg), Atomrakete, Turm kritisch, neue
-Technologiestufe, gewonnen. Ist auf dem angezeigten Feld ein Kampf, kommen gelegentlich
-Kampflaute.
+Sprachansagen: Entwurf fertig, Gebäude fertig, unter Beschuss, Sektor
+erobert/verloren, zu wenig Rohstoffe, Rohstoff erschöpft (unten steht z. B.
+„EISN LEER 2-3“; nur Felder mit eigener Burg), Bündnisanfrage, Bündnis
+gebrochen (ein Verbündeter geht), Nein/Akzeptiert, Atomrakete, Turm kritisch,
+neue Technologiestufe, gewonnen, Niederlage. Ist auf dem angezeigten Feld ein
+Kampf, kommen gelegentlich Kampflaute. Im Sprachbereich (4 KiB in Bank 3)
+sind noch 455 Bytes frei.
 
 ### Bewusste Vereinfachungen dieser Testcart
 
@@ -110,8 +113,8 @@ Tastatur, Sprache, Tabellen) liegen in jeder der vier 16-KiB-Bänke gleich;
 darüber liegt Bank 0 Eingabe, Kampf und Bündnisse, Bank 1 Bildschirmaufbau,
 Bank 2 Regeln, Bank 3 KI und Sprachproben. SDCC schaltet bei `__banked`-Aufrufen über Port `52`
 um. Das Bild entsteht in einem Puffer bei `D000–DBB7` (normales Arbeits-RAM
-oberhalb der Programmdaten). Freier Platz: gemeinsam 236 Bytes, Bänke 0–3:
-161, 1938, 3580 und 2696 Bytes (in Bank 3 liegen zusätzlich die
+oberhalb der Programmdaten). Freier Platz: gemeinsam 232 Bytes, Bänke 0–3:
+153, 1938, 3616 und 2696 Bytes (in Bank 3 liegen zusätzlich die
 Sprachproben); freies RAM unter `D000`: 245 Bytes
 (768 Bytes Stack reserviert).
 

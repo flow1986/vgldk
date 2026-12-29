@@ -21,7 +21,7 @@ static const u16 step_loops[3] = {600, 200, 50};
 /* Sample table at a fixed address in bank 3, written by build_play_image.py */
 #define SAMPLE_TABLE 0xb000
 #define SPEECH_BANK 3
-#define SAMPLE_UGH 11
+#define SAMPLE_UGH 16
 
 __sfr __at 0x10 speech_control;
 __sfr __at 0x11 speech_data;
@@ -369,15 +369,16 @@ static void audio_poll(void) {
 
 /* Most urgent message first; combat noises only when nothing is waiting. */
 static void speak(void) {
-	static const u8 priority[12] = {
-		EV_VICTORY, EV_ROCKET, EV_NO, EV_YES, EV_LOST, EV_CONQUERED, EV_ATTACK,
-		EV_TOWER, EV_TECH, EV_DESIGN, EV_DEPLETED, EV_NO_RESOURCES
+	static const u8 priority[16] = {
+		EV_VICTORY, EV_DEFEAT, EV_ROCKET, EV_BROKEN, EV_ASK, EV_NO, EV_YES, EV_LOST,
+		EV_CONQUERED, EV_ATTACK, EV_TOWER, EV_TECH, EV_DESIGN, EV_BUILT,
+		EV_DEPLETED, EV_NO_RESOURCES
 	};
 	u8 i, event;
 	audio_poll();
 	if (audio_active) return;
 	if (g.events) {
-		for (i = 0; i < 12; i++) {
+		for (i = 0; i < 16; i++) {
 			event = priority[i];
 			if (!(g.events & (1u << event))) continue;
 			if (audio_start(event)) g.events &= ~(1u << event);

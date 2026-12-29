@@ -117,7 +117,11 @@ typedef unsigned short u16;
 #define EV_VICTORY 8
 #define EV_NO 9
 #define EV_YES 10
-#define EV_DEPLETED 14      /* 11..13 are the combat noises in the sample table */
+#define EV_ASK 11           /* a computer party asks for an alliance */
+#define EV_BROKEN 12        /* an ally left the player's alliance */
+#define EV_BUILT 13
+#define EV_DEPLETED 14
+#define EV_DEFEAT 15
 #define DEPLETED_STEPS 8    /* how long the message stays */
 
 #define RESULT_NONE 0

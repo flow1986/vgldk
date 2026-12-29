@@ -410,6 +410,7 @@ static void production(u8 field) {
 			c->build_plan = NO_PLAN;
 			c->build_progress = 0;
 			free_job(c, JOB_BUILD);
+			local_event(c->owner, EV_BUILT);
 			check_advance(field);
 		}
 	}
@@ -459,7 +460,7 @@ void game_step(void) __banked {
 		g.events |= 1u << EV_VICTORY;
 	} else if (!party_alive(PLAYER)) {
 		g.result = RESULT_LOST;
-		g.events |= 1u << EV_LOST;
+		g.events = 1u << EV_DEFEAT;     /* nothing else matters any more */
 	}
 	g.dirty = 1;
 }

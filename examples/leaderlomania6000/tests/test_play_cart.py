@@ -341,6 +341,18 @@ class PlayCartTest(unittest.TestCase):
         m.run_loops(3)
         self.assertEqual(bytes(m.cpu.memory[buffer:buffer + len(samples[14])]), samples[14])
 
+    def test_event_bits_play_their_sentence(self):
+        # EV_ bit of lm.h -> sample: request, broken, built, depleted, defeat
+        for event, sample in ((11, 15), (12, 16), (13, 17), (14, 14), (15, 18)):
+            m = Machine()
+            events = symbols["_g"] + 3
+            m.cpu.memory[events + 1] = 1 << (event - 8)
+            m.run_loops(3)
+            buffer = symbols["_speech_buffer"]
+            self.assertEqual(bytes(m.cpu.memory[buffer:buffer + len(samples[sample])]),
+                             samples[sample])
+            self.assertEqual(m.cpu.memory[events + 1], 0)
+
     def test_speech_is_copied_from_bank_three(self):
         m = Machine()
         events = symbols["_g"] + 3

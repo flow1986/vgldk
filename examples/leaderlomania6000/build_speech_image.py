@@ -13,8 +13,8 @@ from build_image import build, check_map
 HERE = Path(__file__).resolve().parent
 PAGE = 0x4000
 SLOT = 512
-COUNT = 15
-SPEECH_CART_COUNT = 14  # the last sample is only used by the play cart
+COUNT = 19
+SPEECH_CART_COUNT = 14  # later samples are only used by the play cart
 
 
 def samples_from_header():

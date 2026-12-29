@@ -33,6 +33,10 @@ SAMPLES = (
     ("AH", "Ah!"),
     ("KLONK", "Klonk!"),
     ("ROHSTOFF LEER", "Rohstoff erschöpft!"),
+    ("BUENDNIS ANFRAGE", "Bündnisanfrage!"),
+    ("BUENDNIS GEBROCHEN", "Bündnis gebrochen!"),
+    ("GEBAEUDE FERTIG", "Gebäude fertig!"),
+    ("NIEDERLAGE", "Niederlage!"),
 )
 
 
