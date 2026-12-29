@@ -252,11 +252,12 @@ static void panel(void) {
 		return;
 	}
 	if (ui.screen == SCREEN_RESOURCES) {
-		text(50, 24, "NAME P LG VOR");
-		text(116, 24, "NAME P LG VOR");
+		u8 k = 0;
 		for (i = 0; i < RES_COUNT; i++) {
-			x = i < 4 ? 50 : 116;
-			y = 34 + (i % 4) * 11;
+			if (!item_visible(i)) continue;
+			x = k < 4 ? 50 : 116;
+			y = 34 + (k % 4) * 11;
+			k++;
 			if (i == ui.item) box(x - 2, y - 2, 66, 10);
 			text(x, y, resource_name[i]);
 			if (i < R_KNOCH) text(x + 22, y, "--");
@@ -264,6 +265,9 @@ static void panel(void) {
 			number2(x + 32, y, own ? c->stock[i] : 0);
 			number3(x + 45, y, g.field[ui.sector].deposit[i]);
 		}
+		if (!k) text(50, 40, "KEINE ROHSTOFFE");
+		else text(50, 24, "NAME P LG VOR");
+		if (k > 4) text(116, 24, "NAME P LG VOR");
 		text(50, 79, terrain_names[g.field[ui.sector].terrain]);
 		text(90, 79, "W/S WAHL A/D LEUTE");
 		return;
@@ -288,6 +292,10 @@ static void panel(void) {
 		boxed_buttons("(S) WENIGER", "(W) MEHR");
 		break;
 	case SCREEN_RESEARCH:
+		if (d == NO_ITEM) {
+			text(50, 40, "NICHTS ZU ERFORSCHEN");
+			break;
+		}
 		item = design_item(d);
 		selector(item->name);
 		text(148, 26, d % 5 == DESIGN_DEF ? "(V)" : d % 5 == DESIGN_SHIELD ? "(R)" : "(A)");
@@ -392,6 +400,7 @@ static void status_line(void) {
 }
 
 void redraw(void) __banked {
+	ui_fix_item();
 	clear_screen();
 	map();
 	menu();

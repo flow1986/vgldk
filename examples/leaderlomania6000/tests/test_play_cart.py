@@ -190,6 +190,24 @@ class PlayCartTest(unittest.TestCase):
         m.run_loops(2)
         self.assertTrue(m.text(50, 14, "BAU"))
 
+    def test_resources_and_research_list_only_what_is_available(self):
+        m = Machine()
+        names = ["HOLZ", "STEN", "KNOCH", "ERZ", "KOHLE", "EISN", "OEL", "URAN"]
+        deposits = symbols["_g"] + 10 + 28 + 1    # field 1-2
+        expected = [n for i, n in enumerate(names) if m.cpu.memory[deposits + i]]
+        self.assertLess(len(expected), 8)
+        m.press(SCREEN_SCANS[3])
+        shown = []
+        for k in range(8):
+            x, y = (50, 34 + k * 11) if k < 4 else (116, 34 + (k - 4) * 11)
+            shown += [n for n in names if m.text(x, y, n)]
+        self.assertEqual(shown, expected)
+        m.press(SCREEN_SCANS[2])
+        for _ in range(16):
+            self.assertTrue(m.text(102, 46, "ERFORSCHBAR") or
+                            m.text(102, 46, "LABOR FEHLT"))
+            m.press(D)
+
     def test_speech_is_copied_from_bank_three(self):
         m = Machine()
         events = symbols["_g"] + 3

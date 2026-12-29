@@ -101,10 +101,10 @@ u8 design_check(u8 field, u8 design) __banked {
 	if (design >= DESIGNS || design_epoch(design) > 8 || design_epoch(design) > c->epoch)
 		return MSG_NOT_POSSIBLE;
 	if (c->designs & (1u << design)) return MSG_DONE;
-	if (design_epoch(design) >= 7 && !c->health[B_LAB]) return MSG_NEEDS_LAB;
 	item = design_item(design);
 	if (!recipe_possible(field, item->recipe[0]) && !recipe_possible(field, item->recipe[1]))
 		return MSG_NO_RESOURCES;
+	if (design_epoch(design) >= 7 && !c->health[B_LAB]) return MSG_NEEDS_LAB;
 	return MSG_OK;
 }
 

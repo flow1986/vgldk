@@ -8,10 +8,11 @@ Die Spielregeln stehen in [REGELN.md](REGELN.md).
 
 ## Spiel-Testcart: eine Insel gegen die KI
 
-[Spiel-Testcart herunterladen (27C512, 64 KiB)](out/leaderlomania-play-20261229-153420-114629Z.bin)
-– SHA-256 `41a93ec7175ddce6990201147c530b313fa1c2f8c4c8b34659e8eb9b7236f6bd`.
-Die vorige Version flackerte am Gerät; diese baut jedes Bild erst im RAM auf
-und kopiert es fertig auf das Display (am Gerät noch zu prüfen).
+[Spiel-Testcart herunterladen (27C512, 64 KiB)](out/leaderlomania-play-20261229-154432-079655Z.bin)
+– SHA-256 `f593c57726c6bb1b7d4cf95412b033e5746dee323e0555b6cf2219c92163c7dc`.
+Die Vorversion lief am Gerät ohne Flackern und Bildfehler, mit Sprache.
+Neu: Rohstoff- und Forschungsmenü zeigen nur, was auf dem Feld möglich ist
+(am Gerät noch zu prüfen). Bereits erforschte Baupläne stehen unter `L`.
 Vor dem Einsatz Gerätedaten und OneROM-Inhalt sichern; OneROM im
 **27C512-Modus**, Cart nur bei ausgeschaltetem Gerät stecken oder ziehen.
 Zu den Sprachausgabe-Risiken siehe den Hinweis beim Sprachtest weiter unten.
@@ -86,7 +87,7 @@ darüber liegt Bank 0 Eingabe, Bank 1 Bildschirmaufbau, Bank 2 Regeln, Bank 3
 KI und Sprachproben. SDCC schaltet bei `__banked`-Aufrufen über Port `52`
 um. Das Bild entsteht in einem Puffer bei `D000–DBB7` (normales Arbeits-RAM
 oberhalb der Programmdaten). Freier Platz: gemeinsam 78 Bytes, Bänke 0–3:
-7875, 3020, 625 und 2966 Bytes; freies RAM unter `CE00`: 268 Bytes
+7593, 2741, 627 und 2966 Bytes; freies RAM unter `CE00`: 268 Bytes
 (768 Bytes Stack reserviert).
 
 ```sh

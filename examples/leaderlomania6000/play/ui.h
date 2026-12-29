@@ -52,6 +52,7 @@
 
 #define MSG_UNIT 0x80       /* message shows the troop type in ui.unit */
 #define MESSAGE_LOOPS 1500
+#define NO_ITEM 0xff        /* nothing to choose on this screen */
 
 typedef struct {
 	u8 screen, sector, item, slot, target;
@@ -89,5 +90,7 @@ void redraw_map(void) __banked;
 /* bank 0 */
 void ui_init(void) __banked;
 void ui_key(u8 key) __banked;
+u8 item_visible(u8 item) __banked;  /* can it be mined/researched here? */
+void ui_fix_item(void) __banked;    /* moves off a hidden item */
 
 #endif

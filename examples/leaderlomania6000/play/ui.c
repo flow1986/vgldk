@@ -38,13 +38,45 @@ static void open_screen(u8 screen) {
 		report(MSG_NO_CASTLE);
 }
 
+u8 item_visible(u8 item) __banked {
+	castle_t *c = &g.castle[ui.sector];
+	u8 state;
+	if (ui.screen == SCREEN_RESOURCES)
+		return g.field[ui.sector].deposit[item] ||
+			(c->owner == PLAYER && c->stock[item]);
+	if (ui.screen == SCREEN_RESEARCH && c->owner == PLAYER) {
+		if (item == c->research_plan) return 1;
+		state = design_check(ui.sector, item);
+		/* a laboratory can still be built, like a mine for resources */
+		return state == MSG_OK || state == MSG_NEEDS_LAB;
+	}
+	return 1;
+}
+
+static void step_item(u8 back) {
+	u8 n = item_count(), i = ui.item, k;
+	for (k = 0; k < n; k++) {
+		if (back) i = i && i < n ? i - 1 : n - 1;
+		else i = i + 1 < n ? i + 1 : 0;
+		if (item_visible(i)) {
+			ui.item = i;
+			return;
+		}
+	}
+	ui.item = NO_ITEM;
+}
+
+void ui_fix_item(void) __banked {
+	if (ui.item == NO_ITEM || !item_visible(ui.item)) step_item(0);
+}
+
 static void next_item(void) {
-	ui.item = ui.item + 1 >= item_count() ? 0 : ui.item + 1;
+	step_item(0);
 	report(MSG_OK);
 }
 
 static void previous_item(void) {
-	ui.item = ui.item ? ui.item - 1 : item_count() - 1;
+	step_item(1);
 	report(MSG_OK);
 }
 
@@ -63,6 +95,7 @@ static void select_sector(u8 sector) {
 
 static void adjust(u8 add) {
 	castle_t *c = &g.castle[ui.sector];
+	if (ui.item == NO_ITEM) return;
 	/* "more people" without a plan starts the one on screen */
 	if (add && c->owner == PLAYER &&
 	    ((ui.screen == SCREEN_BUILD && c->build_plan == NO_PLAN) ||
@@ -103,6 +136,7 @@ static void adjust(u8 add) {
 }
 
 static void toggle_plan(void) {
+	if (ui.item == NO_ITEM) return;
 	if (ui.screen == SCREEN_BUILD) command(CMD_BUILD_PLAN, ui.item + 1);
 	else if (ui.screen == SCREEN_RESEARCH) command(CMD_RESEARCH_PLAN, ui.item);
 	else if (ui.screen == SCREEN_FACTORY) command(CMD_PRODUCT, ui.item);
@@ -136,8 +170,16 @@ static void click(void) {
 			show_troop((y - 12) / 9, x < 85 ? PLAYER : ENEMY);
 	} else if (s == SCREEN_RESOURCES) {
 		if (x >= 48 && x < 182 && y >= 32 && y < 76) {
+			u8 i;
 			entry = (y - 32) / 11 + (x >= 114 ? 4 : 0);
-			if (entry < RES_COUNT) ui.item = entry;
+			/* the list shows only visible resources */
+			for (i = 0; i < RES_COUNT; i++) {
+				if (!item_visible(i)) continue;
+				if (!entry--) {
+					ui.item = i;
+					break;
+				}
+			}
 		}
 	} else if (y >= 23 && y < 34 && s != SCREEN_MOVE) {
 		if (x >= 48 && x < 69) previous_item();
