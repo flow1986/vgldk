@@ -92,13 +92,22 @@ void audio_poll(void);
 void power_off(void);
 /* one byte of the word processor's RAM bank 3; never written */
 u8 doc_byte(u16 address);
+void doc_poke(u16 address, u16 value);
 
 /* island.c (bank 3): the word processor's text */
 #define NO_DOCUMENT 0xffff
 extern u8 island_broken;    /* unreadable islands */
 extern u8 island_land;      /* land fields of the loaded island */
 u16 doc_open(void) __banked;            /* characters, or NO_DOCUMENT */
-u8 doc_has_save(void) __banked;
+#define SAVE_NONE 0
+#define SAVE_BROKEN 0xffff
+u16 save_state(void) __banked;          /* number of the save, or SAVE_... */
+#define SAVE_OK 0
+#define SAVE_NO_DOCUMENT 1
+#define SAVE_DAMAGED 2                  /* left as it is */
+#define SAVE_FULL 3
+#define SAVE_FAILED 4                   /* did not read back */
+u8 save_write(void) __banked;           /* appends or replaces the test save */
 u8 find_island(u8 wanted) __banked;     /* count; loads one into setup */
 
 /* bank 2 */

@@ -443,6 +443,21 @@ u8 doc_byte(u16 address) __naked {
 	__endasm;
 }
 
+void doc_poke(u16 address, u16 value) __naked {
+	(void)address;          /* passed in HL */
+	(void)value;            /* passed in DE, only E is stored */
+	__asm
+	in	a, (0x53)
+	ld	d, a
+	ld	a, #3
+	out	(0x53), a
+	ld	(hl), e
+	ld	a, d
+	out	(0x53), a
+	ret
+	__endasm;
+}
+
 static void handle_key(u8 key) {
 	u16 limit, interval;
 	if (!key) {

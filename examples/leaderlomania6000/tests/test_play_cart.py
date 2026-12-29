@@ -65,6 +65,11 @@ class Machine:
             self.press(ENTER)
             self.press(ENTER)
 
+    def document(self):
+        """The text as the word processor would show it."""
+        bank = self.ram[3]
+        return bytes(bank[8:int.from_bytes(bank[6:8], "little") - 0xc000])
+
     def input(self, port):
         port &= 0xff
         if port == 0x10:
@@ -430,7 +435,7 @@ class MenuTest(unittest.TestCase):
         m.press(W)
         m.press(W)
         m.press(ENTER)
-        self.assertTrue(m.text(70, 16, "KEIN DOKUMENT IM SPEICHER"))
+        self.assertTrue(m.text(70, 14, "KEIN DOKUMENT IM SPEICHER"))
         m.press(ENTER)
         self.assertEqual([self.game(m, G_LEVEL + p) for p in range(4)], [2] * 4)
         self.assertTrue(m.text(72, 2, "EPO:1"))
@@ -443,16 +448,47 @@ class MenuTest(unittest.TestCase):
         m = Machine(self.ISLANDS, menu=True, ram_bank=3)
         self.assert_document_untouched(m)
 
-    def test_campaign_offers_to_continue_a_saved_game(self):
-        m = Machine(b"spielstand 1\r", menu=True)
+    def test_campaign_saves_behind_the_islands_and_reads_after_restart(self):
+        m = Machine(self.ISLANDS, menu=True)
         m.press(ENTER)
-        self.assertTrue(m.text(82, 28, "SPIELSTAND GEFUNDEN"))
-        self.assertTrue(m.text(108, 58, "WEITER"))
+        self.assertTrue(m.text(84, 30, "SPIELSTAND: KEINER"))
+        m.press(ENTER)                              # write
+        self.assertTrue(m.text(98, 70, "GESPEICHERT"))
+        self.assertTrue(m.text(140, 30, "001"))
+        self.assertTrue(m.text(126, 22, "02"))      # islands unchanged
+        saved = m.document()
+        self.assertTrue(saved.startswith(self.ISLANDS + b"\rSPIELSTAND\rNR 001\r"))
+        self.assertTrue(saved.endswith(b"\rENDE\r"))
+
+        later = saved + b"Insel 9\rFFFF\rFFFF\rFFFF\rFFFF\r"
+        m = Machine(later, menu=True)               # text typed behind the save
+        m.press(ENTER)
+        self.assertTrue(m.text(140, 30, "001"))
+        self.assertTrue(m.text(126, 22, "03"))
+        m.press(W)
+        m.press(ENTER)                              # replace in place
+        self.assertEqual(m.document(), later.replace(b"NR 001", b"NR 002"))
         m.press(S)
         m.press(ENTER)
-        self.assertEqual(self.castle_owners(m)[0], 0)
         self.assertEqual(self.castle_owners(m)[15], 2)
-        self.assert_document_untouched(m)
+
+    def test_campaign_leaves_a_changed_save_and_a_full_text_alone(self):
+        for text, label in ((b"spielstand 1\r", "STAND VERAENDERT"),
+                            (b"x" * (0xdc08 - 0xc008 - 20), "KEIN PLATZ")):
+            m = Machine(text, menu=True)
+            m.press(ENTER)
+            if label == "STAND VERAENDERT":
+                m.press(W)                          # a found save preselects start
+            m.press(ENTER)
+            self.assertEqual(m.document(), text, label)
+
+    def test_campaign_without_a_document_writes_nothing(self):
+        m = Machine(menu=True)
+        m.press(ENTER)
+        m.press(W)
+        m.press(ENTER)
+        self.assertTrue(m.text(54, 70, "KEIN DOKUMENT: NICHTS GESCHRIEBEN"))
+        self.assertEqual(m.ram[3], m.document_bank)
 
     def test_editor_without_island_explains_the_format(self):
         for document in (None, b"Hallo\r"):

@@ -9,11 +9,12 @@ Die Spielregeln stehen in [REGELN.md](REGELN.md).
 
 ## Spiel-Testcart
 
-[Spiel-Testcart herunterladen (27C512, 64 KiB)](out/leaderlomania-play-20261229-222938-311402Z.bin)
-– SHA-256 `602059f7d7f2aec8ff59eb38ab78fd0c53186558cb10cf4ee46f99c729b63232`.
-Die Vorversion lief am Gerät: Hauptmenü, Kampagnenstart und das Einlesen einer
-Textdatei funktionieren.
-Neu: Startfeldwahl im Editor. Vor dem Einsatz Gerätedaten und OneROM-Inhalt
+[Spiel-Testcart herunterladen (27C512, 64 KiB)](out/leaderlomania-play-20261229-223807-920397Z.bin)
+– SHA-256 `47dd265e2c44fc205826ae4398ac25229af58880e0abd927e32691bfa2731926`.
+Die Vorversion lief am Gerät einschließlich Editorinseln und Startfeldwahl.
+Neu: Speichertest im Kampagnenmenü. **Diese Version schreibt auf Wunsch in das
+Dokument der Textverarbeitung** – vorher eine Kopie der Inseltexte notieren.
+Vor dem Einsatz Gerätedaten und OneROM-Inhalt
 sichern; OneROM im **27C512-Modus**, Cart nur bei ausgeschaltetem Gerät stecken
 oder ziehen.
 Zu den Sprachausgabe-Risiken siehe den Hinweis beim Sprachtest weiter unten.
@@ -22,10 +23,8 @@ Zu den Sprachausgabe-Risiken siehe den Hinweis beim Sprachtest weiter unten.
 
 `W`/`S` wählt, `ENTER` oder Leertaste bestätigt, `ESC` geht zurück.
 
-* **Kampagne:** liest das Dokument der Textverarbeitung und sucht einen
-  Spielstand (eine Zeile, die mit `SPIELSTAND` beginnt). Ohne Spielstand gibt
-  es „NEU BEGINNEN“, sonst „NEU“ oder „WEITER“. Die Kampagne selbst fehlt noch:
-  alle drei starten das bisherige Testlevel. Gespeichert wird nichts.
+* **Kampagne:** noch nicht vorhanden. Das Menü ist vorläufig der
+  [Speichertest](#speichertest) und startet das bisherige Testlevel.
 * **Editor:** spielt eine Insel aus dem Dokument (siehe unten): Insel wählen,
   dann Startleute (`A`/`D`, Zehnerschritte, 1–999) und KI-Gegner (1–3, höchstens
   Landfelder − 1) einstellen, dann die Startfelder wählen.

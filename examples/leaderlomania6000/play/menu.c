@@ -8,6 +8,7 @@ static const char terrain_codes[] = "WFEGDS";  /* index = terrain */
 static const char *const level_names[] = {"LEICHT", "MITTEL", "SCHWER"};
 
 static u8 selected;  /* row of the current menu */
+#define IDLE 0xff
 
 static void center(u8 y, const char *s) {
 	u8 length = 0;
@@ -78,33 +79,48 @@ static void document_info(u8 y, u16 length) {
 	}
 }
 
-/* The campaign only looks for a saved game yet and starts the test island. */
+/* The campaign is not there yet: this screen tests the saved game in the
+ * word processor's text and starts the test island. */
 static u8 campaign(void) {
-	u16 length = doc_open();
-	u8 saved = doc_has_save(), key;
-	selected = 0;
+	static const char *const results[] = {
+		"GESPEICHERT", "KEIN DOKUMENT: NICHTS GESCHRIEBEN",
+		"STAND VERAENDERT: NICHTS GESCHRIEBEN",
+		"KEIN PLATZ: NICHTS GESCHRIEBEN", "SCHREIBEN FEHLGESCHLAGEN"
+	};
+	u16 length = doc_open(), save;
+	u8 key, islands, result = IDLE;
+	selected = length == NO_DOCUMENT || save_state() != SAVE_NONE;
 	for (;;) {
-		frame("KAMPAGNE");
-		document_info(16, length);
-		if (saved) {
-			center(28, "SPIELSTAND GEFUNDEN");
-			item(44, "NEU", 0);
-			item(58, "WEITER", 1);
-		} else {
-			center(28, "KEIN SPIELSTAND");
-			item(44, "NEU BEGINNEN", 0);
+		length = doc_open();
+		islands = find_island(IDLE);
+		save = save_state();
+		frame("KAMPAGNE: SPEICHERTEST");
+		document_info(14, length);
+		text(94, 22, "INSELN:");
+		number2(126, 22, islands);
+		if (save == SAVE_NONE) center(30, "SPIELSTAND: KEINER");
+		else if (save == SAVE_BROKEN) center(30, "SPIELSTAND: VERAENDERT");
+		else {
+			text(84, 30, "SPIELSTAND NR");
+			number3(140, 30, save);
+			text(156, 30, "OK");
 		}
-		center(74, "KAMPAGNE FOLGT NOCH: ES STARTET");
-		center(81, "DAS BISHERIGE TESTLEVEL");
+		item(42, "TESTDATEN SPEICHERN", 0);
+		item(55, "TESTLEVEL STARTEN", 1);
+		if (result != IDLE) center(70, results[result]);
+		center(81, "KAMPAGNE SELBST FOLGT NOCH");
 		center(90, "(ENTER) OK   (ESC) ZURUECK");
 		key = wait_key();
 		if (key == K_ESCAPE) return 0;
 		if (key == K_ENTER) {
-			setup.custom = 0;
-			game_new();
-			return 1;
+			if (selected) {
+				setup.custom = 0;
+				game_new();
+				return 1;
+			}
+			result = save_write();
 		}
-		choose(key, saved ? 2 : 1);
+		choose(key, 2);
 	}
 }
 

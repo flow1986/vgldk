@@ -53,11 +53,72 @@ static u8 starts_with(const char *word) {
 	return 1;
 }
 
-u8 doc_has_save(void) __banked {
+/* The test save has a fixed length, so it can be replaced where it is
+ * without moving the islands. The digits are its number. */
+static const char save_block[] =
+	"SPIELSTAND\rNR 000\rEPOCHE 1 KARTE 1\rLEUTE 100 100 100 100\r"
+	"ABCDEFGHIJKLMNOPQRSTUVWXYZ\rENDE\r";
+#define SAVE_LENGTH (sizeof(save_block) - 1)
+#define SAVE_DIGITS 14          /* position of the number */
+/* writing up to here was tried on the device; the editor uses DCA0 */
+#define SAVE_END 0xdc08
+
+static u16 save_at;             /* first byte of the save in the document */
+
+u16 save_state(void) __banked {
+	u16 i, number = 0;
+	u8 c;
+	save_at = 0;
 	doc_open();
-	while (doc_line())
-		if (starts_with("SPIELSTAND")) return 1;
-	return 0;
+	for (;;) {
+		i = doc_pos;
+		if (!doc_line()) return SAVE_NONE;
+		if (starts_with("SPIELSTAND")) break;
+	}
+	save_at = i;
+	if (save_at + SAVE_LENGTH > doc_end) return SAVE_BROKEN;
+	for (i = 0; i < SAVE_LENGTH; i++) {
+		c = doc_byte(save_at + i);
+		if (i >= SAVE_DIGITS && i < SAVE_DIGITS + 3) {
+			if (c < '0' || c > '9') return SAVE_BROKEN;
+			number = number * 10 + c - '0';
+		} else if (c != save_block[i]) return SAVE_BROKEN;
+	}
+	return number ? number : SAVE_BROKEN;
+}
+
+u8 save_write(void) __banked {
+	u16 i, at, number, end;
+	u8 c, digit[3];
+	if (doc_open() == NO_DOCUMENT) return SAVE_NO_DOCUMENT;
+	number = save_state();
+	if (number == SAVE_BROKEN) return SAVE_DAMAGED;
+	end = doc_end;
+	if (number) at = save_at;
+	else {
+		at = end;
+		/* the block starts on a line of its own */
+		if (at != doc_word(0xc004) && doc_byte(at - 1) != '\r') at++;
+	}
+	if (at + SAVE_LENGTH > SAVE_END) return SAVE_FULL;
+	number = number >= 999 ? 1 : number + 1;
+	digit[0] = '0' + number / 100;
+	digit[1] = '0' + number / 10 % 10;
+	digit[2] = '0' + number % 10;
+	if (!save_at && at != end) doc_poke(end, '\r');
+	for (i = 0; i < SAVE_LENGTH; i++) {
+		c = i >= SAVE_DIGITS && i < SAVE_DIGITS + 3 ?
+			digit[(u8)(i - SAVE_DIGITS)] : save_block[i];
+		doc_poke(at + i, c);
+		if (doc_byte(at + i) != c) return SAVE_FAILED;
+	}
+	/* the end pointer last: until then the editor sees the old text */
+	if (at + SAVE_LENGTH > end) {
+		end = at + SAVE_LENGTH;
+		doc_poke(0xc006, end & 0xff);
+		doc_poke(0xc007, end >> 8);
+	}
+	return save_state() == number ? SAVE_OK : SAVE_FAILED;
 }
 
 static u16 line_number(void) {
