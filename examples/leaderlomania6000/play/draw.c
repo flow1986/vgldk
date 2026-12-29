@@ -286,7 +286,7 @@ static void panel(void) {
 		for (i = 1; i < TROOP_TYPES; i++)
 			if (g.troops[ui.sector][PLAYER][i] && is_rocket_troop(i)) rocket = 1;
 		if (rocket) text(50, 50, "NUR DIE RAKETE STARTET!");
-		text(50, 61, "ZIEL AUF KARTE");
+		text(50, 61, "ZIEL: 2X ENTER  ESC: ENDE");
 		box(118, 71, 62, 12);
 		text(122, 74, "(W) SENDEN");
 		return;

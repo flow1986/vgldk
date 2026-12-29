@@ -266,6 +266,36 @@ class PlayCartTest(unittest.TestCase):
             self.assertTrue(m.text(230, 86, count), teams)
             self.assertEqual(m.text(146, 38, "MIT"), partners, teams)
 
+    def test_second_enter_moves_troops_and_follows_them(self):
+        m = Machine()
+        g = symbols["_g"]
+        field = lambda i: g + 26 + i * 40
+        troops = symbols["_g"] + 2474 - 16 * 4 * 10
+        land = [i for i in range(16) if m.cpu.memory[field(i)] != 0]
+        self.assertIn(0, land)
+
+        def click(i):
+            m.cpu.memory[symbols["_ui"] + 13] = 6 + (i % 4) * 9
+            m.cpu.memory[symbols["_ui"] + 14] = 14 + (i // 4) * 9
+            m.press(0x3d)  # ENTER
+
+        # a chain of two neighbouring fields next to the start field
+        first, second = next(
+            (a, b) for a in (1, 4, 5) for b in land
+            if a in land and b not in (0, a) and abs(a % 4 - b % 4) <= 1 and abs(a // 4 - b // 4) <= 1)
+        m.cpu.memory[troops] = 7
+        m.press(SCREEN_SCANS[5])
+        here = 0
+        for target in (first, second):
+            click(target)
+            self.assertEqual(m.byte("ui", 4), target)
+            self.assertEqual(m.cpu.memory[troops + here * 40], 7)
+            click(target)
+            self.assertEqual(m.cpu.memory[troops + here * 40], 0)
+            self.assertEqual(m.cpu.memory[troops + target * 40], 7)
+            self.assertEqual((m.screen(), m.byte("ui", 1), m.byte("ui", 4)), (5, target, 0xff))
+            here = target
+
     def test_speech_is_copied_from_bank_three(self):
         m = Machine()
         events = symbols["_g"] + 3

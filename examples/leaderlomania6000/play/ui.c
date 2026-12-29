@@ -118,9 +118,26 @@ static void previous_item(void) {
 	report(MSG_OK);
 }
 
+/* The active field follows the troops, so they can be led on right away. */
+static void send_troops(void) {
+	u8 flying = g.rocket_time;
+	if (ui.target == NOBODY) {
+		report(MSG_BAD_TARGET);
+		return;
+	}
+	if (command(CMD_MOVE, ui.target) != MSG_OK) return;
+	/* a launched rocket takes no troops with it */
+	if (g.rocket_time == flying) ui.sector = ui.target;
+	ui.target = NOBODY;
+}
+
 static void select_sector(u8 sector) {
 	if (g.field[sector].terrain == TERRAIN_WATER) {
 		report(MSG_WATER);
+		return;
+	}
+	if (ui.screen == SCREEN_MOVE && sector == ui.target) {
+		send_troops();
 		return;
 	}
 	if (ui.screen == SCREEN_MOVE && sector != ui.sector) ui.target = sector;
@@ -171,9 +188,7 @@ static void adjust(u8 add) {
 		else command(CMD_BREAK, 0);
 		break;
 	case SCREEN_MOVE:
-		if (!add) break;
-		if (ui.target == NOBODY) report(MSG_BAD_TARGET);
-		else if (command(CMD_MOVE, ui.target) == MSG_OK) ui.screen = SCREEN_OVERVIEW;
+		if (add) send_troops();
 		break;
 	}
 }
