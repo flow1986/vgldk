@@ -239,7 +239,8 @@ u8 read_key(void) {
 	if (pressed(0x60)) return K_DOWN;
 	if (pressed(0x58)) return K_LEFT;
 	if (pressed(0x68)) return K_RIGHT;
-	if (pressed(0x3d)) return K_ENTER;
+	/* the space bar is Enter for the left thumb */
+	if (pressed(0x3d) || pressed(0x40)) return K_ENTER;
 	if (pressed(0x2a)) return K_ESCAPE;
 	if (pressed(0x2e)) return K_BUILD;
 	if (pressed(0x3c)) return K_RESEARCH;
@@ -249,7 +250,7 @@ u8 read_key(void) {
 	if (pressed(0x0e) || pressed(0x1b)) return K_MOVE;
 	if (pressed(0x26)) return K_DEFENSE;
 	if (pressed(0x03)) return K_REPAIR;
-	if (pressed(0x05) || pressed(0x40)) return K_SPEED;
+	if (pressed(0x05)) return K_SPEED;
 	if (pressed(0x1e)) return K_CURSOR_SPEED;
 	if (pressed(0x3e)) return K_FACTORY;
 	if (pressed(0x25)) return K_BLUEPRINTS;

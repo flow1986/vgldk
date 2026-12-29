@@ -274,10 +274,10 @@ class PlayCartTest(unittest.TestCase):
         land = [i for i in range(16) if m.cpu.memory[field(i)] != 0]
         self.assertIn(0, land)
 
-        def click(i):
+        def click(i, scan):
             m.cpu.memory[symbols["_ui"] + 13] = 6 + (i % 4) * 9
             m.cpu.memory[symbols["_ui"] + 14] = 14 + (i // 4) * 9
-            m.press(0x3d)  # ENTER
+            m.press(scan)
 
         # a chain of two neighbouring fields next to the start field
         first, second = next(
@@ -287,10 +287,10 @@ class PlayCartTest(unittest.TestCase):
         m.press(SCREEN_SCANS[5])
         here = 0
         for target in (first, second):
-            click(target)
+            click(target, 0x3d)  # ENTER
             self.assertEqual(m.byte("ui", 4), target)
             self.assertEqual(m.cpu.memory[troops + here * 40], 7)
-            click(target)
+            click(target, 0x40)  # the space bar does the same
             self.assertEqual(m.cpu.memory[troops + here * 40], 0)
             self.assertEqual(m.cpu.memory[troops + target * 40], 7)
             self.assertEqual((m.screen(), m.byte("ui", 1), m.byte("ui", 4)), (5, target, 0xff))

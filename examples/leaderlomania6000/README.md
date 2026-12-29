@@ -8,8 +8,8 @@ Die Spielregeln stehen in [REGELN.md](REGELN.md).
 
 ## Spiel-Testcart: eine Insel gegen drei Gegner
 
-[Spiel-Testcart herunterladen (27C512, 64 KiB)](out/leaderlomania-play-20261229-213239-605436Z.bin)
-– SHA-256 `c9ce8aa002f2d6bfde911138aeff245ecd026bcdffa02ccdda334f09b8fab16c`.
+[Spiel-Testcart herunterladen (27C512, 64 KiB)](out/leaderlomania-play-20261229-213518-508399Z.bin)
+– SHA-256 `cf1272d62c6aa3a78d0a3716908e7732cb913c4967c8a8ee61f059f6f85a6d39`.
 Die Vorversionen liefen am Gerät ohne Flackern und Bildfehler, mit Sprache.
 Neu: Startepoche 1, drei Gegner auf Stufe „leicht“, Bündnisse, schnellerer
 Cursor. Vor dem Einsatz Gerätedaten und OneROM-Inhalt sichern; OneROM im
@@ -40,7 +40,7 @@ Bildschirm steht hinter „MIT“, wer mit wem verbündet ist. Regeln:
 
 | Taste | Wirkung |
 |---|---|
-| Pfeile, `ENTER` | Cursor bewegen, anklicken (Karte, Menü, Schaltflächen) |
+| Pfeile, `ENTER` / Leertaste | Cursor bewegen, anklicken (Karte, Menü, Schaltflächen) |
 | `B` `F` `R` `T` `Z` `V` `E` `M` `L` | Bau, Forschung, Rohstoffe, Truppen, Ziehen, Verteidigung, Reparieren, Fabrik, Baupläne |
 | `ESC` | zurück zur Übersicht |
 | `A` / `D` | vorheriger / nächster Eintrag (Rohstoffe: weniger / mehr Leute) |
