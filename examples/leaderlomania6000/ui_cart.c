@@ -33,7 +33,7 @@
 #define K_DEFENSE 26
 #define K_REPAIR 27
 #define K_SPEED 28
-#define K_RECALL_ALL 29
+#define K_SLOT 29
 #define K_FAST_W 30
 #define K_FAST_S 31
 #define K_FAST_A 32
@@ -41,6 +41,7 @@
 #define K_CURSOR_SPEED 34
 #define K_FACTORY 35
 #define K_BLUEPRINTS 36
+#define K_RECALL_ALL 37
 
 #define STACK_SIZE 768
 byte stack_arena[STACK_SIZE];
@@ -442,7 +443,7 @@ static void panel(void) {
 		number3(78, 39, ui.weapons[ui.item]);
 		text(100, 39, "FELD:");
 		number2(120, 39, ui.troops[ui.sector][ui.item]);
-		text(50, 51, "(H) ALLE IN BURG");
+		text(50, 51, "(U) ALLE IN BURG");
 		text(50, 61, "(N) TEST-VORRAT +1");
 	} else {
 		if (ui.screen == UI_RESEARCH)
@@ -584,8 +585,8 @@ void process_key(byte key) {
 	else if (key == K_CURSOR_SPEED)
 		ui.cursor_speed = ui.cursor_speed == 3 ? 1 : ui.cursor_speed + 1;
 	else if (key == K_RECALL_ALL && ui.screen == UI_ARMY) ui_recall_all();
-	else if (key == K_RECALL_ALL && ui.screen == UI_DEFENSE) ui_next_slot();
-	else if (key == K_RECALL_ALL && ui.screen == UI_FACTORY) ui_order_amount(0);
+	else if (key == K_SLOT && ui.screen == UI_DEFENSE) ui_next_slot();
+	else if (key == K_SLOT && ui.screen == UI_FACTORY) ui_order_amount(0);
 	else if (key == K_NAMES && ui.screen == UI_FACTORY) ui_order_amount(1);
 	else if (key == K_NAMES && ui.screen == UI_OVERVIEW) ui.names ^= 1;
 	else if (key == K_NAMES) ui_produce_weapon();
@@ -664,7 +665,8 @@ byte read_key(void) {
 	if (pressed(0x3b)) return K_PLAN;
 	if (pressed(0x16)) return K_RESET;
 	if (pressed(0x32)) return K_DIAG;
-	if (pressed(0x0d)) return K_RECALL_ALL;
+	if (pressed(0x0d)) return K_SLOT;
+	if (pressed(0x23)) return K_RECALL_ALL;
 	return 0;
 }
 

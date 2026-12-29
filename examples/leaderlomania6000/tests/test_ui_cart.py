@@ -201,7 +201,8 @@ class UICartTest(unittest.TestCase):
                                (0x0B, 9), (0x13, 10), (0x3A, 22), (0x2C, 23),
                                (0x24, 24), (0x34, 25), (0x16, 16),
                                (0x26, 26), (0x03, 27), (0x40, 28), (0x05, 28),
-                               (0x0D, 29), (0x1E, 34), (0x3E, 35), (0x25, 36)):
+                               (0x0D, 29), (0x1E, 34), (0x3E, 35), (0x25, 36),
+                               (0x23, 37)):
             with self.subTest(scan=scan):
                 cpu = Z80Machine()
                 cpu.set_memory_block(0x8000, image[:0x4000])
@@ -581,8 +582,22 @@ class UICartTest(unittest.TestCase):
                  if common["pixel"](m.cpu, x, y)]
         self.assertEqual(len(water), 10)
         m.call("process_key", 10)
-        self.assert_text(m, 50, 51, "(H) ALLE IN BURG")
+        self.assert_text(m, 50, 51, "(U) ALLE IN BURG")
         m.click(54, 51)
+        self.assertEqual((m.state(FREE), m.state(WEAPONS), m.state(TROOPS)), (87, 73, 0))
+        self.assertEqual(m.state(WEAPONS + 2), 6)
+        self.assertEqual(m.state(TROOPS + 1), 0)
+
+    def test_bulk_recall_uses_u_not_factory_or_defense_key(self):
+        m = Machine()
+        m.call("process_key", 10)
+        m.call("process_key", 29)
+        self.assertEqual((m.state(FREE), m.state(TROOPS)), (75, 3))
+        m.call("process_key", 35)
+        self.assertEqual(m.state(0), 8)
+        self.assertEqual((m.state(FREE), m.state(TROOPS)), (75, 3))
+        m.call("process_key", 10)
+        m.call("process_key", 37)
         self.assertEqual((m.state(FREE), m.state(WEAPONS), m.state(TROOPS)), (87, 73, 0))
         self.assertEqual(m.state(WEAPONS + 2), 6)
         self.assertEqual(m.state(TROOPS + 1), 0)

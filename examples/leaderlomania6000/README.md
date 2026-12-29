@@ -10,9 +10,9 @@ nicht automatisch für neuere Carts.
 
 ## Neue UI-Testcart: Menüs und Waffenrückgabe
 
-[UI-Testcart herunterladen](out/leaderlomania-ui-20261229-031208-407370Z.bin)
+[UI-Testcart herunterladen](out/leaderlomania-ui-20261229-032052-660299Z.bin)
 – 65.536 Bytes, SHA-256
-`b2568a563bb63fcf08dccb1176c0e3bc3c831f5bb03842da73bb2981a0598882`.
+`acae66584d9916d29b9c7d12157db22791d605f6d6616f9d47f1cd580c791d6d`.
 
 **Vorher sichern:** Gerätedaten und vorhandenen OneROM-Inhalt sichern; der
 Cartridge-Start verändert RAM und Bildschirm. OneROM als **27C512**
@@ -71,7 +71,7 @@ Bei Hängenbleiben oder unerwartetem Verhalten ausschalten.
   | `B` | Bau | Projekt mit `A`/`D` wählen, mit `P` oder Klick auf `PLAN` starten/abwählen; mit `W`/`S` Bauleute zuteilen/zurücknehmen. Fertige Gebäude erscheinen in der Mitte. |
   | `F` | Forschung | Forschungsziel mit `A`/`D` wählen, `P` oder `PLAN`; mit `W`/`S` Forschende zuteilen/zurücknehmen. `(A)` bezeichnet Angriffs-, `(V)` Verteidigungsbeispiele und `(R)` den Reparaturschild. |
   | `R` | Rohstoffe | Acht Beispiele in zwei Spalten: `NAME`, Personen `P`, Gebäudetyp `TYP` und abgebaute Menge `M`. `W`/`S` wählt den Rohstoff, alternativ anklicken; `A`/`D` nimmt Personen zurück bzw. teilt sie zu. `OFF` bedeutet offen, `MIN` Mine. |
-  | `T` | Truppen | Waffentyp mit `A`/`D` wählen; `W` rüstet eine freie Person aus, `S` holt eine Person dieses Typs vom Feld in die Burg. `H` oder Klick auf `ALLE IN BURG` holt alle eigenen Typen zurück. Waffen bleiben nach Typ im Lager. `N` erzeugt eine Testwaffe. |
+  | `T` | Truppen | Waffentyp mit `A`/`D` wählen; `W` rüstet eine freie Person aus, `S` holt eine Person dieses Typs vom Feld in die Burg. `U` oder Klick auf `ALLE IN BURG` holt alle eigenen Typen zurück. Waffen bleiben nach Typ im Lager. `N` erzeugt eine Testwaffe. |
   | `Z` | Bewegung | Erst Ausgangsfeld wählen, Menü öffnen und ein waagerecht oder senkrecht benachbartes Landfeld anklicken. `W` oder Klick auf `SENDEN` bewegt **alle eigenen Truppentypen** gemeinsam. Bei Platzmangel für einen Typ wird die ganze Bewegung abgelehnt. |
   | `V` | Verteidigung | Typ mit `A`/`D` wählen, mit `H` oder Klick auf `(H) PLATZ` einen der acht Plätze auswählen. `W` besetzt ihn mit einer freien Person und einem Verteidigungsgerät aus dem Lager, `S` holt beides zurück. Das zugehörige Gebäude muss existieren. |
   | `E` | R(E)PAR | Eigenes Gebäude mit `A`/`D` wählen; `W` repariert 10 Zustandspunkte bis höchstens 99. Die Demo kostet dafür einen Schild und ein Holz. |
@@ -110,7 +110,7 @@ Bei Hängenbleiben oder unerwartetem Verhalten ausschalten.
    geht in die Burg, eine Person wird frei und eine Keule kommt ins Lager.
 2. `W` drücken: Dieselbe Art Waffe wird aus dem Vorrat wieder ausgegeben;
    in dieser Demo werden dabei keine Rohstoffe berechnet.
-3. `H` drücken: Alle eigenen Truppentypen auf `1-1` kehren gemeinsam in die
+3. `U` drücken: Alle eigenen Truppentypen auf `1-1` kehren gemeinsam in die
    Burg zurück. Mit `W` und Waffenauswahl können sie wieder ausgerüstet
    werden.
 4. Für den automatischen Burgbau mit `ESC`, `Z` das rechte Nachbarfeld
@@ -192,8 +192,8 @@ Die vier Gebäude-Sprites werden epochenübergreifend wiederverwendet. Ihre
 Vorlagen belegen jeweils 8 Bytes (8×8 monochrom) und werden für die Übersicht
 auf 16×16 Bildpunkte vergrößert. Vier alternative Vorlagen kosteten je
 zusätzlicher Epoche 32 Bytes reine Bilddaten; Auswahlcode und Tabellen kämen
-hinzu. Das aktuelle UI belegt 16.250 Bytes `_CODE` in der ersten Bank,
-zzgl. 32 Bytes vor Codebeginn. Von 16.384 Bytes bleiben dort nur 102 Bytes;
+hinzu. Das aktuelle UI belegt 16.264 Bytes `_CODE` in der ersten Bank,
+zzgl. 32 Bytes vor Codebeginn. Von 16.384 Bytes bleiben dort nur 88 Bytes;
 die drei weiteren Banken enthalten zusammen 49.152 ungenutzte Bytes. Diese
 sind erst nach sicher implementiertem Bankwechsel nutzbar.
 
