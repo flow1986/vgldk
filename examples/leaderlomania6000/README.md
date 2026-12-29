@@ -8,8 +8,8 @@ Die Spielregeln stehen in [REGELN.md](REGELN.md).
 
 ## Spiel-Testcart: eine Insel gegen drei Gegner
 
-[Spiel-Testcart herunterladen (27C512, 64 KiB)](out/leaderlomania-play-20261229-212524-490398Z.bin)
-– SHA-256 `246f24860173ca468f32a79816ede2535656516e2235a736f58418a1d2a23647`.
+[Spiel-Testcart herunterladen (27C512, 64 KiB)](out/leaderlomania-play-20261229-213239-605436Z.bin)
+– SHA-256 `c9ce8aa002f2d6bfde911138aeff245ecd026bcdffa02ccdda334f09b8fab16c`.
 Die Vorversionen liefen am Gerät ohne Flackern und Bildfehler, mit Sprache.
 Neu: Startepoche 1, drei Gegner auf Stufe „leicht“, Bündnisse, schnellerer
 Cursor. Vor dem Einsatz Gerätedaten und OneROM-Inhalt sichern; OneROM im
@@ -57,8 +57,13 @@ Bildschirm steht hinter „MIT“, wer mit wem verbündet ist. Regeln:
 | `OFF` | ausschalten |
 
 „(W) MEHR“ im Bau- oder Forschungsmenü legt ohne Plan automatisch den
-angezeigten Eintrag als Plan fest. Ziehen: `Z`, Ziel auf der Karte
-anklicken, `W`.
+angezeigten Eintrag als Plan fest.
+
+Ziehen: `Z`, Ziel auf der Karte mit `ENTER` markieren, auf demselben Feld noch
+einmal `ENTER`. Die Truppen ziehen, das Ziel wird zum aktiven Feld und das
+Ziehen-Menü bleibt offen – so lassen sie sich mit je zweimal `ENTER` Feld für
+Feld weiterführen. `ESC` beendet. Eine Rakete startet, ohne dass das aktive
+Feld wechselt.
 
 ### Ablauf zum Ausprobieren
 
@@ -105,7 +110,7 @@ darüber liegt Bank 0 Eingabe, Kampf und Bündnisse, Bank 1 Bildschirmaufbau,
 Bank 2 Regeln, Bank 3 KI und Sprachproben. SDCC schaltet bei `__banked`-Aufrufen über Port `52`
 um. Das Bild entsteht in einem Puffer bei `D000–DBB7` (normales Arbeits-RAM
 oberhalb der Programmdaten). Freier Platz: gemeinsam 237 Bytes, Bänke 0–3:
-198, 1978, 3832 und 2696 Bytes; freies RAM unter `D000`: 252 Bytes
+156, 1967, 3832 und 2696 Bytes; freies RAM unter `D000`: 252 Bytes
 (768 Bytes Stack reserviert).
 
 ```sh
