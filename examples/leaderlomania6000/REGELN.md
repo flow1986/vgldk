@@ -319,9 +319,11 @@ muss das Kampfmodell noch festlegen.
 * Auf einem 4 × 4-Raster Land und Wasser selbst festlegen, Gegnerzahl und
   Startleute auswählen. Die Spielerpartei und KI-Gegner erhalten dieselbe
   gewählte Startzahl; jede Partei erhält ein eigenes auswählbares Startfeld.
-* Drei eigene Inseln speichern und laden. Geländetypen, Vorkommen,
-  Startfelder und Kartenprüfung müssen mit der Mindestversorgungsregel
-  zusammen noch konkretisiert werden.
+* Die Testcart hat keinen eigenen Editorbildschirm: Inseln werden in der
+  Textverarbeitung geschrieben (Startepoche, 4 × 4 Geländebuchstaben, Leute),
+  siehe [README](README.md#inseln-für-den-editor-schreiben). Startfelder werden
+  dort noch automatisch vergeben. Vorkommen und Kartenprüfung mit der
+  Mindestversorgungsregel sind noch offen.
 
 ### Netzwerk
 

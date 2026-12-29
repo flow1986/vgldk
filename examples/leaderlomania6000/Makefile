@@ -81,9 +81,9 @@ speech-cart: speech-check
 
 PLAY = $(OUT)/play
 PLAY_CFLAGS = -mz80 --std-c99 --opt-code-size -DVGLDK_SERIES=6000 -I$(ROOT)/include
-PLAY_RELS = $(OUT)/stack_crt0.rel $(PLAY)/main.rel $(PLAY)/bank.rel $(PLAY)/tables.rel \
+PLAY_RELS = $(PLAY)/crt0.rel $(PLAY)/main.rel $(PLAY)/bank.rel $(PLAY)/tables.rel \
 	$(PLAY)/ui.rel $(PLAY)/draw.rel $(PLAY)/rules.rel $(PLAY)/ai.rel \
-	$(PLAY)/combat.rel $(PLAY)/alliance.rel
+	$(PLAY)/combat.rel $(PLAY)/alliance.rel $(PLAY)/menu.rel $(PLAY)/island.rel
 # Banks 0..3 start above the common area; keep in sync with build_play_image.py
 BANK_START = 9800
 
@@ -92,6 +92,9 @@ $(PLAY):
 
 $(PLAY)/%.rel: play/%.c play/lm.h play/ui.h | $(PLAY)
 	sdcc $(PLAY_CFLAGS) -c -o $@ $<
+
+$(PLAY)/crt0.rel: play/crt0.s | $(PLAY)
+	sdasz80 -o $@ $<
 
 $(PLAY)/bank.rel: play/bank.s | $(PLAY)
 	sdasz80 -o $@ $<

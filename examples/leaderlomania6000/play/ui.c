@@ -8,12 +8,15 @@ void ui_init(void) __banked {
 	u8 i;
 	u8 *p = (u8 *)&ui;
 	for (i = 0; i < sizeof(ui_t); i++) p[i] = 0;
-	ui.sector = 0;          /* the player's start field */
+	/* the player's start field */
+	for (i = 0; i < FIELDS; i++)
+		if (g.castle[i].owner == PLAYER) break;
+	ui.sector = i < FIELDS ? i : 0;
 	ui.target = NOBODY;
 	ui.cursor_speed = 2;
 	ui.speed = 1;
-	ui.cursor_x = 8;
-	ui.cursor_y = 16;
+	ui.cursor_x = 8 + (ui.sector & 3) * 9;
+	ui.cursor_y = 16 + (ui.sector >> 2) * 9;
 }
 
 static void report(u8 message) {
@@ -287,7 +290,7 @@ void ui_key(u8 key) __banked {
 	}
 	if (g.result) {
 		if (key != K_ENTER) return;
-		game_new();
+		menu_run();
 		ui_init();
 	}
 	else if (key == K_ENTER) click();

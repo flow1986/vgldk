@@ -1,30 +1,80 @@
 # Leaderlomania 6000 – Testcart und Machbarkeitsprüfung
 
-Stand: 29.12.2026. Die **spielbare Testcart** (eine Insel gegen drei
-Computergegner, Bündnisse, Bankwechsel, Sprache) steht unten. Sie ist im
-Z80-Modell geprüft; die neue Version ist **noch nicht am Gerät getestet**.
+Stand: 29.12.2026. Die **spielbare Testcart** (Hauptmenü, Editorinseln aus der
+Textverarbeitung, bis zu drei Computergegner, Bündnisse, Bankwechsel, Sprache)
+steht unten. Sie ist im Z80-Modell geprüft; die neue Version ist **noch nicht
+am Gerät getestet**.
 
 Die Spielregeln stehen in [REGELN.md](REGELN.md).
 
-## Spiel-Testcart: eine Insel gegen drei Gegner
+## Spiel-Testcart
 
-[Spiel-Testcart herunterladen (27C512, 64 KiB)](out/leaderlomania-play-20261229-215946-190204Z.bin)
-– SHA-256 `0a293dbc4944d52dc5861c7d12183a60629d9f2a1092915d00b91f60184896dc`.
+[Spiel-Testcart herunterladen (27C512, 64 KiB)](out/leaderlomania-play-20261229-222129-828611Z.bin)
+– SHA-256 `0d6dbd7520c03ffe364a43221b199af2628682987fa105348253de521a2194ec`.
 Die Vorversionen liefen am Gerät ohne Flackern und Bildfehler, mit Sprache.
-Neu: Ansagen für Bündnisanfrage, gebrochenes Bündnis, fertiges Gebäude,
-Niederlage und erschöpften Rohstoff. Vor dem Einsatz Gerätedaten und OneROM-Inhalt sichern; OneROM im
-**27C512-Modus**, Cart nur bei ausgeschaltetem Gerät stecken oder ziehen.
+Neu: Hauptmenü und Editorinseln. Vor dem Einsatz Gerätedaten und OneROM-Inhalt
+sichern; OneROM im **27C512-Modus**, Cart nur bei ausgeschaltetem Gerät stecken
+oder ziehen.
 Zu den Sprachausgabe-Risiken siehe den Hinweis beim Sprachtest weiter unten.
+
+### Hauptmenü
+
+`W`/`S` wählt, `ENTER` oder Leertaste bestätigt, `ESC` geht zurück.
+
+* **Kampagne:** liest das Dokument der Textverarbeitung und sucht einen
+  Spielstand (eine Zeile, die mit `SPIELSTAND` beginnt). Ohne Spielstand gibt
+  es „NEU BEGINNEN“, sonst „NEU“ oder „WEITER“. Die Kampagne selbst fehlt noch:
+  alle drei starten das bisherige Testlevel. Gespeichert wird nichts.
+* **Editor:** spielt eine Insel aus dem Dokument (siehe unten): Insel wählen,
+  dann Startleute (`A`/`D`, Zehnerschritte, 1–999) und KI-Gegner (1–3, höchstens
+  Landfelder − 1) einstellen.
+* **Schwierigkeit:** leicht (Vorgabe), mittel, schwer; gilt für Kampagne und
+  Editor (siehe [Schwierigkeitsgrad](REGELN.md#schwierigkeitsgrad)).
+* **Netzwerk:** noch nicht implementiert.
+
+### Inseln für den Editor schreiben
+
+Im internen Textprogramm des Geräts, dann ausschalten und die Cart stecken:
+
+```
+Insel 1:
+EP1
+WFGD
+WWEF
+WEEW
+WWFW
+50
+```
+
+* `INSEL …` beginnt eine Insel; beliebig viele Inseln hintereinander.
+* `EP1` bis `EP8` (oder `EPOCHE 3`) ist die Startepoche; ohne Zeile gilt 1.
+* Vier Zeilen zu vier Buchstaben: `W` Wasser, `F` Wald, `E` Ebene, `G` Berg,
+  `D` Wüste, `S` Sumpf. Mindestens zwei Landfelder.
+* Die Zahl danach sind die Startleute je Partei (1–999); ohne Zahl 100.
+* Groß/Klein und Leerzeichen sind egal; anderer Text wird übergangen.
+  Fehlerhafte Inseln werden gezählt und nicht angeboten.
+
+Du startest auf dem Landfeld, das oben links am nächsten liegt, die Gegner
+möglichst in den anderen Ecken. Die Cart liest das Dokument nur.
+
+Ungetestet bzw. zu beachten:
+
+* Ob das Dokument mit gesteckter Cart am Gerät erhalten bleibt, ist noch nicht
+  nachgewiesen. Das Menü zeigt die gefundene Zeichenzahl zur Kontrolle.
+* Die Rohstoffe hängen vom Gelände ab; manche Inseln bieten nicht alles.
+* Land hinter Wasser erreichen nur Flugzeuge und Raketen; dort kann eine
+  Partie unentscheidbar werden.
+* Höhere Startepochen sind nicht ausbalanciert, die Truppensymbole bleiben
+  gleich, und ab Epoche 5 brauchen Waffen eine Fabrik.
 
 ### Spielstart und Ziel
 
-* Feste Testinsel, Startepoche 1 (Steinzeit, bis Epoche 3). Du startest oben
-  links auf Feld 1-1 (Symbol ◆), die Gegner in den anderen Ecken, jede Partei
-  mit 100 Leuten.
+* Testlevel (Kampagne): feste Insel, Startepoche 1 (Steinzeit, bis Epoche 3).
+  Du startest oben links auf Feld 1-1 (Symbol ◆), die Gegner in den anderen
+  Ecken, jede Partei mit 100 Leuten.
 * Gewonnen ist, wenn kein Gegner mehr eine Burg oder Truppen hat.
-  Nach dem Ende startet `ENTER` neu. Gespeichert wird nichts.
-* Die Gegner stehen fest auf „leicht“ (siehe
-  [Schwierigkeitsgrad](REGELN.md#schwierigkeitsgrad)).
+  Nach dem Ende führt `ENTER` ins Hauptmenü. Aus einer laufenden Partie gibt
+  es noch keinen Weg ins Menü (nur `OFF`).
 
 ### Bündnisse
 
@@ -103,7 +153,8 @@ sind noch 455 Bytes frei.
 * Flugzeuge treffen Bodentruppen und Gebäude; Bodentruppen treffen keine
   Flugzeuge, Verteidigungen erst ab Epoche 6 (Doppeldecker) bzw. 7 (Jet).
 * Die Testinsel garantiert die Mindestversorgung nur für die Startfelder.
-* Netzwerk, Editor, Kampagne und Speichern folgen später. Alle Spieleraktionen laufen über dieselbe
+* Netzwerk, Kampagne und Speichern folgen später; der Editor ist die oben
+  beschriebene Textdatei. Alle Spieleraktionen laufen über dieselbe
   Befehlsfunktion wie die der KI, als Grundlage für das Netzwerk.
 
 ### Aufbau und Prüfung
@@ -111,12 +162,14 @@ sind noch 455 Bytes frei.
 Der Code steht in [play/](play/). Die ersten 6 KiB (Start, Zeichnen,
 Tastatur, Sprache, Tabellen) liegen in jeder der vier 16-KiB-Bänke gleich;
 darüber liegt Bank 0 Eingabe, Kampf und Bündnisse, Bank 1 Bildschirmaufbau,
-Bank 2 Regeln, Bank 3 KI und Sprachproben. SDCC schaltet bei `__banked`-Aufrufen über Port `52`
+Bank 2 Regeln und Menü, Bank 3 KI, Textleser und Sprachproben. SDCC schaltet bei `__banked`-Aufrufen über Port `52`
 um. Das Bild entsteht in einem Puffer bei `D000–DBB7` (normales Arbeits-RAM
-oberhalb der Programmdaten). Freier Platz: gemeinsam 232 Bytes, Bänke 0–3:
-153, 1938, 3616 und 2696 Bytes (in Bank 3 liegen zusätzlich die
-Sprachproben); freies RAM unter `D000`: 245 Bytes
-(768 Bytes Stack reserviert).
+oberhalb der Programmdaten). Freier Platz: gemeinsam 173 Bytes, Bänke 0–3:
+86, 1939, 755 und 1829 Bytes (in Bank 3 liegen zusätzlich die
+Sprachproben); freies RAM unter `D000`: 203 Bytes
+(768 Bytes Stack reserviert). Ein eigener Start ([play/crt0.s](play/crt0.s))
+verhindert, dass die RAM-Bank der Textverarbeitung (Bank 3) als Arbeitsspeicher
+dient.
 
 ```sh
 make -C examples/leaderlomania6000 play-cart PYTHON=/pfad/zur/venv/bin/python

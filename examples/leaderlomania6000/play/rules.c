@@ -35,27 +35,49 @@ static void local_event(u8 party, u8 event) {
 	if (party == PLAYER) g.events |= 1u << event;
 }
 
+setup_t setup;
+
+/* The free land field nearest to the party's corner. */
+static u8 free_start(u8 party) {
+	u8 f, best = 0, d, nearest = 255;
+	for (f = 0; f < FIELDS; f++) {
+		signed char dx = (signed char)(f & 3) - (signed char)(start_field[party] & 3);
+		signed char dy = (signed char)(f >> 2) - (signed char)(start_field[party] >> 2);
+		if (g.field[f].terrain == TERRAIN_WATER || g.castle[f].owner != NOBODY) continue;
+		d = (dx < 0 ? -dx : dx) + (dy < 0 ? -dy : dy);
+		if (d < nearest) {
+			nearest = d;
+			best = f;
+		}
+	}
+	return best;
+}
+
 void game_new(void) __banked {
-	u8 f, r;
+	u8 f, r, terrain;
 	u8 *p = (u8 *)&g;
 	u16 i, seed = g.rng;
 	for (i = 0; i < sizeof(game_t); i++) p[i] = 0;
 	g.rng = seed;
-	g.start_epoch = START_EPOCH;
+	g.start_epoch = setup.custom ? setup.epoch : START_EPOCH;
 	g.rocket_party = NOBODY;
 	g.asking = NOBODY;
 	for (f = 0; f < FIELDS; f++) {
-		g.field[f].terrain = island_terrain[f];
+		terrain = setup.custom ? setup.terrain[f] : island_terrain[f];
+		g.field[f].terrain = terrain;
 		g.field[f].builder = NOBODY;
 		for (r = 0; r < RES_COUNT; r++)
-			g.field[f].deposit[r] = terrain_deposits[island_terrain[f]][r];
+			g.field[f].deposit[r] = terrain_deposits[terrain][r];
 		castle_clear(&g.castle[f]);
 	}
 	for (r = 0; r < PARTIES; r++) {
 		g.team[r] = r;
-		/* later chosen in the main menu */
-		g.level[r] = LEVEL_EASY;
-		castle_found(start_field[r], r, START_EPOCH, START_PEOPLE);
+		g.level[r] = setup.level;
+		/* parties without a castle take no part */
+		if (!setup.custom)
+			castle_found(start_field[r], r, START_EPOCH, START_PEOPLE);
+		else if (r <= setup.opponents)
+			castle_found(free_start(r), r, setup.epoch, setup.people);
 	}
 	g.dirty = 1;
 }

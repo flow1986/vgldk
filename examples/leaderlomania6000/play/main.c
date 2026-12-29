@@ -36,8 +36,9 @@ u8 audio_active;
 u16 audio_end;
 static u16 saved_pos, saved_end, saved_state2;
 
-static u8 previous_key, key_pending, key_released;
-static u16 repeat_count, step_clock, blink_clock, combat_clock;
+u8 held_key, key_pending, key_released;
+u16 repeat_count;
+static u16 step_clock, blink_clock, combat_clock;
 static u8 noise;
 
 static const u8 pixel_masks[8] = {0x80, 0x40, 0x20, 0x10, 0x08, 0x04, 0x02, 0x01};
@@ -355,7 +356,7 @@ u8 audio_start(u8 index) {
 	return 1;
 }
 
-static void audio_poll(void) {
+void audio_poll(void) {
 	volatile u8 *p = (volatile u8 *)SPEECH_POS;
 	u8 hi, lo, again;
 	if (!audio_active) return;
@@ -420,19 +421,38 @@ static void timers(void) {
 	}
 }
 
+void power_off(void) {
+	audio_stop();
+	poweroff();
+}
+
+/* RAM bank 3 replaces C000..DFFF, which also holds the stack: nothing may be
+ * pushed until the old bank is back. */
+u8 doc_byte(u16 address) __naked {
+	(void)address;          /* passed in HL */
+	__asm
+	in	a, (0x53)
+	ld	e, a
+	ld	a, #3
+	out	(0x53), a
+	ld	d, (hl)
+	ld	a, e
+	out	(0x53), a
+	ld	a, d
+	ret
+	__endasm;
+}
+
 static void handle_key(u8 key) {
 	u16 limit, interval;
 	if (!key) {
-		previous_key = 0;
+		held_key = 0;
 		repeat_count = 0;
-	} else if (key != previous_key) {
-		previous_key = key;
+	} else if (key != held_key) {
+		held_key = key;
 		repeat_count = 0;
 		noise += (u8)step_clock;
-		if (key == K_OFF) {
-			audio_stop();
-			poweroff();
-		}
+		if (key == K_OFF) power_off();
 		ui_key(key);
 	} else if (key <= K_RIGHT) {
 		/* loops before the cursor repeats, then loops per 4 pixel step */
@@ -457,10 +477,13 @@ void main(void) {
 	bank_port = 0x20;
 	current_bank = 0;
 	audio_active = 0;
-	previous_key = key_pending = key_released = 0;
+	held_key = key_pending = key_released = 0;
 	repeat_count = step_clock = blink_clock = combat_clock = 0;
 	noise = 1;
-	game_new();
+	setup.custom = 0;
+	setup.level = LEVEL_EASY;
+	ui.screen = SCREEN_OVERVIEW;
+	menu_run();
 	ui_init();
 	redraw();
 	g.dirty = 0;
@@ -469,7 +492,7 @@ void main(void) {
 		if (key_pending) {
 			key = key_pending;
 			key_pending = 0;
-			previous_key = 0;
+			held_key = 0;
 		} else key = read_key();
 		key_released = !key;
 		handle_key(key);

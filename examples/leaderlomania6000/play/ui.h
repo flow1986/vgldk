@@ -84,6 +84,26 @@ void present(u8 y, u8 height);
 
 u8 item_count(void);
 
+/* keyboard and speech state of the main loop, shared with the menu */
+extern u8 held_key, key_pending, key_released;
+extern u16 repeat_count;
+u8 read_key(void);
+void audio_poll(void);
+void power_off(void);
+/* one byte of the word processor's RAM bank 3; never written */
+u8 doc_byte(u16 address);
+
+/* island.c (bank 3): the word processor's text */
+#define NO_DOCUMENT 0xffff
+extern u8 island_broken;    /* unreadable islands */
+extern u8 island_land;      /* land fields of the loaded island */
+u16 doc_open(void) __banked;            /* characters, or NO_DOCUMENT */
+u8 doc_has_save(void) __banked;
+u8 find_island(u8 wanted) __banked;     /* count; loads one into setup */
+
+/* bank 2 */
+void menu_run(void) __banked;       /* returns with a new game set up */
+
 /* bank 1 */
 void redraw(void) __banked;
 void redraw_map(void) __banked;

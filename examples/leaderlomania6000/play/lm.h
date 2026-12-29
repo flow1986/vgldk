@@ -199,6 +199,17 @@ u8 troop_men(u8 type);
 u8 design_of_troop(u8 type);
 u16 field_units(u8 field, u8 party);
 
+/* What the main menu chose; game_new() reads it. */
+typedef struct {
+	u8 custom;              /* island from the editor, else the test island */
+	u8 opponents;           /* computer parties on a custom island */
+	u8 level;               /* AI strength */
+	u8 epoch;               /* start epoch of a custom island */
+	u16 people;             /* start people of every party */
+	u8 terrain[FIELDS];
+} setup_t;
+extern setup_t setup;
+
 /* rules.c (bank 2) */
 void game_new(void) __banked;
 void game_step(void) __banked;

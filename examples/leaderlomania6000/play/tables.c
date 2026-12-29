@@ -75,6 +75,8 @@ u8 design_epoch(u8 design) {
 const item_t *design_item(u8 design) {
 	u8 j = design % 5;
 	u8 epoch = design_epoch(design) - 1;
+	/* designs behind epoch 8 cannot be researched, but are still looked at */
+	if (epoch > 7) epoch = 7;
 	if (j == DESIGN_DEF) return &defences[epoch];
 	if (j == DESIGN_SHIELD) return &shields[epoch];
 	return &weapons[(u8)(epoch * 3 + j)];

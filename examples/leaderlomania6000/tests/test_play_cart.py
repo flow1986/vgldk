@@ -32,13 +32,25 @@ K_J, K_N = 0x15, 0x36
 # offsets in game_t (SDCC does not pad)
 G_TEAM, G_ASKING, G_ASK_TIME, G_CASTLE = 12, 24, 25, 26 + 16 * 40
 G_PLAYER_WAIT = 2474  # behind the troops at the end of game_t
+G_LEVEL, G_FIELD, FIELD_SIZE, CASTLE_SIZE = 16, 26, 40, 73
+ENTER = 0x3d
+RAM_BANK = 0x2000
 
 
 class Machine:
-    def __init__(self):
+    def __init__(self, document=None, menu=False, ram_bank=1):
         self.cpu = Z80Machine()
         self.pages = [image[i:i + 0x4000] for i in range(0, len(image), 0x4000)]
         self.bank = 0
+        self.ram_bank = ram_bank
+        self.ram = [bytes(RAM_BANK)] * 4
+        if document is not None:
+            end = 0xc008 + len(document)
+            data = (b"WANG\x08\xc0" + end.to_bytes(2, "little") + document)
+            self.ram[3] = data.ljust(RAM_BANK, b"\x00")
+        self.document_bank = self.ram[3]
+        if ram_bank == 3:
+            self.cpu.set_memory_block(0xc000, self.ram[3])
         self.banks_seen = set()
         self.rows = 0xff
         self.keys = set()
@@ -48,11 +60,17 @@ class Machine:
         self.cpu.set_output_callback(self.output)
         self.cpu.pc = 0x8004
         self.run_loops(2)
+        if not menu:
+            # campaign, then "new": the built-in test island
+            self.press(ENTER)
+            self.press(ENTER)
 
     def input(self, port):
         port &= 0xff
         if port == 0x10:
             return 0
+        if port == 0x53:
+            return self.ram_bank
         if port in (0x41, 0x42):
             value = 0xff
             for scan in self.keys:
@@ -65,6 +83,12 @@ class Machine:
         port &= 0xff
         if port == 0x40:
             self.rows = value
+        elif port == 0x53:
+            if value > 3:
+                raise AssertionError(f"invalid RAM bank {value:02x}")
+            self.ram[self.ram_bank] = bytes(self.cpu.memory[0xc000:0xe000])
+            self.ram_bank = value
+            self.cpu.set_memory_block(0xc000, self.ram[value])
         elif port == 0x52:
             if not 0x20 <= value <= 0x23:
                 raise AssertionError(f"invalid bank {value:02x}")
@@ -365,6 +389,108 @@ class PlayCartTest(unittest.TestCase):
         self.assertEqual(m.byte("audio_active"), 1)
         self.assertEqual(m.cpu.memory[events], 0)
         self.assertEqual(m.bank, 0)
+
+
+class MenuTest(unittest.TestCase):
+    ISLANDS = (b"Meine Inseln\r"
+               b"Insel 1:\rWWWW\rWXWW\r"            # unreadable row
+               b"Insel 2:\rep3\rF W W W\rwwww\rWWWW\rWWWE\r70\r"
+               b"Insel 3:\r\rWFGD\rWWEF\rWWWW\rWWWW\r"
+               b"(w)asser, (f)wald(forest),(e)bene usw")
+
+    def game(self, m, offset):
+        return m.cpu.memory[symbols["_g"] + offset]
+
+    def castle_owners(self, m):
+        return [self.game(m, G_CASTLE + f * CASTLE_SIZE) for f in range(16)]
+
+    def assert_document_untouched(self, m):
+        self.assertEqual(m.ram_bank, 1)
+        self.assertEqual(m.ram[3], m.document_bank)
+
+    def test_boot_shows_the_menu_and_network_is_a_notice(self):
+        m = Machine(menu=True)
+        for x, y, label in ((104, 24, "KAMPAGNE"), (108, 38, "EDITOR"), (104, 66, "NETZWERK")):
+            self.assertTrue(m.text(x, y, label), label)
+        for _ in range(3):
+            m.press(S)
+        m.press(ENTER)
+        self.assertTrue(m.text(72, 40, "NOCH NICHT IMPLEMENTIERT"))
+        m.press(K_ESCAPE)
+        self.assertTrue(m.text(104, 24, "KAMPAGNE"))
+
+    def test_difficulty_counts_for_the_game(self):
+        m = Machine(menu=True)
+        m.press(S)
+        m.press(S)
+        m.press(D)
+        self.assertTrue(m.text(138, 52, "MITTEL"))
+        m.press(ENTER)
+        self.assertTrue(m.text(138, 52, "SCHWER"))
+        m.press(W)
+        m.press(W)
+        m.press(ENTER)
+        self.assertTrue(m.text(70, 16, "KEIN DOKUMENT IM SPEICHER"))
+        m.press(ENTER)
+        self.assertEqual([self.game(m, G_LEVEL + p) for p in range(4)], [2] * 4)
+        self.assertTrue(m.text(72, 2, "EPO:1"))
+        m.cpu.memory[symbols["_g"] + 5] = 1        # game won
+        m.press(ENTER)
+        self.assertTrue(m.text(104, 24, "KAMPAGNE"))
+        self.assertTrue(m.text(138, 52, "SCHWER"))
+
+    def test_start_in_the_document_bank_switches_away_first(self):
+        m = Machine(self.ISLANDS, menu=True, ram_bank=3)
+        self.assert_document_untouched(m)
+
+    def test_campaign_offers_to_continue_a_saved_game(self):
+        m = Machine(b"spielstand 1\r", menu=True)
+        m.press(ENTER)
+        self.assertTrue(m.text(82, 28, "SPIELSTAND GEFUNDEN"))
+        self.assertTrue(m.text(108, 58, "WEITER"))
+        m.press(S)
+        m.press(ENTER)
+        self.assertEqual(self.castle_owners(m)[0], 0)
+        self.assertEqual(self.castle_owners(m)[15], 2)
+        self.assert_document_untouched(m)
+
+    def test_editor_without_island_explains_the_format(self):
+        for document in (None, b"Hallo\r"):
+            m = Machine(document, menu=True)
+            m.press(S)
+            m.press(ENTER)
+            self.assertTrue(m.text(80, 20, "KEINE INSEL GEFUNDEN"))
+            m.press(ENTER)
+            self.assertTrue(m.text(104, 24, "KAMPAGNE"))
+            self.assert_document_untouched(m)
+
+    def test_editor_starts_a_typed_island(self):
+        m = Machine(self.ISLANDS, menu=True)
+        m.press(S)
+        m.press(ENTER)
+        self.assertTrue(m.text(148, 16, "02"))
+        self.assertTrue(m.text(156, 58, "070"))
+        self.assertTrue(m.text(156, 66, "03"))
+        self.assertTrue(m.text(152, 74, "01"))
+        m.press(D)
+        self.assertTrue(m.text(156, 58, "100"))     # no number: default
+        self.assertTrue(m.text(156, 66, "01"))      # no EP line: epoch 1
+        m.press(A)
+        m.press(ENTER)
+        self.assertTrue(m.text(146, 48, "01"))      # two land fields: one opponent
+        m.press(D)                                  # 80 people
+        m.press(ENTER)
+        self.assertEqual(self.game(m, 0), 3)
+        owners = self.castle_owners(m)
+        self.assertEqual({f: o for f, o in enumerate(owners) if o != 0xff}, {0: 0, 15: 1})
+        self.assertEqual(self.game(m, G_CASTLE + 1), 3)
+        self.assertEqual(m.word(symbols["_g"] + G_CASTLE + 2), 80)
+        terrain = [self.game(m, G_FIELD + f * FIELD_SIZE) for f in range(16)]
+        self.assertEqual(terrain, [1] + [0] * 14 + [2])
+        self.assertTrue(m.text(72, 2, "EPO:3"))
+        for _ in range(5):
+            m.run_loops(600)
+        self.assert_document_untouched(m)
 
 
 if __name__ == "__main__":
