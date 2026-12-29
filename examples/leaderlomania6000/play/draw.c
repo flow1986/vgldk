@@ -303,11 +303,10 @@ static void panel(void) {
 			if (i < R_KNOCH) text(x + 22, y, "--");
 			else number2(x + 22, y, *own_job(JOB_MINE + i));
 			number2(x + 32, y, own ? c->stock[i] : 0);
-			number3(x + 45, y, g.field[ui.sector].deposit[i]);
 		}
 		if (!k) text(50, 40, "KEINE ROHSTOFFE");
-		else text(50, 24, "NAME P LG VOR");
-		if (k > 4) text(116, 24, "NAME P LG VOR");
+		else text(50, 24, "NAME P LG");
+		if (k > 4) text(116, 24, "NAME P LG");
 		text(50, 79, terrain_names[g.field[ui.sector].terrain]);
 		text(90, 79, "W/S WAHL A/D LEUTE");
 		return;

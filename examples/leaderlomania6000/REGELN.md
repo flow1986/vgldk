@@ -107,6 +107,7 @@ Die bisherigen Demo-Namen GOLD und KRST entfallen zugunsten von KNOCH
   Lagergrenzen sind noch festzulegen.
 * Jedes Vorkommen ist **endlich** (1–250 Einheiten je Feld). Ist es leer,
   werden die dort arbeitenden Leute frei. Baupläne bleiben erhalten.
+* Wie viel noch im Boden liegt, ist geheim und wird nicht angezeigt.
 
 ### Geländearten
 

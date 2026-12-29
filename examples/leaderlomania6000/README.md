@@ -8,8 +8,8 @@ Die Spielregeln stehen in [REGELN.md](REGELN.md).
 
 ## Spiel-Testcart: eine Insel gegen drei Gegner
 
-[Spiel-Testcart herunterladen (27C512, 64 KiB)](out/leaderlomania-play-20261229-214805-407244Z.bin)
-– SHA-256 `08cce3b204c580cf5073374dbfd5d80a65bdc40a194b95a103ba8d1d2a4f8863`.
+[Spiel-Testcart herunterladen (27C512, 64 KiB)](out/leaderlomania-play-20261229-215040-836398Z.bin)
+– SHA-256 `959069dcb72952b1ea98b80482d81a2cf2fab34ff7f23c1f982cf60a8b25e67a`.
 Die Vorversionen liefen am Gerät ohne Flackern und Bildfehler, mit Sprache.
 Neu: Startepoche 1, drei Gegner auf Stufe „leicht“, Bündnisse, schnellerer
 Cursor. Vor dem Einsatz Gerätedaten und OneROM-Inhalt sichern; OneROM im
@@ -111,7 +111,7 @@ darüber liegt Bank 0 Eingabe, Kampf und Bündnisse, Bank 1 Bildschirmaufbau,
 Bank 2 Regeln, Bank 3 KI und Sprachproben. SDCC schaltet bei `__banked`-Aufrufen über Port `52`
 um. Das Bild entsteht in einem Puffer bei `D000–DBB7` (normales Arbeits-RAM
 oberhalb der Programmdaten). Freier Platz: gemeinsam 237 Bytes, Bänke 0–3:
-161, 1917, 3832 und 2696 Bytes; freies RAM unter `D000`: 248 Bytes
+161, 2031, 3832 und 2696 Bytes; freies RAM unter `D000`: 248 Bytes
 (768 Bytes Stack reserviert).
 
 ```sh
