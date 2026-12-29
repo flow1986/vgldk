@@ -74,9 +74,11 @@ static void boxed_buttons(const char *left, const char *right) {
 }
 
 static void selector(const char *name) {
-	text(50, 26, "(A)<");
+	/* the alliance list is vertical and uses W/S */
+	u8 list = ui.screen == SCREEN_ALLIANCE;
+	text(50, 26, list ? "(W)<" : "(A)<");
 	text(72, 26, name);
-	text(126, 26, "(D)>");
+	text(126, 26, list ? "(S)>" : "(D)>");
 	box(48, 23, 21, 11);
 	box(122, 23, 22, 11);
 }
@@ -256,12 +258,12 @@ static void alliances(void) {
 		text(102, y, HOSTILE(p, PLAYER) ? "FEIND" : "VERBUENDET");
 		partners(p, y);
 	}
-	if (ui.item != NO_ITEM) selector("A/D WAHL");
+	if (ui.item != NO_ITEM) selector("W/S WAHL");
 	text(50, 62, "BUND GEGEN STAERKERE");
 	box(50, 71, 61, 12);
-	text(54, 74, "(S) LOESEN");
+	text(54, 74, "(A) LOESEN");
 	box(118, 71, 62, 12);
-	text(122, 74, "(W) ANFRAGE");
+	text(122, 74, "(D) ANFRAGE");
 }
 
 static void panel(void) {
@@ -287,8 +289,6 @@ static void panel(void) {
 			if (g.troops[ui.sector][PLAYER][i] && is_rocket_troop(i)) rocket = 1;
 		if (rocket) text(50, 50, "NUR DIE RAKETE STARTET!");
 		text(50, 61, "ZIEL: 2X ENTER  ESC: ENDE");
-		box(118, 71, 62, 12);
-		text(122, 74, "(W) SENDEN");
 		return;
 	}
 	if (ui.screen == SCREEN_RESOURCES) {

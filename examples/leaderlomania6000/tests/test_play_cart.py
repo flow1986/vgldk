@@ -30,7 +30,7 @@ SCREEN_SCANS = {1: 0x2e, 2: 0x3c, 3: 0x0b, 4: 0x13, 5: 0x0e, 6: 0x26, 7: 0x03, 8
 W, S, A, D = 0x3a, 0x2c, 0x24, 0x34
 K_J, K_N = 0x15, 0x36
 # offsets in game_t (SDCC does not pad)
-G_TEAM, G_ASKING, G_ASK_TIME, G_CASTLE = 12, 24, 25, 26 + 16 * 40
+G_TEAM, G_ALLY_WAIT, G_ASKING, G_ASK_TIME, G_CASTLE = 12, 20, 24, 25, 26 + 16 * 40
 
 
 class Machine:
@@ -265,6 +265,20 @@ class PlayCartTest(unittest.TestCase):
             m.press(SCREEN_SCANS[10])
             self.assertTrue(m.text(230, 86, count), teams)
             self.assertEqual(m.text(146, 38, "MIT"), partners, teams)
+
+        # W/S choose a party, D asks it, A leaves the own alliance
+        for party, team in enumerate((0, 0, 2, 3)):
+            m.cpu.memory[g + G_TEAM + party] = team
+        m.press(SCREEN_SCANS[10])
+        self.assertTrue(m.text(72, 26, "W/S WAHL"))
+        m.press(S)
+        self.assertEqual(m.byte("ui", 2), 1)
+        m.press(W)
+        self.assertEqual(m.byte("ui", 2), 0)
+        m.press(A)
+        self.assertNotEqual(m.cpu.memory[g + G_TEAM], m.cpu.memory[g + G_TEAM + 1])
+        m.press(D)
+        self.assertGreater(m.cpu.memory[g + G_ALLY_WAIT], 0)
 
     def test_second_enter_moves_troops_and_follows_them(self):
         m = Machine()

@@ -8,8 +8,8 @@ Die Spielregeln stehen in [REGELN.md](REGELN.md).
 
 ## Spiel-Testcart: eine Insel gegen drei Gegner
 
-[Spiel-Testcart herunterladen (27C512, 64 KiB)](out/leaderlomania-play-20261229-213518-508399Z.bin)
-– SHA-256 `cf1272d62c6aa3a78d0a3716908e7732cb913c4967c8a8ee61f059f6f85a6d39`.
+[Spiel-Testcart herunterladen (27C512, 64 KiB)](out/leaderlomania-play-20261229-214206-085065Z.bin)
+– SHA-256 `4885acf832e72682b36de4a093addf314083db28ffd0a9ad7e39296bab387dac`.
 Die Vorversionen liefen am Gerät ohne Flackern und Bildfehler, mit Sprache.
 Neu: Startepoche 1, drei Gegner auf Stufe „leicht“, Bündnisse, schnellerer
 Cursor. Vor dem Einsatz Gerätedaten und OneROM-Inhalt sichern; OneROM im
@@ -28,8 +28,8 @@ Zu den Sprachausgabe-Risiken siehe den Hinweis beim Sprachtest weiter unten.
 
 ### Bündnisse
 
-`X` (oder „(X)BUND“ im Menü) zeigt die Gegner. Mit `A`/`D` einen wählen,
-`W` fragt an, `S` löst das eigene Bündnis. Die Antwort ist „Akzeptiert“ oder
+`X` (oder „(X)BUND“ im Menü) zeigt die Gegner. Mit `W`/`S` einen wählen,
+`D` fragt an, `A` löst das eigene Bündnis. Die Antwort ist „Akzeptiert“ oder
 „Nein“. Fragt ein Gegner dich, steht unten „BUND? (J)A (N)EIN“ mit seinem
 Symbol; `J`/`N` drücken oder anklicken. Die Zahl hinter „(X)BUND“ zählt alle
 Bündnisse auf der Insel (0 bis 2), auch die der Gegner untereinander; im
@@ -43,8 +43,8 @@ Bildschirm steht hinter „MIT“, wer mit wem verbündet ist. Regeln:
 | Pfeile, `ENTER` / Leertaste | Cursor bewegen, anklicken (Karte, Menü, Schaltflächen) |
 | `B` `F` `R` `T` `Z` `V` `E` `M` `L` | Bau, Forschung, Rohstoffe, Truppen, Ziehen, Verteidigung, Reparieren, Fabrik, Baupläne |
 | `ESC` | zurück zur Übersicht |
-| `A` / `D` | vorheriger / nächster Eintrag (Rohstoffe: weniger / mehr Leute) |
-| `W` / `S` | mehr / weniger Leute, Truppen setzen / zurück (Rohstoffe: Zeile wählen); mit Shift 10-fach |
+| `A` / `D` | vorheriger / nächster Eintrag (Rohstoffe: weniger / mehr Leute; Bündnisse: lösen / anfragen) |
+| `W` / `S` | mehr / weniger Leute, Truppen setzen / zurück (Rohstoffe, Bündnisse: Zeile wählen); mit Shift 10-fach |
 | `P` | Plan bzw. Auftrag ein/aus |
 | `+` / `-` | Stückzahl in der Fabrik |
 | `H` | Verteidigerplatz wählen |

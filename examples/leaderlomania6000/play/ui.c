@@ -187,9 +187,6 @@ static void adjust(u8 add) {
 		if (add) command(CMD_ALLY, ui.item + 1);
 		else command(CMD_BREAK, 0);
 		break;
-	case SCREEN_MOVE:
-		if (add) send_troops();
-		break;
 	}
 }
 
@@ -312,11 +309,13 @@ void ui_key(u8 key) __banked {
 	else if (key == K_SLOT && ui.screen == SCREEN_DEFENSE) next_slot();
 	else if (key == K_NAMES && ui.screen == SCREEN_OVERVIEW) ui.names ^= 1;
 	else if (key == K_W || key == K_S) {
-		if (ui.screen == SCREEN_RESOURCES) {
+		/* vertical lists: W/S choose, A/D act */
+		if (ui.screen == SCREEN_RESOURCES || ui.screen == SCREEN_ALLIANCE) {
 			if (key == K_W) previous_item(); else next_item();
 		} else adjust(key == K_W);
 	} else if (key == K_A || key == K_D) {
-		if (ui.screen == SCREEN_RESOURCES) adjust(key == K_D);
+		if (ui.screen == SCREEN_RESOURCES || ui.screen == SCREEN_ALLIANCE)
+			adjust(key == K_D);
 		else if (key == K_A) previous_item(); else next_item();
 	}
 	else if (key == K_NEXT) next_item();
