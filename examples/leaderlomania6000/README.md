@@ -1,18 +1,18 @@
 # Leaderlomania 6000 – Testcart und Machbarkeitsprüfung
 
-Stand: 28.12.2026. Aktuell geht es zuerst um den **UI-Entwurf mit
-Beispieldaten**, nicht um ein fertiges Spiel. Die neue UI-Cart und die
-vorherige Menü-Spielcart sind im Modell getestet, **aber noch nicht auf dem
-Gerät**. Die ältere Grafikdemo lief laut Nutzer flackerfrei; bei deren
+Stand: 29.12.2026. Aktuell geht es zuerst um den **UI-Entwurf mit
+Beispieldaten**, nicht um ein fertiges Spiel. Die vorige UI-Cart wurde am
+Gerät getestet; die hier verlinkte neue Version ist **noch nicht am Gerät
+getestet**. Die ältere Grafikdemo lief laut Nutzer flackerfrei; bei deren
 Mess-Cart wurden nach verschiedenen Eingaben einschließlich Sprache 74 Bytes
 Stack-Schreibspur gemeldet. Das ist kein garantierter Höchstwert und gilt
 nicht automatisch für neuere Carts.
 
 ## Neue UI-Testcart: Menüs und Waffenrückgabe
 
-[UI-Testcart herunterladen](out/leaderlomania-ui-20261228-163442-195186Z.bin)
+[UI-Testcart herunterladen](out/leaderlomania-ui-20261229-025119-361946Z.bin)
 – 65.536 Bytes, SHA-256
-`4fdde39f25a084a6075a4239072c39fe32f19866f86a3f46bab85a8225e37718`.
+`7df9cde0a4f1a074b0f2ef810b2e49478919d93f2b7e8560446c28388c623ef0`.
 
 **Vorher sichern:** Gerätedaten und vorhandenen OneROM-Inhalt sichern; der
 Cartridge-Start verändert RAM und Bildschirm. OneROM als **27C512**
@@ -21,62 +21,194 @@ Bei Hängenbleiben oder unerwartetem Verhalten ausschalten.
 
 ### Bedienung
 
-* Pfeiltasten bewegen den Cursor; `ENTER` klickt ein Feld, einen Menüpunkt,
-  einen Waffentyp oder eine Schaltfläche an. Ausgewählt ist zunächst die
-  einzige Beispielburg `1-1` oben links. Ein Punkt auf der Karte bedeutet
-  Wasser, ein Strich eine Beispielburg. Der Cursor blinkt.
-* Links stehen `BAS` für alle Personen in der eigenen Burg einschließlich
-  der zugewiesenen Personen und `TR` für eigene bewaffnete Personen auf dem
-  ausgewählten Feld. Die mittlere Übersicht zeigt `FREI`, `BAU`, `FOR` und
-  `ROH`. Daneben erscheinen die auf dem Feld vorhandenen Waffentypen und
-  ihre Feldzahlen in bis zu neun Zeilen je Seite; rechts stehen statische
-  gegnerische Beispielzahlen.
-* Rechts ein Menü anklicken oder die Taste drücken. `J` und `K` wechseln
-  Einträge; alternativ die Pfeilfelder im Menü anklicken. `+` und `-`
-  funktionieren auch als anklickbare Schaltflächen.
+* Pfeiltasten bewegen den blinkenden Pfeilcursor; `ENTER` klickt ein Feld,
+  einen Menüpunkt, einen Waffentyp oder eine Schaltfläche an. Ausgewählt ist
+  zunächst die Beispielburg `1-1` oben links. Wellen auf der Karte bedeuten
+  Wasser, die kleinen Partei-Symbole Burgen. Wasserfelder sind nicht auswählbar:
+  Ein Klick meldet `WASSER`, das aktive Feld bleibt unverändert. Im Ziehen-Menü
+  löscht ein Wasserklick das Ziel; vor `SENDEN` ein Landziel neu auswählen.
+  Blinkende volle Quadrate zeigen Truppenpräsenz: oben links eigene, in
+  den übrigen Vierteln die drei gegnerischen Parteien. Auf `4-4` werden
+  drei Gegner als festes Beispiel gezeigt. Die Marker blinken unabhängig
+  von der Demo-Geschwindigkeit deutlich schneller als zuvor.
+* Unter der Karte stehen `FREI`, `BAU`, `FOR`, `ROH` sowie `TR`: die Summe
+  aller eigenen bewaffneten Personen auf dem ausgewählten Feld. Daneben
+  erscheinen die vorhandenen Waffentypen und ihre Feldzahlen in bis zu neun
+  Zeilen je Seite; rechts stehen statische gegnerische Beispielzahlen.
+  `EPO:1` ist für alle Felder eine Beispielanzeige. In der Mitte stehen
+  Symbole fertiger Gebäude und jeweils deren Zustand. Die zwei kleinen
+  Kästchen darunter stehen für Verteidigerplätze; ein Punkt im Kästchen
+  zeigt einen zugewiesenen Verteidiger. Der Typ wird im Verteidigungsmenü
+  angezeigt. Auf `4-4` zeigt `BURG:70` eine feste gegnerische Burgvorschau.
+  `FA:` oben zeigt die zugeteilten Fabrikarbeiter. `N` schaltet in der
+  Übersicht zwischen Symbolen mit Zahlen und ausgeschriebenen Waffennamen ohne
+  Zahlen um; so bleiben die Gebäude frei. Rechts oben zeigt `(C)` die mit `C`
+  umschaltbare Cursor-Geschwindigkeit 1–3. Die neue Stufe 1 entspricht der
+  bisherigen Stufe 2, die neue Stufe 2 der bisherigen Stufe 3; Stufe 3 ist
+  schneller. `(G)` zeigt die unabhängig davon mit `G` oder Leertaste
+  wechselbare Demo-Geschwindigkeit 1–3; `0` pausiert die Demo-Fortschritte.
+  Das Kartenblinken läuft auch in Pause weiter. Die
+  Cursor-Stufen sind noch nicht am Gerät kalibriert.
+* Rechts ein Menü anklicken oder den Hotkey drücken. In Bau, Forschung und
+  Truppen wählt `A`/`D` den Eintrag und `W`/`S` erhöht/verringert die
+  zugewiesene Zahl. Die eingeblendeten Schaltflächen lassen sich ebenfalls
+  anklicken. Gedrücktes `W`/`S` wiederholt nach kurzer Pause die Zuteilung;
+  mit gedrückter Umschalttaste erfolgen in Bau, Forschung, Truppen und
+  Fertigung Schritte zu zehn statt einem. Verteidiger belegen einzelne
+  Plätze; dort wird pro Platz höchstens eine Person zugewiesen. Im Rohstoffmenü verändert
+  entsprechend `Shift` + `A`/`D` die Zahl um bis zu zehn; auch `A`/`D`
+  lässt sich dort gedrückt halten. Bei fehlenden Personen oder Waffen stoppt
+  die Änderung an der jeweiligen Grenze. `+`/`-` und `J`/`K` bleiben
+  alternativ verfügbar. Die Wiederholgeschwindigkeit und Kombinationen
+  beider Umschalttasten müssen am Gerät geprüft werden.
+  Zum schnellen Test starten in `1-1` 75 freie Personen und 70 gelagerte
+  Keulen: Im Truppenmenü `Shift` gedrückt halten und fünfmal `W` drücken
+  rüstet 50 davon aus.
 
   | Taste | Menü | Was sich ausprobieren lässt |
   |---|---|---|
-  | `B` | Bau | Projekt auswählen, mit `P` oder Klick auf `PLAN` auswählen/abwählen; mit `+`/`-` Bauleute zuteilen/zurücknehmen. |
-  | `F` | Forschung | Forschungsziel auswählen, `P` oder `PLAN`; mit `+`/`-` Forschende zuteilen/zurücknehmen. |
-  | `M` | Rohstoffe | Beispielrohstoff auswählen; mit `+`/`-` Personen für diesen Rohstoff zuteilen/zurücknehmen. |
-  | `A` | Truppen | Waffentyp wählen; `+` rüstet eine freie Person mit einer gelagerten Waffe aus, `-` holt eine Person dieses Typs vom Feld in die Burg und lagert ihre Waffe ein. `N` erzeugt zu Testzwecken eine zusätzliche Waffe im Lager. |
-  | `G` | Bewegung | Erst Ausgangsfeld wählen, Menü öffnen, dann ein waagerecht oder senkrecht benachbartes Landfeld anklicken. Waffentyp wählen; jedes `+` bewegt eine Person dieses Typs zum Ziel. |
+  | `B` | Bau | Projekt mit `A`/`D` wählen, mit `P` oder Klick auf `PLAN` starten/abwählen; mit `W`/`S` Bauleute zuteilen/zurücknehmen. Fertige Gebäude erscheinen in der Mitte. |
+  | `F` | Forschung | Forschungsziel mit `A`/`D` wählen, `P` oder `PLAN`; mit `W`/`S` Forschende zuteilen/zurücknehmen. `(A)` bezeichnet Angriffs-, `(V)` Verteidigungsbeispiele und `(R)` den Reparaturschild. |
+  | `R` | Rohstoffe | Acht Beispiele in zwei Spalten: `NAME`, Personen `P`, Gebäudetyp `TYP` und abgebaute Menge `M`. `W`/`S` wählt den Rohstoff, alternativ anklicken; `A`/`D` nimmt Personen zurück bzw. teilt sie zu. `OFF` bedeutet offen, `MIN` Mine. |
+  | `T` | Truppen | Waffentyp mit `A`/`D` wählen; `W` rüstet eine freie Person aus, `S` holt eine Person dieses Typs vom Feld in die Burg. `H` oder Klick auf `ALLE IN BURG` holt alle eigenen Typen zurück. Waffen bleiben nach Typ im Lager. `N` erzeugt eine Testwaffe. |
+  | `Z` | Bewegung | Erst Ausgangsfeld wählen, Menü öffnen und ein waagerecht oder senkrecht benachbartes Landfeld anklicken. `W` oder Klick auf `SENDEN` bewegt **alle eigenen Truppentypen** gemeinsam. Bei Platzmangel für einen Typ wird die ganze Bewegung abgelehnt. |
+  | `V` | Verteidigung | Typ mit `A`/`D` wählen, mit `H` oder Klick auf `(H) PLATZ` einen der acht Plätze auswählen. `W` besetzt ihn mit einer freien Person und einem Verteidigungsgerät aus dem Lager, `S` holt beides zurück. Das zugehörige Gebäude muss existieren. |
+  | `E` | R(E)PAR | Eigenes Gebäude mit `A`/`D` wählen; `W` repariert 10 Zustandspunkte bis höchstens 99. Die Demo kostet dafür einen Schild und ein Holz. |
+  | `M` | Fertigung | Produkt mit `A`/`D`, Menge mit `H`/`N` und Fabrikarbeiter mit `W`/`S` wählen. `P` startet oder bricht den Auftrag ab. Voraussetzung: Fabrik und Bauplan. Jedes Stück kostet in der Demo ein Holz; bei Holzmangel pausiert der Auftrag. Nach Abschluss oder Abbruch werden die Fabrikarbeiter frei. |
+  | `L` | Baupläne | Mit `A`/`D` den Entwurf wählen; angezeigt werden Beispielkosten, Lagerbestand und ob der Plan auf diesem Feld bekannt ist. `M` und `L` lassen sich auch unten rechts anklicken. |
 
-  Arbeitszuweisung, Ausrüstung und Entwaffnung funktionieren nur auf der
-  eigenen Beispielburg `1-1`. Das Menü zeigt den Grund, wenn eine Aktion
-  nicht möglich ist, etwa fehlende freie Personen, leeren Vorrat, kein
-  eigenes Burgfeld oder ein ungültiges Bewegungsziel.
-* `ESC` schließt das Menü, `R` setzt alle Beispieldaten sofort zurück,
-  `OFF` schaltet aus. `D` zeigt die Stack-Schreibspur, ein weiteres `D`
+  Arbeitszuweisung, Fertigung, Ausrüstung, Entwaffnung, Verteidigung und Reparatur
+  funktionieren nur auf einem eigenen Burgfeld. Ein neues Burgfeld hat
+  eigene freie Personen und Vorräte; zunächst sind diese leer.
+* Bei einem ausgewählten Bau- oder Forschungsvorhaben zählt rechts neben dem
+  Menü die **Demo-Restzeit in Schritten** herunter, sobald Leute zugeteilt
+  sind; mehr Leute verkürzen sie. Bei null werden alle zugehörigen Personen
+  automatisch wieder frei. Betreten Truppen ein leeres Landfeld, beginnt ein
+  separater Burgbau-Countdown in der Mitte; mehr Truppen beschleunigen ihn,
+  ohne Truppen pausiert er. Nach Abschluss erscheint die Burg und die
+  anwesenden Truppen gehen automatisch hinein: Personen werden frei und
+  Waffen nach Typ eingelagert. Auch Forschung schaltet den gewählten
+  Beispielbauplan für den jeweiligen Sektor frei. Die Schritte sind nicht
+  auf echte Sekunden kalibriert.
+* Unten zeigt `B:` das eigene Bündnis und `G:` das Gegnerbündnis.
+  Die drei unterschiedlichen Gegnersymbole sind jeweils anklickbar;
+  unterstrichene Symbole sind ausgewählt. `KEIN` bedeutet kein aktives
+  Bündnis: beim Gegner sind dafür mindestens zwei ausgewählte Parteien
+  nötig. Eine Partei kann nicht gleichzeitig in beiden Bündnissen sein;
+  zum Wechsel erst aus dem bisherigen Bündnis entfernen. Dies ist nur eine
+  manuell bedienbare Anzeige ohne Diplomatie oder KI.
+* `ESC` schließt das Menü, `X` setzt alle Beispieldaten sofort zurück,
+  `OFF` schaltet aus. `Q` zeigt die Stack-Schreibspur, ein weiteres `Q`
   kehrt zurück. Die 768 Bytes sind reservierter Messbereich, nicht
-  automatisch der tatsächlich benötigte Stack. `R` setzt die Messung nicht
+  automatisch der tatsächlich benötigte Stack. `X` setzt die Messung nicht
   zurück; für einen neuen Messlauf ausschalten und neu starten.
 
 ### Beispiel: Waffe behalten und wiederverwenden
 
-1. Auf `1-1` `A` drücken, `KEULE` wählen und `-` drücken: Ein Keulenträger
+1. Auf `1-1` `T` drücken, `KEULE` wählen und `S` drücken: Ein Keulenträger
    geht in die Burg, eine Person wird frei und eine Keule kommt ins Lager.
-2. `+` drücken: Dieselbe Art Waffe wird aus dem Vorrat wieder ausgegeben;
-   in dieser Demo werden dabei keine Rohstoffe berechnet. `ESC`.
-3. `G` öffnen, das rechte Nachbarfeld `1-2` anklicken, `KEULE` wählen und
-   `+` drücken. `ESC`, anschließend `1-2` als Ausgangsfeld anklicken.
-4. Erneut `G` öffnen, `1-1` als Ziel anklicken und `+` drücken. `ESC`,
-   `1-1` wählen und im Truppenmenü mit `-` die Person in die Burg holen:
-   Die Keule liegt wieder im Lager und kann mit `+` erneut ausgegeben werden.
+2. `W` drücken: Dieselbe Art Waffe wird aus dem Vorrat wieder ausgegeben;
+   in dieser Demo werden dabei keine Rohstoffe berechnet.
+3. `H` drücken: Alle eigenen Truppentypen auf `1-1` kehren gemeinsam in die
+   Burg zurück. Mit `W` und Waffenauswahl können sie wieder ausgerüstet
+   werden.
+4. Für den automatischen Burgbau mit `ESC`, `Z` das rechte Nachbarfeld
+   `1-2` anklicken und mit `W` Truppen dorthin senden. Nach `ESC` das Feld
+   wählen: In der Mitte läuft der Bauzähler. Bei Fertigstellung werden die
+   Truppen automatisch in der neuen Burg zu freien Personen.
+
+### Beispiel: Fertigung und Verteidiger
+
+1. Auf `1-1` mit `B`, zweimal `D`, `P` die Fabrik planen. Mit zweimal
+   `Shift` + `W` 20 Bauleute zuteilen und die Fertigstellung abwarten.
+2. `L` zeigt beim Beispiel `KEULE` den vorhandenen Bauplan, `HOLZ:01` und
+   den aktuellen Lagerbestand. Mit `A`/`D` andere Pläne ansehen.
+3. `M` drücken. `N` erhöht die Auftragsmenge von 1 auf 2, `W` teilt
+   einen Fabrikarbeiter zu, `P` startet. Nach zwei fertigen Stücken sind
+   zwei Keulen mehr im Lager, zwei Holz verbraucht und der Arbeiter frei.
+4. `V`: Mit `A`/`D` den Verteidigungstyp und mit `H` den Gebäudeplatz
+   wählen. `W` besetzt ihn, `S` holt die Person und das Gerät zurück. Mit
+   `ESC` werden die belegten Kästchen unter den Gebäuden sichtbar.
+
+### Vergleich mit den Vorbildern
+
+Quellen: [Mega-Lo-Mania-Handbuch](https://archive.org/details/mega-lo-mania-pal)
+und [Gigalomania-Anleitung](https://gigalomania.sourceforge.net/#maingame).
+Die Demo zeigt Arbeitszuweisungen, Rohstoff-, Forschungs-, Bau-, Fertigungs-,
+Bauplan-, Truppen-, Verteidigungs- und Reparaturmenüs sowie Gebäudezustand,
+Bündnisse und Bewegung. Einfache Beispielaufträge und Verteidigerplätze sind
+bedienbar. Das ist eine UI-Grundlage, aber die Anzeigen und Regeln sind
+teilweise Platzhalter und noch nicht mit einem fertigen Spiel verbunden.
+
+Für eine Annäherung an die Vorbilder fehlen insbesondere:
+
+* **Fertigung und Baupläne:** Das UI zeigt Beispielkosten und -bestände und
+  fertigt mit einer einzigen Holz-Kostenregel. Echte Rezepturen, begrenzte
+  Rohstoffe und Epochen-/Gebäudevoraussetzungen fehlen. Das Verwerfen und
+  Neuerfinden von Bauplänen ist auf Nutzerwunsch nicht vorgesehen.
+* **Verteidigung:** Zwei Plätze je Gebäude sind bedienbar, aber ihre Wirkung
+  im Kampf und echte Forschungs- und Produktionsvoraussetzungen fehlen.
+* **Kampf und Parteien:** Besitzer, Truppen aller Parteien, Bündniszustand,
+  umkämpfte Sektoren, Verluste und Gebäudeschäden müssen tatsächlich
+  modelliert und verständlich angezeigt werden. Die Gegner sind bisher
+  statisch; die Bündnisschalter sind nur eine Demo.
+* **Wirtschaft und Spielablauf:** Echte Sektorvorkommen, Verbrauch,
+  Bevölkerungswachstum, echte Forschungsvoraussetzungen, KI und Sieg/Niederlage
+  fehlen der UI-Cart. Rohstoffwerte sind bis auf Holz Platzhalter.
+  Der ältere Spielprototyp enthält vereinfachte Regeln, ist aber noch nicht
+  mit dieser UI verbunden.
+* **Später:** Unbewaffnete Truppen, Flugbewegung über Wasser, besondere
+  Spätwaffen und Kampagne/Speichern benötigen zusätzliche Regeln und
+  gegebenenfalls weitere Bedienung. Die derzeit neun Zeilen je Seite sind
+  eine bewusst kompakte Auswahl und noch kein vollständiger Technologiebaum.
+
+Als Nächstes muss die Spielsimulation mit diesen UI-Aktionen verbunden
+werden; für Kampagne und spätere Spezialregeln ist zusätzliche UI nötig.
 
 ### Grenzen und Rückmeldung
 
 Dies ist eine **separate UI-Demo**, keine Erweiterung des spielbaren
-Prototyps: Alle Zahlen sind Beispieldaten. `P` merkt nur einen Beispielplan;
-Gebäude, Forschung, Rohstoffkosten, Produktion, Bevölkerungswachstum,
-Kampf, KI, Sprache und Speicherung laufen nicht. `HOLZ`, `STEIN` und `ERZ`
-sind Platzhalter. `N` erzeugt kostenlos Testwaffen. Es gibt nur eine eigene
-Beispielburg; Gegner sind statische Grafik. Mehrere Parteien/Bündnisse pro
-Einheitentyp und Burgbau auf neuen Feldern sind noch nicht simuliert.
+Prototyps: Alle Zahlen und Regeln sind vorläufige Beispiele, keine
+Originalwerte. Bau und Reparatur ändern die Demo-Gebäude. Forschung schaltet
+Beispielpläne frei; bei Abschluss der Schildforschung kommt ein Testschild
+hinzu. Fertigung verbraucht Holz und erzeugt Lagerbestand nach einer
+vereinfachten Regel. Rohstoffproduktion, Bevölkerungswachstum, Kampf, KI,
+Sprache und Speicherung laufen nicht. Die acht Rohstoffe und Mengen sind
+Platzhalter; nur der Holzbestand ändert sich durch Reparatur und Fertigung.
+`STEN`, `EISN` und `KRST` sind
+kurze Beispiele für Stein, Eisen und Kristall. `N` im Truppenmenü erzeugt
+kostenlos Testwaffen. Die drei Verteidigungstypen haben Beispielbestände;
+anfangs gibt es auf `1-1` je drei Geräte. Das Einsetzen ist nicht an
+Forschung gekoppelt.
+Gegner sind statische Grafik. Bündnisse ändern weder Truppenanzeige noch
+Spielregeln. Die Demo begrenzt freie und insgesamt in einer Burg zugewiesene
+Personen sowie den Waffenbestand pro Typ jeweils auf 999. Passen bei einer
+manuellen Sammelrückkehr nicht alle hinein, bleiben die übrigen Truppen
+sichtbar im Feld und `GRENZE ERREICHT` meldet die Grenze. Ein einzelner Truppentyp
+im Feld bleibt auf 99 begrenzt.
+
+Die vier Gebäude-Sprites werden epochenübergreifend wiederverwendet. Ihre
+Vorlagen belegen jeweils 8 Bytes (8×8 monochrom) und werden für die Übersicht
+auf 16×16 Bildpunkte vergrößert. Vier alternative Vorlagen kosteten je
+zusätzlicher Epoche 32 Bytes reine Bilddaten; Auswahlcode und Tabellen kämen
+hinzu. Das aktuelle UI belegt 16.331 Bytes `_CODE` in der ersten Bank,
+zzgl. 32 Bytes vor Codebeginn. Von 16.384 Bytes bleiben dort nur 21 Bytes;
+die drei weiteren Banken enthalten zusammen 49.152 ungenutzte Bytes. Diese
+sind erst nach sicher implementiertem Bankwechsel nutzbar.
+
+Der Linker meldet 1.989 Bytes `_DATA` einschließlich 768 Bytes reserviertem
+Stack-Messbereich. Zusätzlich benötigt der Bildschirm 3.000 Bytes. Bezogen
+auf den unten beschriebenen konservativen Datenbereich von 3.584 Bytes wären
+rechnerisch noch 1.595 Bytes verfügbar; das ist **keine nachgewiesene freie
+RAM-Reserve**, da Stackverbrauch und Firmwarebedarf auf dem Gerät geprüft
+werden müssen. Vier Parteien und die vollständige Wirtschaft erhöhen den
+Bedarf. Für die momentane Demo ist kein Bankwechsel erforderlich, für
+weitere größere Erweiterungen muss er aber eingeplant und separat
+getestet werden; dass die fertige Version in 64 KiB passt, ist noch offen.
 
 Die neun Zeilen je Seite lassen Platz für bis zu drei Partei-Symbole und
-eine gemeinsame Truppenzahl; bisher wird nur ein Symbol pro Seite angezeigt.
+eine gemeinsame Truppenzahl; auf `4-4` sind drei Gegnersymbole und
+Beispielzahlen fest vorgegeben, noch keine getrennten echten Armeen.
 Der Modellzustand ist getrennt von der Darstellung, um eine spätere
 Aufteilung zu erleichtern. Die Cart nutzt derzeit **nur die erste
 16-KiB-Bank**; die übrigen drei sind mit `FF` gefüllt. Bank-Switching im
@@ -86,7 +218,7 @@ werden.
 
 Bitte am Gerät besonders Lesbarkeit, Bedienung und eventuelles Flackern bei
 Menüaktionen prüfen; Menüs werden dabei vollständig neu gezeichnet. Vor
-`OFF` mit `D` den Stackwert notieren oder fotografieren. Die frühere
+`OFF` mit `Q` den Stackwert notieren oder fotografieren. Die frühere
 flackerfreie Demo und ihr Stackwert sind keine Messung dieser neuen Cart.
 
 ## Vorherige spielbare 27C512-Prototyp-Cart
