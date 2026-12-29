@@ -8,8 +8,8 @@ Die Spielregeln stehen in [REGELN.md](REGELN.md).
 
 ## Spiel-Testcart: eine Insel gegen drei Gegner
 
-[Spiel-Testcart herunterladen (27C512, 64 KiB)](out/leaderlomania-play-20261229-214206-085065Z.bin)
-– SHA-256 `4885acf832e72682b36de4a093addf314083db28ffd0a9ad7e39296bab387dac`.
+[Spiel-Testcart herunterladen (27C512, 64 KiB)](out/leaderlomania-play-20261229-214805-407244Z.bin)
+– SHA-256 `08cce3b204c580cf5073374dbfd5d80a65bdc40a194b95a103ba8d1d2a4f8863`.
 Die Vorversionen liefen am Gerät ohne Flackern und Bildfehler, mit Sprache.
 Neu: Startepoche 1, drei Gegner auf Stufe „leicht“, Bündnisse, schnellerer
 Cursor. Vor dem Einsatz Gerätedaten und OneROM-Inhalt sichern; OneROM im
@@ -30,7 +30,8 @@ Zu den Sprachausgabe-Risiken siehe den Hinweis beim Sprachtest weiter unten.
 
 `X` (oder „(X)BUND“ im Menü) zeigt die Gegner. Mit `W`/`S` einen wählen,
 `D` fragt an, `A` löst das eigene Bündnis. Die Antwort ist „Akzeptiert“ oder
-„Nein“. Fragt ein Gegner dich, steht unten „BUND? (J)A (N)EIN“ mit seinem
+„Nein“. Danach ist diese Partei 40 Spielschritte gesperrt („WARTEN: 23“ zeigt
+den Rest); die anderen kann man sofort fragen. Fragt ein Gegner dich, steht unten „BUND? (J)A (N)EIN“ mit seinem
 Symbol; `J`/`N` drücken oder anklicken. Die Zahl hinter „(X)BUND“ zählt alle
 Bündnisse auf der Insel (0 bis 2), auch die der Gegner untereinander; im
 Bildschirm steht hinter „MIT“, wer mit wem verbündet ist. Regeln:
@@ -110,7 +111,7 @@ darüber liegt Bank 0 Eingabe, Kampf und Bündnisse, Bank 1 Bildschirmaufbau,
 Bank 2 Regeln, Bank 3 KI und Sprachproben. SDCC schaltet bei `__banked`-Aufrufen über Port `52`
 um. Das Bild entsteht in einem Puffer bei `D000–DBB7` (normales Arbeits-RAM
 oberhalb der Programmdaten). Freier Platz: gemeinsam 237 Bytes, Bänke 0–3:
-156, 1967, 3832 und 2696 Bytes; freies RAM unter `D000`: 252 Bytes
+161, 1917, 3832 und 2696 Bytes; freies RAM unter `D000`: 248 Bytes
 (768 Bytes Stack reserviert).
 
 ```sh

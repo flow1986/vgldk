@@ -30,7 +30,8 @@ SCREEN_SCANS = {1: 0x2e, 2: 0x3c, 3: 0x0b, 4: 0x13, 5: 0x0e, 6: 0x26, 7: 0x03, 8
 W, S, A, D = 0x3a, 0x2c, 0x24, 0x34
 K_J, K_N = 0x15, 0x36
 # offsets in game_t (SDCC does not pad)
-G_TEAM, G_ALLY_WAIT, G_ASKING, G_ASK_TIME, G_CASTLE = 12, 20, 24, 25, 26 + 16 * 40
+G_TEAM, G_ASKING, G_ASK_TIME, G_CASTLE = 12, 24, 25, 26 + 16 * 40
+G_PLAYER_WAIT = 2474  # behind the troops at the end of game_t
 
 
 class Machine:
@@ -278,7 +279,18 @@ class PlayCartTest(unittest.TestCase):
         m.press(A)
         self.assertNotEqual(m.cpu.memory[g + G_TEAM], m.cpu.memory[g + G_TEAM + 1])
         m.press(D)
-        self.assertGreater(m.cpu.memory[g + G_ALLY_WAIT], 0)
+        self.assertGreater(m.cpu.memory[g + G_PLAYER_WAIT + 1], 0)
+
+        # the player waits per opponent and sees the remaining steps
+        for party in range(4):
+            m.cpu.memory[g + G_TEAM + party] = party
+        m.press(D)
+        self.assertTrue(m.text(44, 93, "WARTEN:"))
+        self.assertFalse(m.text(76, 93, "00"))
+        self.assertEqual(m.cpu.memory[g + G_PLAYER_WAIT + 2], 0)
+        m.press(S)
+        m.press(D)
+        self.assertGreater(m.cpu.memory[g + G_PLAYER_WAIT + 2], 0)
 
     def test_second_enter_moves_troops_and_follows_them(self):
         m = Machine()

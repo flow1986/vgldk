@@ -184,6 +184,7 @@ static void adjust(u8 add) {
 		if (add) command(CMD_REPAIR, ui.item);
 		break;
 	case SCREEN_ALLIANCE:
+		ui.unit = ui.item + 1;          /* for the countdown in the message */
 		if (add) command(CMD_ALLY, ui.item + 1);
 		else command(CMD_BREAK, 0);
 		break;

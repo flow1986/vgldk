@@ -164,6 +164,7 @@ typedef struct {
 	field_t field[FIELDS];
 	castle_t castle[FIELDS];
 	u8 troops[FIELDS][PARTIES][TROOP_TYPES];
+	u8 player_wait[PARTIES];    /* steps until the player may ask this party again */
 } game_t;
 
 extern game_t g;

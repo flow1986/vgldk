@@ -31,8 +31,10 @@ Vorschläge.
   mit Zufall: Ist eine dritte Seite stärker als beide, sagt er mit 3/4 zu;
   ist der Anfragende am stärksten, nur mit 1/8; sonst mit 1/4 (leichte
   Gegner gegenüber dem Spieler mit 1/2).
-* Nach einer Anfrage folgt eine Wartezeit von 40 Schritten (Anfragen des
-  Computers an den Spieler: 160). Der Spieler hat 60 Schritte zum Antworten.
+* Nach einer Anfrage wartet der Spieler 40 Schritte, bis er dieselbe Partei
+  wieder fragen darf; andere kann er sofort fragen. Der Computer wartet nach
+  jeder Anfrage 40 Schritte (nach Anfragen an den Spieler 160). Der Spieler
+  hat 60 Schritte zum Antworten.
 * Der Computer verbündet sich gegen die stärkste Partei und verlässt
   gelegentlich ein Bündnis mit ihr. Leichte Gegner verbünden sich nicht
   gegen den Spieler.

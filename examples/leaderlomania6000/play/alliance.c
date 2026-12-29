@@ -83,18 +83,21 @@ static u8 accepts(u8 asked, u8 from) {
 }
 
 static u8 propose(u8 from, u8 to) {
+	u8 *wait;
 	if (to >= PARTIES || to == from || !HOSTILE(from, to) || !party_alive(to))
 		return MSG_NOT_POSSIBLE;
 	if (!two_sides(from, to)) return MSG_ONE_SIDE;
-	if (g.ally_wait[from]) return MSG_WAIT;
+	/* the player waits per opponent, the computer after every request */
+	wait = from == PLAYER ? &g.player_wait[to] : &g.ally_wait[from];
+	if (*wait) return MSG_WAIT;
 	if (to == PLAYER) {
 		if (g.asking != NOBODY) return MSG_WAIT;
-		g.ally_wait[from] = ASK_WAIT * 4;
+		*wait = ASK_WAIT * 4;
 		g.asking = from;
 		g.ask_time = ASK_STEPS;
 		return MSG_ASKED;
 	}
-	g.ally_wait[from] = ASK_WAIT;
+	*wait = ASK_WAIT;
 	if (!accepts(to, from)) {
 		if (from == PLAYER) g.events |= 1u << EV_NO;
 		return MSG_DECLINED;
@@ -131,8 +134,10 @@ u8 alliance_command(u8 party, u8 command, u8 arg) __banked {
 
 void alliance_step(void) __banked {
 	u8 p, q, sides = 0;
-	for (p = 0; p < PARTIES; p++)
+	for (p = 0; p < PARTIES; p++) {
 		if (g.ally_wait[p]) g.ally_wait[p]--;
+		if (g.player_wait[p]) g.player_wait[p]--;
+	}
 	/* if only one side is left, its alliances end */
 	for (p = 0; p < PARTIES && sides < 2; p++) {
 		if (!party_alive(p)) continue;

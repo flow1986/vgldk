@@ -80,7 +80,7 @@ static void test_alliances(void) {
 	assert(combat_on_field(6));
 	g.castle[15].free_people = 900;     /* a strong third side helps */
 	for (i = 0; i < 50 && result != MSG_ACCEPTED; i++) {
-		g.ally_wait[PLAYER] = 0;
+		g.player_wait[AI] = 0;
 		result = game_command(PLAYER, CMD_ALLY, 0, AI);
 	}
 	assert(result == MSG_ACCEPTED && !HOSTILE(PLAYER, AI));
@@ -89,11 +89,11 @@ static void test_alliances(void) {
 	for (i = 0; i < 4; i++) game_step();
 	assert(g.troops[6][PLAYER][0] == 10 && g.troops[6][AI][0] == 10);
 	/* two sides have to remain */
-	g.ally_wait[PLAYER] = 0;
+	g.player_wait[2] = 0;
 	assert(game_command(PLAYER, CMD_ALLY, 0, 2) != MSG_ONE_SIDE);
 	for (i = 1; i < PARTIES; i++) g.team[i] = 0;
 	g.team[3] = 3;
-	g.ally_wait[PLAYER] = 0;
+	g.player_wait[3] = 0;
 	assert(game_command(PLAYER, CMD_ALLY, 0, 3) == MSG_ONE_SIDE);
 	assert(game_command(PLAYER, CMD_BREAK, 0, 0) == MSG_OK);
 	assert(HOSTILE(PLAYER, AI) && HOSTILE(PLAYER, 2) && !HOSTILE(AI, 2));

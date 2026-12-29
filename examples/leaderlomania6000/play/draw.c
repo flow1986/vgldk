@@ -32,7 +32,7 @@ static const char * const messages[MSG_COUNT] = {
 	"KEIN GEBAEUDE", "VOLL", "ZIEL UNGUELTIG", "WASSER", "SCHON GEBAUT",
 	"NICHT MOEGLICH", "LAGER LEER", "LABOR FEHLT", "SCHON ERFORSCHT",
 	"KEINE TRUPPEN", "RAKETE FLIEGT", "ABGELEHNT", "AKZEPTIERT",
-	"KEIN GEGNER MEHR", "BITTE WARTEN", "ANFRAGE LAEUFT"
+	"KEIN GEGNER MEHR", "WARTEN:", "ANFRAGE LAEUFT"
 };
 static const char titles[11][13] = {
 	"", "BAU", "FORSCHUNG", "ROHSTOFFE", "TRUPPEN", "BEWEGUNG",
@@ -472,6 +472,8 @@ static void status_line(void) {
 	if (ui.message_time) {
 		const char *s = ui.message == MSG_UNIT ? troop_name(ui.unit) : messages[ui.message];
 		text(g.rocket_time ? 144 : 44, 93, s);
+		if (ui.message == MSG_WAIT)
+			number2(g.rocket_time ? 176 : 76, 93, g.player_wait[ui.unit]);
 	}
 }
 
