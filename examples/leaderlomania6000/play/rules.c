@@ -37,22 +37,6 @@ static void local_event(u8 party, u8 event) {
 
 setup_t setup;
 
-/* The free land field nearest to the party's corner. */
-static u8 free_start(u8 party) {
-	u8 f, best = 0, d, nearest = 255;
-	for (f = 0; f < FIELDS; f++) {
-		signed char dx = (signed char)(f & 3) - (signed char)(start_field[party] & 3);
-		signed char dy = (signed char)(f >> 2) - (signed char)(start_field[party] >> 2);
-		if (g.field[f].terrain == TERRAIN_WATER || g.castle[f].owner != NOBODY) continue;
-		d = (dx < 0 ? -dx : dx) + (dy < 0 ? -dy : dy);
-		if (d < nearest) {
-			nearest = d;
-			best = f;
-		}
-	}
-	return best;
-}
-
 void game_new(void) __banked {
 	u8 f, r, terrain;
 	u8 *p = (u8 *)&g;
@@ -73,11 +57,9 @@ void game_new(void) __banked {
 	for (r = 0; r < PARTIES; r++) {
 		g.team[r] = r;
 		g.level[r] = setup.level;
-		/* parties without a castle take no part */
+		/* on editor islands the menu lets every party pick its field */
 		if (!setup.custom)
 			castle_found(start_field[r], r, START_EPOCH, START_PEOPLE);
-		else if (r <= setup.opponents)
-			castle_found(free_start(r), r, setup.epoch, setup.people);
 	}
 	g.dirty = 1;
 }

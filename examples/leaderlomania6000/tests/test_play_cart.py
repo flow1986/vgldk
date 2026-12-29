@@ -480,17 +480,46 @@ class MenuTest(unittest.TestCase):
         self.assertTrue(m.text(146, 48, "01"))      # two land fields: one opponent
         m.press(D)                                  # 80 people
         m.press(ENTER)
+        self.assertTrue(m.text(86, 4, "STARTFELD WAEHLEN"))
+        m.press(ENTER)                              # settle on the free field
+        self.assertTrue(m.text(110, 76, "(ENTER) START"))
+        m.press(ENTER)
         self.assertEqual(self.game(m, 0), 3)
         owners = self.castle_owners(m)
-        self.assertEqual({f: o for f, o in enumerate(owners) if o != 0xff}, {0: 0, 15: 1})
-        self.assertEqual(self.game(m, G_CASTLE + 1), 3)
-        self.assertEqual(m.word(symbols["_g"] + G_CASTLE + 2), 80)
+        taken = {f: o for f, o in enumerate(owners) if o != 0xff}
+        self.assertEqual(sorted(taken), [0, 15])
+        self.assertEqual(sorted(taken.values()), [0, 1])
+        castle = G_CASTLE + min(taken) * CASTLE_SIZE
+        self.assertEqual(self.game(m, castle + 1), 3)
+        self.assertEqual(m.word(symbols["_g"] + castle + 2), 80)
         terrain = [self.game(m, G_FIELD + f * FIELD_SIZE) for f in range(16)]
         self.assertEqual(terrain, [1] + [0] * 14 + [2])
         self.assertTrue(m.text(72, 2, "EPO:3"))
         for _ in range(5):
             m.run_loops(600)
         self.assert_document_untouched(m)
+
+    def test_player_picks_a_start_field_between_the_others(self):
+        m = Machine(b"Insel 1\rFFFF\rFWFF\rFFFF\rFFFF\r", menu=True)
+        for key in (S, ENTER, ENTER, ENTER):        # editor, island, 3 opponents
+            m.press(key)
+        m.press(K_ESCAPE)                           # back and draw lots again
+        self.assertTrue(m.text(86, 48, "KI-GEGNER:"))
+        m.press(ENTER)
+        owners = self.castle_owners(m)
+        free = [f for f in range(16) if owners[f] == 0xff and f != 5]
+        cursor, wanted = free[0], free[-1]
+        for _ in range((wanted // 4 - cursor // 4) % 4):
+            m.press(S)
+        for _ in range((wanted % 4 - cursor % 4) % 4):
+            m.press(D)
+        m.press(ENTER)
+        m.press(ENTER)
+        owners = self.castle_owners(m)
+        self.assertEqual(owners[wanted], 0)
+        self.assertEqual(owners[5], 0xff)           # water stays empty
+        self.assertEqual(sorted(o for o in owners if o != 0xff), [0, 1, 2, 3])
+        self.assertTrue(m.text(72, 2, "EPO:1"))
 
 
 if __name__ == "__main__":

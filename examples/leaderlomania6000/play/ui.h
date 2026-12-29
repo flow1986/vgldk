@@ -103,8 +103,10 @@ u8 find_island(u8 wanted) __banked;     /* count; loads one into setup */
 
 /* bank 2 */
 void menu_run(void) __banked;       /* returns with a new game set up */
+u8 wait_key(void) __banked;         /* the next new key press in a menu */
 
 /* bank 1 */
+u8 place_starts(void) __banked;     /* start fields; 0 = back */
 void redraw(void) __banked;
 void redraw_map(void) __banked;
 

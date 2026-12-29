@@ -9,10 +9,11 @@ Die Spielregeln stehen in [REGELN.md](REGELN.md).
 
 ## Spiel-Testcart
 
-[Spiel-Testcart herunterladen (27C512, 64 KiB)](out/leaderlomania-play-20261229-222129-828611Z.bin)
-– SHA-256 `0d6dbd7520c03ffe364a43221b199af2628682987fa105348253de521a2194ec`.
-Die Vorversionen liefen am Gerät ohne Flackern und Bildfehler, mit Sprache.
-Neu: Hauptmenü und Editorinseln. Vor dem Einsatz Gerätedaten und OneROM-Inhalt
+[Spiel-Testcart herunterladen (27C512, 64 KiB)](out/leaderlomania-play-20261229-222938-311402Z.bin)
+– SHA-256 `602059f7d7f2aec8ff59eb38ab78fd0c53186558cb10cf4ee46f99c729b63232`.
+Die Vorversion lief am Gerät: Hauptmenü, Kampagnenstart und das Einlesen einer
+Textdatei funktionieren.
+Neu: Startfeldwahl im Editor. Vor dem Einsatz Gerätedaten und OneROM-Inhalt
 sichern; OneROM im **27C512-Modus**, Cart nur bei ausgeschaltetem Gerät stecken
 oder ziehen.
 Zu den Sprachausgabe-Risiken siehe den Hinweis beim Sprachtest weiter unten.
@@ -27,7 +28,7 @@ Zu den Sprachausgabe-Risiken siehe den Hinweis beim Sprachtest weiter unten.
   alle drei starten das bisherige Testlevel. Gespeichert wird nichts.
 * **Editor:** spielt eine Insel aus dem Dokument (siehe unten): Insel wählen,
   dann Startleute (`A`/`D`, Zehnerschritte, 1–999) und KI-Gegner (1–3, höchstens
-  Landfelder − 1) einstellen.
+  Landfelder − 1) einstellen, dann die Startfelder wählen.
 * **Schwierigkeit:** leicht (Vorgabe), mittel, schwer; gilt für Kampagne und
   Editor (siehe [Schwierigkeitsgrad](REGELN.md#schwierigkeitsgrad)).
 * **Netzwerk:** noch nicht implementiert.
@@ -54,13 +55,15 @@ WWFW
 * Groß/Klein und Leerzeichen sind egal; anderer Text wird übergangen.
   Fehlerhafte Inseln werden gezählt und nicht angeboten.
 
-Du startest auf dem Landfeld, das oben links am nächsten liegt, die Gegner
-möglichst in den anderen Ecken. Die Cart liest das Dokument nur.
+**Startfelder:** Die Reihenfolge der Parteien wird ausgelost und rechts
+angezeigt. Wer vor dir dran ist, hat schon gesetzt; du wählst mit `WASD` oder
+den Pfeilen ein freies Landfeld und setzt mit `ENTER`. Danach setzen die
+übrigen Gegner, ein weiteres `ENTER` startet. `ESC` geht zurück (beim nächsten
+Mal wird neu gelost). Die Gegner halten Abstand und bevorzugen Wald.
+Die Cart liest das Dokument nur.
 
 Ungetestet bzw. zu beachten:
 
-* Ob das Dokument mit gesteckter Cart am Gerät erhalten bleibt, ist noch nicht
-  nachgewiesen. Das Menü zeigt die gefundene Zeichenzahl zur Kontrolle.
 * Die Rohstoffe hängen vom Gelände ab; manche Inseln bieten nicht alles.
 * Land hinter Wasser erreichen nur Flugzeuge und Raketen; dort kann eine
   Partie unentscheidbar werden.
@@ -165,7 +168,7 @@ darüber liegt Bank 0 Eingabe, Kampf und Bündnisse, Bank 1 Bildschirmaufbau,
 Bank 2 Regeln und Menü, Bank 3 KI, Textleser und Sprachproben. SDCC schaltet bei `__banked`-Aufrufen über Port `52`
 um. Das Bild entsteht in einem Puffer bei `D000–DBB7` (normales Arbeits-RAM
 oberhalb der Programmdaten). Freier Platz: gemeinsam 173 Bytes, Bänke 0–3:
-86, 1939, 755 und 1829 Bytes (in Bank 3 liegen zusätzlich die
+86, 498, 936 und 1829 Bytes (in Bank 3 liegen zusätzlich die
 Sprachproben); freies RAM unter `D000`: 203 Bytes
 (768 Bytes Stack reserviert). Ein eigener Start ([play/crt0.s](play/crt0.s))
 verhindert, dass die RAM-Bank der Textverarbeitung (Bank 3) als Arbeitsspeicher

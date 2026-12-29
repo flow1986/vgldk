@@ -321,9 +321,9 @@ muss das Kampfmodell noch festlegen.
   gewählte Startzahl; jede Partei erhält ein eigenes auswählbares Startfeld.
 * Die Testcart hat keinen eigenen Editorbildschirm: Inseln werden in der
   Textverarbeitung geschrieben (Startepoche, 4 × 4 Geländebuchstaben, Leute),
-  siehe [README](README.md#inseln-für-den-editor-schreiben). Startfelder werden
-  dort noch automatisch vergeben. Vorkommen und Kartenprüfung mit der
-  Mindestversorgungsregel sind noch offen.
+  siehe [README](README.md#inseln-für-den-editor-schreiben). Danach setzen die
+  Parteien in ausgeloster Reihenfolge ihre Startfelder. Vorkommen und
+  Kartenprüfung mit der Mindestversorgungsregel sind noch offen.
 
 ### Netzwerk
 

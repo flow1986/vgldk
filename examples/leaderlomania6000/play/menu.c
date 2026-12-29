@@ -49,7 +49,7 @@ static u8 next_key(void) {
 	return 0;
 }
 
-static u8 wait_key(void) {
+u8 wait_key(void) __banked {
 	u8 key;
 	present(0, 100);
 	while (!(key = next_key())) g.rng++;  /* every game is different */
@@ -101,6 +101,7 @@ static u8 campaign(void) {
 		if (key == K_ESCAPE) return 0;
 		if (key == K_ENTER) {
 			setup.custom = 0;
+			game_new();
 			return 1;
 		}
 		choose(key, saved ? 2 : 1);
@@ -146,7 +147,7 @@ static void no_island(u16 length) {
 	notice();
 }
 
-/* Island, then people and opponents; 1 starts the game. */
+/* Island, then people, opponents and start fields; 1 starts the game. */
 static u8 editor(void) {
 	u16 length = doc_open();
 	u8 count = find_island(0), island = 0, key, most;
@@ -186,12 +187,13 @@ static u8 editor(void) {
 			item(48, "KI-GEGNER:       ", 1);
 			number2(146, 48, setup.opponents);
 			center(74, "(W/S) ZEILE   (A/D) WERT");
-			center(90, "(ENTER) START   (ESC) ZURUECK");
+			center(90, "(ENTER) WEITER  (ESC) ZURUECK");
 			key = wait_key();
 			if (key == K_ESCAPE) break;
 			if (key == K_ENTER) {
 				setup.custom = 1;
-				return 1;
+				if (place_starts()) return 1;
+				continue;
 			}
 			choose(key, 2);
 			if (key == K_A || key == K_LEFT) {
@@ -236,7 +238,6 @@ void menu_run(void) __banked {
 			notice();
 		}
 	}
-	game_new();
 	/* the Enter that started the game must not click in it */
 	held_key = K_ENTER;
 	key_released = 0;
