@@ -11,6 +11,68 @@ nicht automatisch für neuere Carts.
 Der Vorschlag für Spielregeln und Tabellen der späteren Gamecart steht in
 [REGELN.md](REGELN.md); er ist noch nicht implementiert.
 
+## Sprach- und Banktest: separate Testcart
+
+[Sprachtest herunterladen (27C512, 64 KiB)](out/leaderlomania-speech-20261229-114117-751793Z.bin)
+– SHA-256 `b80da0b6755221f3960007d287d7ac02a7b9f224f4d0c88ef3eb026f262ee60e`.
+Dies ist **nicht** die UI-Cart und keine Gamecart. Sie dient zuerst dem
+Gerätetest der Sprache und der Bankwechsel; die Integration in die UI und
+das automatische Auslösen bei Spielereignissen stehen noch aus.
+
+Mit **links/rechts** eine der 14 Proben wählen, mit **Enter** abspielen,
+mit **Esc** stoppen; **OFF** schaltet aus. Alle drei Zusatzbanken testen,
+insbesondere Probe 1 (Bank 21), 6 (22) und 11 (23). Ein Bank-/Datenfehler,
+ein belegter Sprachkanal oder fehlende Bereitschaft werden angezeigt. Jede
+Probe ist einzeln manuell auslösbar; Kampfgeräusche werden nicht automatisch
+erzeugt. Die gesprochenen „Ugh“, „Ah“ und „Klonk“ sind synthetische
+Lautversuche, keine echten Kampf- oder Metallaufnahmen.
+
+Die vollständigen kurzen Sätze stammen aus dem veröffentlichten Thorsten-CC0-
+Piper-Modell, nicht von neu beauftragten Aufnahmen. Sie wurden 10 % länger
+als das Standardtempo synthetisiert und mit Python Wizard in TMS5220-LPC
+umgewandelt. Ihre 14 LPC-Ströme benötigen zusammen **2.542 Bytes**, der
+längste 347 Bytes; hinzu kommen je 7 Bytes Prüfdaten, feste 512-Byte-Slots,
+Programmcode und ein 512-Byte-RAM-Puffer. Das passt in diese Testcart;
+ob das spätere vollständige Spiel mit allen Funktionen in 64 KiB passt, ist
+noch nicht nachgewiesen. Die Verständlichkeit auf dem Gerät ist offen. Der
+Encoder meldete bei allen Proben die bekannte Laufzeitwarnung
+`invalid value encountered in scalar divide`.
+
+Die von eBASIC und der 27C512-Testcart genutzte Port-`52`-Technik wird hier
+als kleine RAM-Leseroutine verwendet: Bank `21`–`23` einblenden, einen Slot
+in RAM kopieren, Bank `20` wiederherstellen und erst dann abspielen.
+Während einer laufenden oder belegten Sprachausgabe erfolgt kein Bankwechsel.
+Signatur, Länge und XOR-Prüfbyte erkennen einfache Datenfehler; sie sind
+kein vollständiger Integritätsnachweis. Ein bestandener Test zeigt diese
+Lese- und Rückkehrwege, **keinen allgemeinen Bankwechsel von Spielcode**.
+NMI-Timing, RAM-Unabhängigkeit und der tatsächliche Sprachchip sind im Modell
+nicht nachgewiesen.
+
+**Hardwarehinweis:** Frühere Versuche zeigten teilweise Knacken und mögliche
+Obertöne; elektrische Sicherheit ist auch für diese neue Kombination nicht
+nachgewiesen. Nur bei ausgeschaltetem Gerät die vollständige BIN im OneROM-
+27C512-Modus laden bzw. die Cartridge wechseln. Bei Knacken, Flackern,
+Spannungseinbruch oder Hängen sofort ausschalten und den Test nicht
+wiederholen.
+
+Build und Modelltests mit SDCC, SDAS und Python mit `z80==1.2.0`:
+
+```sh
+make -C examples/leaderlomania6000 speech-cart PYTHON=/pfad/zur/venv/bin/python
+```
+
+Zur Neusynthese werden zusätzlich `piper-tts==1.3.0`, NumPy, SciPy, FFmpeg,
+das [Thorsten-CC0-Modell](https://huggingface.co/Thorsten-Voice/Piper-Thorsten-CC0)
+Revision `f452178c9105bdcbd662c219756dc3a177b4f6d5` samt ONNX-Konfiguration
+und Python Wizard Revision `add73ebf3c8fed306225dffd2e0229aee1a38e8f`
+benötigt. Danach die Cart neu bauen:
+
+```sh
+cd examples/leaderlomania6000
+/pfad/zur/venv/bin/python -c 'import runpy; runpy.run_path("generate_speech.py", run_name="__main__")' \
+  --wizard /pfad/zu/python_wizard/python_wizard --model /pfad/zum/modell.onnx
+```
+
 ## Neue UI-Testcart: Menüs und Waffenrückgabe
 
 [UI-Testcart herunterladen](out/leaderlomania-ui-20261229-032052-660299Z.bin)

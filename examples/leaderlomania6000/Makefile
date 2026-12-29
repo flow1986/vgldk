@@ -2,7 +2,7 @@ OUT = out
 ROOT = ../..
 PYTHON ?= python3
 
-.PHONY: all cart check stack-cart stack-check game-cart game-check ui-cart ui-check
+.PHONY: all cart check stack-cart stack-check game-cart game-check ui-cart ui-check speech-cart speech-check
 all: cart
 
 $(OUT):
@@ -65,3 +65,16 @@ ui-check: $(OUT)/leaderlomania-ui.ihx
 
 ui-cart: ui-check
 	$(PYTHON) build_image.py $(OUT)/leaderlomania-ui.ihx ui
+
+$(OUT)/speech_bank.rel: speech_bank.s | $(OUT)
+	sdasz80 -o $@ $<
+
+$(OUT)/leaderlomania-speech.ihx: speech_cart.c $(OUT)/crt0.rel $(OUT)/speech_bank.rel $(ROOT)/include/arch/gl6000sl/lcd.h $(ROOT)/include/arch/gl6000sl/keyboard.h $(ROOT)/include/arch/gl6000sl/system.h
+	sdcc -mz80 --std-c99 --opt-code-size --no-std-crt0 --code-loc 0x8020 --data-loc 0xc000 \
+		-DVGLDK_SERIES=6000 -I$(ROOT)/include -o $@ $(OUT)/crt0.rel $< $(OUT)/speech_bank.rel
+
+speech-check: $(OUT)/leaderlomania-speech.ihx speech_samples.h
+	$(PYTHON) tests/test_speech_cart.py $(OUT)/leaderlomania-speech.ihx
+
+speech-cart: speech-check
+	$(PYTHON) build_speech_image.py $(OUT)/leaderlomania-speech.ihx

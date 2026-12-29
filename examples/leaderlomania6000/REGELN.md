@@ -1,6 +1,7 @@
-# Leaderlomania 6000 – Spielregeln (Entwurf 1)
+# Leaderlomania 6000 – Spielregeln (Entwurf 3)
 
-Stand 29.12.2026. Vorschlag zum Abstimmen, noch nicht implementiert.
+Stand 29.12.2026. Regelentwurf, noch nicht implementiert; Tabellen und
+offene Einzelheiten müssen noch abgestimmt und geprüft werden.
 Vorbild sind Mega-Lo-Mania und Gigalomania. Struktur (Epochen, Hauptwaffen,
 Gebäudeschwellen, Bauzeit-Verhältnisse) stammt aus Gigalomania; Rezepte,
 Stärkewerte und Zusatzwaffen sind eigene, noch nicht ausbalancierte
@@ -9,7 +10,9 @@ Vorschläge.
 ## 1. Spielziel und Karte
 
 * 2–4 Parteien auf einer Insel mit 4 × 4 Feldern (Land oder Wasser).
-* Gewonnen hat, wer alle gegnerischen Burgen und Menschen vernichtet hat.
+* Eine Insel ist gewonnen, wenn alle gegnerischen Burgen und Menschen
+  besiegt sind. Das Spielziel der Kampagne ist der Sieg auf allen Inseln;
+  ein Bunker- oder anderes besonderes Endspiel entfällt.
 * Jedes Burgfeld hat eigene Leute, Vorräte, Baupläne, Gebäude und Epoche.
   Zwischen Feldern wandern nur Leute und Waffen als Truppen.
 * Bündnisse wie in der vorhandenen Anzeige; mindestens zwei Seiten bleiben.
@@ -47,8 +50,8 @@ Die bisherigen Demo-Namen GOLD und KRST entfallen zugunsten von KNOCH
 
 | Kürzel | Rohstoff | Abbau | Ab Epoche | Verwendung |
 |---|---|---|---|---|
-| HOLZ | Holz | offen | 1 | Grundstoff |
-| STEN | Stein | offen | 1 | Grundstoff |
+| HOLZ | Holz | automatisch, offen | 1 | Grundstoff |
+| STEN | Stein | automatisch, offen | 1 | Grundstoff |
 | KNOCH | Knochen | offen | 1 | frühe Waffen |
 | ERZ | Kupfer/Zinn | offen (Tagebau) | 2 | Metallwaffen |
 | KOHLE | Kohle | Mine | 4 | Schmieden, Pulver |
@@ -56,9 +59,10 @@ Die bisherigen Demo-Namen GOLD und KRST entfallen zugunsten von KNOCH
 | OEL | Öl | Mine | 4 | Motoren, Flugzeuge |
 | URAN | Uran | Mine | 4 | Atomzeit |
 
-* Alle Rohstoffe werden durch zugewiesene Leute abgebaut; die Menge steigt
-  mit der Zahl der Leute. (Im Original werden die einfachsten automatisch
-  gesammelt.)
+* Holz und Stein werden bei entsprechendem Vorkommen automatisch gesammelt,
+  ohne zugewiesene Leute. Die übrigen Rohstoffe benötigen zugewiesene Leute;
+  ihre Fördermenge steigt mit deren Zahl. Fördergeschwindigkeit und
+  Lagergrenzen sind noch festzulegen.
 * Jedes Vorkommen ist **endlich** (1–250 Einheiten je Feld). Ist es leer,
   werden die dort arbeitenden Leute frei. Baupläne bleiben erhalten.
 
@@ -75,8 +79,30 @@ Zeile. `●` = häufig (100–250), `○` = selten (20–80), `–` = nie.
 | Wüste | – | ● | ○ | ○ | – | – | ● | ○ |
 | Sumpf | ● | – | ○ | – | ● | ○ | ○ | – |
 
-Inselregel: Auf jedem Startfeld muss für die Epoche S mindestens eine Waffe
-und eine Verteidigung oder ein Schild herstellbar sein.
+**Ziel für Karten und Rezepte:** Jedes Landfeld soll für jede auf seiner
+Insel erreichbare Epoche mindestens zwei Angriffswaffen und entweder die
+Verteidigung oder den Schild mit lokalen Rohstoffen erforschen und jeweils
+mindestens einmal herstellen können. Gebäude und Rohstoff-Freischaltungen
+müssen dafür erreichbar sein. So sind die drei Baupläne für den Aufstieg
+grundsätzlich möglich, sofern die übrigen Aufstiegsbedingungen erfüllt sind.
+
+Das ist eine Anforderung an die anfängliche Kartengenerierung, **noch keine
+Eigenschaft der Tabellen**: Beispielsweise benötigen alle drei Waffen der
+Epoche 6 Kohle, die in Ebene und Wüste nach obiger Tabelle nie vorkommt.
+Gelände, Vorkommen, Rezepte und notwendige Mengen müssen gemeinsam überprüft
+und angepasst werden. Durch Verbrauch endlicher Vorräte kann ein späterer
+Aufstieg trotzdem blockiert werden; eine dauerhafte Garantie braucht noch eine
+eigene Lösung.
+
+**Vergleich mit Gigalomania:** Laut [Anleitung](https://gigalomania.sourceforge.net/#maingame)
+unterscheiden sich Vorkommen je Sektor, und Entwürfe erscheinen nur bei
+genügend verfügbaren Rohstoffen. Der
+[Quelltext](https://github.com/fabiao/gigalomania/blob/47227833e5dc55e72639ceec4d6d250061de2b02/sector.cpp)
+bindet den Epochenaufstieg an erforschte Entwürfe und berücksichtigt begrenzte
+Vorräte. Das belegt keine Aufstiegsgarantie pro Feld; ob eine bestimmte
+Originalkarte schon anfangs einen nicht weiter entwickelbaren Sektor hat,
+ist damit nicht nachgewiesen. Die obige Mindestversorgung ist daher unser
+eigenes Ziel, nicht als Originalregel belegt.
 
 ## 4. Forschung und Rezepte
 
@@ -118,15 +144,25 @@ Feld.
 | 6 | DRAGONER | 25 | 1 | 1 EISN + 1 KOHLE + 1 KNOCH | 1 ERZ + 2 KOHLE |
 | 6 | GATLING | 34 | 2 | 2 EISN + 2 KOHLE | 2 ERZ + 1 EISN + 1 KOHLE |
 | 7 | DOPPELD ★ Luft | 55 | 2 | 2 HOLZ + 1 EISN + 2 OEL | 2 ERZ + 2 OEL |
-| 7 | BOMBER ★ Luft | 80 | 3 | 3 EISN + 3 OEL | 3 ERZ + 2 EISN + 3 OEL |
+| 7 | HAUBITZE | 80 | 3 | 4 EISN + 2 KOHLE | 3 EISN + 2 ERZ + 2 KOHLE |
 | 7 | PANZER | 70 | 3 | 4 EISN + 2 OEL | 4 EISN + 3 KOHLE |
-| 8 | JET Luft | 120 | 1 | 2 EISN + 3 OEL | 2 ERZ + 3 OEL + 1 URAN |
+| 8 | DUESENJ Luft | 120 | 1 | 2 EISN + 3 OEL | 2 ERZ + 3 OEL + 1 URAN |
 | 8 | KPANZER | 130 | 3 | 4 EISN + 3 OEL | 4 EISN + 2 OEL + 1 URAN |
 | 8 | ATOM ★ Luft | – | 1 | 3 URAN + 3 EISN | 3 URAN + 2 ERZ + 2 OEL |
 
+**Flugzeuge:** Es gibt genau zwei: den Doppeldecker aus dem 1. Weltkrieg
+(DOPPELD) und zum Vergleich den ersten Düsenjäger (DUESENJ). Der Bomber aus
+Gigalomania entfällt.
+
 **Atomrakete:** Wird sie auf ein Feld geschickt, fliegt genau eine Rakete;
-andere Truppen bleiben zurück. Sie vernichtet dort Burg, Gebäude, Leute und
-Truppen. Die Rakete ist danach verbraucht.
+andere Truppen bleiben zurück. Beim Start wird die Spielgeschwindigkeit
+automatisch auf Stufe 1 gesetzt und das Zielfeld sichtbar markiert. Bis zum
+Einschlag bleibt eine noch am Gerät zu erprobende Zeit, um Abwehr einzusetzen
+oder Leute als Truppen auf ein anderes Feld beziehungsweise in eine andere
+Burg zu bringen. Ohne erfolgreiche Abwehr vernichtet die Rakete dort Burg,
+Gebäude, Leute und Truppen. Danach ist sie verbraucht. Mehrere gleichzeitig
+fliegende Raketen und die Geschwindigkeitswahl währenddessen sind noch zu
+regeln.
 
 ## 6. Verteidigungen und Schilde
 
@@ -147,6 +183,17 @@ verbraucht.
 
 ABWEHR schützt auch gegen eine Atomrakete und wird dabei verbraucht. (In
 Gigalomania schlägt die Atomabwehr zurück; das lassen wir weg.)
+
+| Angriff aus der Luft | Verteidigungs-Epochen, die ihn bekämpfen können |
+|---|---|
+| Doppeldecker (Weltkrieg) | 6, 7, 8 |
+| Düsenjäger | 7, 8 |
+| Atomrakete | nur 8 |
+
+Verteidigungen anderer Epochen können den jeweiligen Luftangriff nicht
+bekämpfen. Die Zahlen sind **absolute Epochen**, nicht die positionsabhängige
+Anzeige 1–3. Ob und wie Luftangriffe Truppen außerhalb von Gebäuden treffen,
+muss das Kampfmodell noch festlegen.
 
 | E | Schild | Reparatur | Rezept A | Rezept B |
 |---|---|---|---|---|
@@ -192,9 +239,79 @@ Gigalomania schlägt die Atomabwehr zurück; das lassen wir weg.)
   Verteidigungen zählen nur für die eigene Burg.
 * Ohne Gegnertruppen und Verteidiger greifen Truppen die Gebäude an.
 * Auf freiem Feld bauen Truppen eine Burg (80 Arbeitseinheiten) und gehen
-  danach hinein. Die neue Burg beginnt mit der Epoche S.
+  danach hinein.
+* Die neue Burg erhält die Epoche, aus der die meisten Leute der Truppen
+  bewaffnet sind. Unbewaffnete zählen zur Startepoche S; bei Gleichstand gilt
+  die höhere Epoche.
+* Wird eine Burg zerstört, verschwinden auch Mine, Fabrik und Labor des
+  Feldes. Gebäude können nicht übernommen werden.
 
-## 9. Folgen für die Gamecart
+## 9. Spielmodi und Speicherung
+
+### Kampagne
+
+* Acht Startepochen mit jeweils drei vordefinierten Inseln: insgesamt 24
+  eigene Karten. Pro Startepoche erhält jede Partei 100 weitere Leute in
+  ihren inselübergreifenden Vorrat.
+* Für jede Insel wählen Spieler ihr Startfeld und die Zahl der eingesetzten
+  Leute aus ihrem Vorrat. Nicht eingesetzte Leute bleiben im Vorrat; was
+  nach den drei Inseln übrig ist, kommt zur Zuteilung der nächsten Epoche
+  hinzu. Beispiel: 100 − 20 − 25 − 30 = 25; die nächste Epoche beginnt
+  mit 125.
+* Dasselbe Vorratsprinzip gilt für jede KI-Partei. Die genaue Auswahl ihrer
+  Startfelder und Einsatzstärken sowie die Behandlung von Verlusten und
+  Überlebenden nach einer Insel sind noch festzulegen.
+* Pro Insel sind höchstens die Startepoche und die zwei folgenden Epochen
+  erreichbar, begrenzt auf Epoche 8. Nach allen 24 Siegen ist die Kampagne
+  gewonnen; kein Bunker-Endspiel.
+
+### Editor
+
+* Auf einem 4 × 4-Raster Land und Wasser selbst festlegen, Gegnerzahl und
+  Startleute auswählen. Die Spielerpartei und KI-Gegner erhalten dieselbe
+  gewählte Startzahl; jede Partei erhält ein eigenes auswählbares Startfeld.
+* Drei eigene Inseln speichern und laden. Geländetypen, Vorkommen,
+  Startfelder und Kartenprüfung müssen mit der Mindestversorgungsregel
+  zusammen noch konkretisiert werden.
+
+### Netzwerk
+
+* Späterer Modus mit vier bis fünf Beispielinseln oder einer geladenen
+  Editorinsel. Eine gewählte Startleutezahl gilt für alle Spieler.
+* Im nächsten Menüentwurf sichtbar, aber ausdrücklich noch nicht benutzbar.
+  Protokoll, Verbindung und Synchronisierung sind noch nicht implementiert.
+  Spielzustand und Spieleraktionen so gestalten, dass lokale Eingaben und
+  später Netzwerkeingaben dieselben Spielregeln verwenden können.
+
+### Persistenz
+
+Ein Kampagnenfortschritt und drei Editorinseln sollen speicher- und ladbar
+sein. Vorgesehen ist das bereits erprobte Format der internen
+Textverarbeitung; die Daten dürfen dort lesbar und manipulierbar sein.
+Insbesondere Speicheraufteilung, Erkennung, Größen und Verhalten bei
+beschädigten Daten sind noch festzulegen. Für die Spielplanung wird auf
+Nutzerwunsch von persistentem Speicher ausgegangen.
+
+**Noch kein garantiert sicherer Speicherbereich:** Die
+[Editor-Textprobe](../ram_persistence_gl6000sl/README.md#sicherheit-und-grenzen)
+war auf dem Gerät lesbar und persistent, solange das Dokument nicht gelöscht
+wurde. Sie überschreibt jedoch den Editor-Hauptpuffer; Bankunabhängigkeit
+und allgemeine Sicherheit sind nicht vollständig nachgewiesen. Speicherung
+erst nach passender Prüfung und ausdrücklicher Warnung vor Datenverlust
+implementieren; vorhandene Editor-Daten dürfen nicht still ersetzt werden.
+
+### Sprachausgabe und Kampftöne
+
+Feste, kurze Thorsten-Ansagen sind ein wesentliches Spielziel: Entwurf
+fertig, unter Beschuss, Sektor erobert/verloren, zu wenig Rohstoffe,
+Atomrakete gestartet, Turm kritisch, neue Technologiestufe, gewonnen,
+nein und akzeptiert. Auf einem angezeigten Kampffeld sollen zusätzlich
+gelegentlich kurze Kampflaute erklingen, wenn mindestens zwei gegnerische
+Armeen verschiedener Parteien oder Bündnisse anwesend sind. Ereignisauslösung,
+Priorisierung und Abstände müssen noch implementiert werden. Bündnispartner
+allein gelten nicht als gegnerische Armeen.
+
+## 10. Folgen für die Gamecart
 
 * **Bankwechsel zuerst:** In der ersten 16-KiB-Bank der UI-Cart sind nur
   noch 88 Bytes frei.
@@ -203,11 +320,14 @@ Gigalomania schlägt die Atomabwehr zurück; das lassen wir weg.)
   Restvorkommen anzeigen, Epoche 1–8.
 * Die Tabellen kommen als Daten in die Cart, damit sich Werte ohne
   Codeänderung abstimmen lassen.
+* Nächster UI-Schritt: Startbildschirm mit Kampagne, Editor und deaktiviertem
+  Netzwerkmenü sowie ein Insel-Editor; Spiel- und Speicherfunktionen sind
+  nicht durch diesen Regelentwurf implementiert.
 
-## Offene Entscheidungen
+## Entschieden am 29.12.2026
 
-1. Sollen Holz, Stein und Knochen wie im Original ohne Leute gesammelt
-   werden?
-2. Passt „3 von 5 Bauplänen“ als Aufstiegsregel?
-3. Passen die Zusatzwaffen (z. B. STRWAGEN, DRAGONER, KPANZER)?
-4. Neue Burg auf erobertem Feld: Epoche S (Vorschlag) oder Epoche der Truppen?
+1. Holz und Stein werden automatisch abgebaut; Knochen benötigen Leute.
+2. Aufstieg mit 3 von 5 Bauplänen und dem passenden Gebäude.
+3. Zwei Flugzeuge: Doppeldecker und erster Düsenjäger.
+4. Eine neue Burg erhält die überwiegende Epoche der Truppen.
+5. Keine Übernahme unzerstörter Gebäude.
