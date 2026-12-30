@@ -38,10 +38,9 @@ soll.
 
 Auf Handys und anderen Geräten mit Touchscreen werden die Auswahlmenüs durch
 Antippen bedient. Im Spiel tippt man direkt auf ein Menüfeld, einen Button oder
-ein Kartenfeld; bei der Startfeldwahl tippt man das gewünschte Land an. Die
-Schaltflächen **−** und **+** unter dem Bildschirm vermindern bzw. erhöhen die
-markierte Zuweisung (oder die Fertigungsmenge), **Zurück** entspricht `ESC`.
-Tastatursteuerung bleibt verfügbar.
+ein Kartenfeld; bei der Startfeldwahl tippt man das gewünschte Land an. Auf dem
+Rohstoffbildschirm hat jede belegbare Zeile eigene **−**/**+**-Flächen. `(ESC)`
+unten rechts öffnet die Übersicht; Tastatursteuerung bleibt verfügbar.
 
 Editorinseln und Kampagnenstand liegen im lokalen Browserspeicher, nicht auf
 dem GL6000SL. Einzeldatei und Serverversion können getrennte Speicher verwenden;

@@ -310,6 +310,10 @@ static void panel(void) {
 			if (i < R_KNOCH) text(x + 22, y, "--");
 			else number2(x + 22, y, *own_job(JOB_MINE + i));
 			number2(x + 32, y, own ? c->stock[i] : 0);
+			if (i >= R_KNOCH) {
+				glyph(x + 42, y, '-');
+				glyph(x + 50, y, '+');
+			}
 		}
 		if (!k) text(50, 40, "KEINE ROHSTOFFE");
 		else text(50, 24, "NAME P LG");
@@ -457,6 +461,7 @@ static void panel(void) {
 }
 
 static void status_line(void) {
+	text(212, 93, "(ESC)");
 	if (g.rocket_time) {
 		text(44, 93, g.rocket_party == PLAYER ? "DEINE RAKETE AUF" : "ATOMRAKETE AUF");
 		field_name(112, 93, g.rocket_target);

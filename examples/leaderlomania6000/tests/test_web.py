@@ -295,7 +295,7 @@ class BrowserTest(unittest.TestCase):
         )
         self.configure_page(self.touch_context.new_page())
         self.open()
-        self.assertTrue(self.page.locator("#touch-controls").is_visible())
+        self.assertEqual(self.page.locator("#touch-controls").count(), 0)
 
         self.tap_game(120, 24)
         self.wait_text(120, 16, "01")
@@ -330,20 +330,24 @@ class BrowserTest(unittest.TestCase):
             "() => Module.HEAPU8[__leaderTest.screen + __leaderTest.item]"
         )
         self.assertEqual(selected, 2)
+        self.assertTrue(self.text(92, 34, "-"))
+        self.assertTrue(self.text(100, 34, "+"))
+        self.assertTrue(self.text(212, 93, "(ESC)"))
 
-        self.page.get_by_role("button", name="Mehr zuweisen").tap()
+        self.tap_game(102, 37)
         self.page.wait_for_function("""() => {
             const t = __leaderTest, m = Module.HEAPU8;
             const field = m[t.screen + t.sector];
             return m[t.game + t.castles + field * t.castleSize + t.jobs + 4] === 1;
         }""")
-        self.page.get_by_role("button", name="Weniger zuweisen").tap()
+        self.tap_game(94, 37)
         self.page.wait_for_function("""() => {
             const t = __leaderTest, m = Module.HEAPU8;
             const field = m[t.screen + t.sector];
             return m[t.game + t.castles + field * t.castleSize + t.jobs + 4] === 0;
         }""")
-
+        self.tap_game(220, 93)
+        self.wait_text(44, 2, "DU")
         self.page.locator("summary").tap()
         self.page.locator("#document").fill("Insel 1:\nFFFF\nFFFF\nFFFF\nFFFF\n50\n")
         self.page.once("dialog", lambda dialog: dialog.accept())

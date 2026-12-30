@@ -18,17 +18,10 @@ canvas {
   touch-action: none;
 }
 
-button { min-width: 3rem; min-height: 3rem; font: inherit; }
-
-#touch-controls {
-  display: none;
-  gap: .75rem;
-  margin: .75rem 0;
-}
+button { min-height: 2.75rem; font: inherit; }
 
 @media (pointer: coarse), (max-width: 600px) {
   body { margin: .5rem auto; padding: 0 .5rem; }
-  #touch-controls { display: flex; }
 }
 
 textarea {

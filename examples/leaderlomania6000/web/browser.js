@@ -180,20 +180,13 @@ const Leader = (() => {
   });
 
   screen.addEventListener("pointerdown", e => {
-    if (!Module._web_touch_action) return;
+    if (!Module._web_touch_click) return;
     e.preventDefault();
     enableAudio();
     const bounds = screen.getBoundingClientRect();
     const x = Math.floor((e.clientX - bounds.left - screen.clientLeft) * 240 / screen.clientWidth);
     const y = Math.floor((e.clientY - bounds.top - screen.clientTop) * 100 / screen.clientHeight);
-    Module._web_touch_action(0, Math.max(0, Math.min(239, x)), Math.max(0, Math.min(99, y)));
-  });
-  document.querySelectorAll("[data-touch-action]").forEach(button => {
-    button.addEventListener("click", () => {
-      enableAudio();
-      if (Module._web_touch_action)
-        Module._web_touch_action(Number(button.dataset.touchAction), 0, 0);
-    });
+    Module._web_touch_click(Math.max(0, Math.min(239, x)), Math.max(0, Math.min(99, y)));
   });
   document.getElementById("apply-document").addEventListener("click", applyEditorDocument);
 

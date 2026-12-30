@@ -231,7 +231,9 @@ static void show_other(u8 row) {
 
 static void click(void) {
 	u8 x = ui.cursor_x, y = ui.cursor_y, entry, s = ui.screen;
-	if (g.asking != NOBODY && y >= 92 && x >= 56 && x < 124) {
+	if (x >= 208 && y >= 90) {
+		open_screen(SCREEN_OVERVIEW);
+	} else if (g.asking != NOBODY && y >= 92 && x >= 56 && x < 124) {
 		command(CMD_ANSWER, x < 88);
 	} else if (x >= 4 && x < 40 && y >= 12 && y < 48) {
 		select_sector(((y - 12) / 9) * 4 + (x - 4) / 9);
@@ -250,7 +252,12 @@ static void click(void) {
 			for (i = 0; i < RES_COUNT; i++) {
 				if (!item_visible(i)) continue;
 				if (!entry--) {
+					u8 column = x >= 114 ? 116 : 50;
 					ui.item = i;
+					if (i >= R_KNOCH && x >= column + 40 && x < column + 48)
+						adjust(0);
+					else if (i >= R_KNOCH && x >= column + 48 && x < column + 56)
+						adjust(1);
 					break;
 				}
 			}

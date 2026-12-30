@@ -137,16 +137,6 @@ u8 web_menu_touch(int x, int y) {
 	return 1;
 }
 
-u8 web_menu_button(u8 action) {
-	if (touch_mode == TOUCH_NONE) return 0;
-	if (action == 3) touch_queue(K_ESCAPE);
-	else if (touch_mode == TOUCH_ISLAND)
-		touch_queue(action == 1 ? K_W : K_S);
-	else if (touch_mode == TOUCH_EDITOR_SETTINGS)
-		touch_queue(action == 1 ? K_D : K_A);
-	else return 1;
-	return 1;
-}
 #endif
 
 static void choose(u8 key, u8 count) {

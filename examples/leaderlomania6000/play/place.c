@@ -26,11 +26,6 @@ u8 web_place_touch(int x, int y) {
 	return 1;
 }
 
-u8 web_place_button(u8 action) {
-	if (!touch_active) return 0;
-	if (action == 3) key_pending = K_ESCAPE;
-	return 1;
-}
 #endif
 
 static u8 free_land(u8 f) {
