@@ -14,6 +14,22 @@ static const char *const level_names[] = {"LEICHT", "MITTEL", "SCHWER"};
 static u8 selected;  /* row of the current menu */
 #define IDLE 0xff
 
+#ifdef __EMSCRIPTEN__
+enum {
+	TOUCH_NONE,
+	TOUCH_MAIN,
+	TOUCH_CHOICE,
+	TOUCH_ISLAND,
+	TOUCH_EDITOR_ISLAND,
+	TOUCH_EDITOR_SETTINGS,
+	TOUCH_NOTICE
+};
+static u8 touch_mode;
+static void touch_begin(u8 mode) { touch_mode = mode; }
+#else
+#define touch_begin(mode) ((void)0)
+#endif
+
 /* build_play_image.py puts the time stamp of the BIN here */
 #ifdef __EMSCRIPTEN__
 static const char version[] = "VERSION BROWSER";
@@ -76,8 +92,62 @@ u8 wait_key(void) __banked {
 		emscripten_sleep(16);
 #endif
 	}
+#ifdef __EMSCRIPTEN__
+	touch_mode = TOUCH_NONE;
+#endif
 	return key;
 }
+
+#ifdef __EMSCRIPTEN__
+static void touch_queue(u8 key) {
+	key_pending = key;
+}
+
+u8 web_menu_touch(int x, int y) {
+	if (touch_mode == TOUCH_NONE) return 0;
+	if (touch_mode == TOUCH_MAIN && x >= 60 && x < 180 &&
+	    y >= 20 && y < 74) {
+		u8 row = (y - 22) / 14;
+		if (row < 4) {
+			selected = row;
+			touch_queue(row == 2 ? (x < 120 ? K_A : K_D) : K_ENTER);
+		}
+	} else if (touch_mode == TOUCH_CHOICE && y >= 34 && y < 66) {
+		u8 row = (y - 38) / 16;
+		if (row < 2) {
+			selected = row;
+			touch_queue(K_ENTER);
+		}
+	} else if ((touch_mode == TOUCH_ISLAND ||
+		    touch_mode == TOUCH_EDITOR_ISLAND) && y >= 78 && y < 100) {
+		if (y < 89) touch_queue(x < 120 ? K_A : K_D);
+		else touch_queue(x < 120 ? K_ENTER : K_ESCAPE);
+	} else if (touch_mode == TOUCH_ISLAND && y >= 56 && y < 65) {
+		touch_queue(x < 160 ? K_W : K_S);
+	} else if (touch_mode == TOUCH_EDITOR_SETTINGS && y >= 26 && y < 55) {
+		u8 row = y < 42 ? 0 : 1;
+		selected = row;
+		touch_queue(x >= 140 ? (x < 170 ? K_A : K_D) : K_NAMES);
+	} else if ((touch_mode == TOUCH_EDITOR_SETTINGS ||
+		    touch_mode == TOUCH_NOTICE) && y >= 88) {
+		touch_queue(x < 120 ? K_ENTER : K_ESCAPE);
+	} else {
+		return 1;
+	}
+	return 1;
+}
+
+u8 web_menu_button(u8 action) {
+	if (touch_mode == TOUCH_NONE) return 0;
+	if (action == 3) touch_queue(K_ESCAPE);
+	else if (touch_mode == TOUCH_ISLAND)
+		touch_queue(action == 1 ? K_W : K_S);
+	else if (touch_mode == TOUCH_EDITOR_SETTINGS)
+		touch_queue(action == 1 ? K_D : K_A);
+	else return 1;
+	return 1;
+}
+#endif
 
 static void choose(u8 key, u8 count) {
 	if (key == K_W || key == K_UP) selected = selected ? selected - 1 : count - 1;
@@ -88,6 +158,7 @@ static void choose(u8 key, u8 count) {
 static void notice(void) {
 	u8 key;
 	center(90, "(ENTER) ZURUECK");
+	touch_begin(TOUCH_NOTICE);
 	do key = wait_key();
 	while (key != K_ENTER && key != K_ESCAPE);
 }
@@ -181,6 +252,7 @@ static u8 campaign_islands(u8 message) {
 		glyph(186, 74, '1' + island);
 		center(82, "(A/D) INSEL   (W/S) LEUTE");
 		center(90, "(ENTER) OK   (ESC) MENUE");
+		touch_begin(TOUCH_ISLAND);
 		key = wait_key();
 		if (key == K_ESCAPE) return 0;
 		if (key == K_A || key == K_LEFT) island = next_island(island, 2);
@@ -230,6 +302,7 @@ static u8 campaign(void) {
 			item(54, "NEU", 1);
 			center(74, "NEU UEBERSCHREIBT BEIM ERSTEN SIEG");
 			center(90, "(ENTER) OK   (ESC) ZURUECK");
+			touch_begin(TOUCH_CHOICE);
 			key = wait_key();
 			if (key == K_ESCAPE) return 0;
 			if (key == K_ENTER) break;
@@ -290,6 +363,7 @@ static u8 editor(void) {
 		}
 		center(82, "(A/D) WECHSELN");
 		center(90, "(ENTER) OK   (ESC) ZURUECK");
+		touch_begin(TOUCH_EDITOR_ISLAND);
 		key = wait_key();
 		if (key == K_ESCAPE) return 0;
 		if (key == K_A || key == K_LEFT || key == K_W || key == K_UP)
@@ -309,6 +383,7 @@ static u8 editor(void) {
 			number2(146, 48, setup.opponents);
 			center(74, "(W/S) ZEILE   (A/D) WERT");
 			center(90, "(ENTER) WEITER  (ESC) ZURUECK");
+			touch_begin(TOUCH_EDITOR_SETTINGS);
 			key = wait_key();
 			if (key == K_ESCAPE) break;
 			if (key == K_ENTER) {
@@ -351,6 +426,7 @@ static void main_menu(void) {
 		center(76, "MADE BY FLOW86 AND GITHUB COPILOT");
 		center(83, "DANKE: HOTKEYMUC, KRESP0 UND ALLE");
 		center(90, "VGLDK-MITWIRKENDEN - STIMME: THORSTEN");
+		touch_begin(TOUCH_MAIN);
 		key = wait_key();
 		choose(key, 4);
 		choice = selected;

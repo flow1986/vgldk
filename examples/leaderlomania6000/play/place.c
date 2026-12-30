@@ -4,6 +4,35 @@
 #endif
 #include "ui.h"
 
+#ifdef __EMSCRIPTEN__
+static u8 touch_active, touch_ready, touch_cursor = NOBODY;
+
+u8 web_place_touch(int x, int y) {
+	if (!touch_active) return 0;
+	if (x >= 16 && x < 99 && y >= 12 && y < 84) {
+		if (touch_ready) return 1;
+		touch_cursor = (u8)(((y - 12) / 18) * 4 + (x - 16) / 20);
+		key_pending = K_ENTER;
+		return 1;
+	}
+	if (y >= 72 && y < 84 && x >= 106) {
+		key_pending = K_ENTER;
+		return 1;
+	}
+	if (y >= 88) {
+		key_pending = x < 120 ? K_ENTER : K_ESCAPE;
+		return 1;
+	}
+	return 1;
+}
+
+u8 web_place_button(u8 action) {
+	if (!touch_active) return 0;
+	if (action == 3) key_pending = K_ESCAPE;
+	return 1;
+}
+#endif
+
 static u8 free_land(u8 f) {
 	return g.field[f].terrain != TERRAIN_WATER && g.castle[f].owner == NOBODY;
 }
@@ -61,12 +90,34 @@ u8 place_starts(void) __banked {
 	}
 	for (turn = 0; order[turn] != PLAYER; turn++) place_computer(order[turn]);
 	while (!free_land(cursor)) cursor++;
+#ifdef __EMSCRIPTEN__
+	touch_active = 1;
+#endif
 	for (;;) {
 		start_screen(order, turn, cursor);
+#ifdef __EMSCRIPTEN__
+		touch_ready = turn > setup.opponents;
+#endif
 		key = wait_key();
-		if (key == K_ESCAPE) return 0;
+#ifdef __EMSCRIPTEN__
+		if (touch_cursor < FIELDS) {
+			cursor = touch_cursor;
+			touch_cursor = NOBODY;
+		}
+#endif
+		if (key == K_ESCAPE) {
+#ifdef __EMSCRIPTEN__
+			touch_active = 0;
+#endif
+			return 0;
+		}
 		if (turn > setup.opponents) {
-			if (key == K_ENTER) return 1;
+			if (key == K_ENTER) {
+#ifdef __EMSCRIPTEN__
+				touch_active = 0;
+#endif
+				return 1;
+			}
 			continue;
 		}
 		if (key == K_W || key == K_UP) cursor = (cursor - 4) & 15;

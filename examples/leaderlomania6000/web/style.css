@@ -15,6 +15,20 @@ canvas {
   image-rendering: pixelated;
   background: white;
   border: 2px solid #222;
+  touch-action: none;
+}
+
+button { min-width: 3rem; min-height: 3rem; font: inherit; }
+
+#touch-controls {
+  display: none;
+  gap: .75rem;
+  margin: .75rem 0;
+}
+
+@media (pointer: coarse), (max-width: 600px) {
+  body { margin: .5rem auto; padding: 0 .5rem; }
+  #touch-controls { display: flex; }
 }
 
 textarea {

@@ -11,7 +11,14 @@
     <h1>Leaderlomania 6000</h1>
     <canvas id="screen" width="240" height="100" aria-label="Spielbildschirm"></canvas>
     <p>Pfeiltasten und Enter bedienen den Cursor. W/S/A/D und die Buchstabentasten
-      entsprechen der Cart. O startet das Spiel neu; nicht gespeicherte Partien gehen verloren.</p>
+      entsprechen der Cart. Auf Touchgeräten direkt auf Menü, Karte und Felder tippen;
+      „−“/„+“ ändern die markierte Zuweisung bzw. Fertigungsmenge. „Zurück“ öffnet die Übersicht.
+      O startet neu; nicht gespeicherte Partien gehen verloren.</p>
+    <div id="touch-controls" aria-label="Touch-Steuerung">
+      <button type="button" data-touch-action="2" aria-label="Weniger zuweisen">−</button>
+      <button type="button" data-touch-action="1" aria-label="Mehr zuweisen">+</button>
+      <button type="button" data-touch-action="3" aria-label="Zurück">Zurück</button>
+    </div>
     <p id="status" role="status">Spiel wird geladen …</p>
     <details>
       <summary>Textdokument für Editorinseln und Kampagnenstand</summary>
@@ -20,6 +27,7 @@
         ein laufendes Gefecht geht verloren. Den Kampagnenblock nicht löschen,
         wenn der Spielstand erhalten bleiben soll.</p>
       <textarea id="document" rows="12" spellcheck="false" aria-label="Textdokument"></textarea>
+      <button id="apply-document" type="button">Text übernehmen und neu starten</button>
     </details>
     <p><a href="../ANLEITUNG.md">Spielanleitung</a></p>
   </main>

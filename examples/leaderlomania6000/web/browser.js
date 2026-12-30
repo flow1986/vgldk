@@ -74,6 +74,21 @@ const Leader = (() => {
     }
   }
 
+  function applyEditorDocument() {
+    const text = normalise(editor.value);
+    if (encoder.encode(text.replace(/\n/g, "\r")).length > 0x1ff8) {
+      error("Das Textdokument ist zu groß.");
+      return;
+    }
+    if (!confirm("Text übernehmen und Spiel neu starten? Ein laufendes Gefecht geht verloren.")) return;
+    try {
+      localStorage.setItem(storageKey, text);
+      location.reload();
+    } catch (e) {
+      error(`Text konnte nicht gespeichert werden: ${e.message}`);
+    }
+  }
+
   function draw(ptr) {
     for (let y = 0; y < 100; y++) {
       for (let x = 0; x < 240; x++) {
@@ -139,18 +154,7 @@ const Leader = (() => {
     if (e.target === editor) {
       if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
         e.preventDefault();
-        const text = normalise(editor.value);
-        if (encoder.encode(text.replace(/\n/g, "\r")).length > 0x1ff8) {
-          error("Das Textdokument ist zu groß.");
-          return;
-        }
-        if (!confirm("Text übernehmen und Spiel neu starten? Ein laufendes Gefecht geht verloren.")) return;
-        try {
-          localStorage.setItem(storageKey, text);
-          location.reload();
-        } catch (err) {
-          error(`Text konnte nicht gespeichert werden: ${err.message}`);
-        }
+        applyEditorDocument();
       }
       return;
     }
@@ -174,6 +178,24 @@ const Leader = (() => {
     queue.length = 0;
     shift = false;
   });
+
+  screen.addEventListener("pointerdown", e => {
+    if (!Module._web_touch_action) return;
+    e.preventDefault();
+    enableAudio();
+    const bounds = screen.getBoundingClientRect();
+    const x = Math.floor((e.clientX - bounds.left - screen.clientLeft) * 240 / screen.clientWidth);
+    const y = Math.floor((e.clientY - bounds.top - screen.clientTop) * 100 / screen.clientHeight);
+    Module._web_touch_action(0, Math.max(0, Math.min(239, x)), Math.max(0, Math.min(99, y)));
+  });
+  document.querySelectorAll("[data-touch-action]").forEach(button => {
+    button.addEventListener("click", () => {
+      enableAudio();
+      if (Module._web_touch_action)
+        Module._web_touch_action(Number(button.dataset.touchAction), 0, 0);
+    });
+  });
+  document.getElementById("apply-document").addEventListener("click", applyEditorDocument);
 
   return {
     draw, error, loadDocument, saveDocument, play,

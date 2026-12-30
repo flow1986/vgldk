@@ -17,6 +17,12 @@ u16 repeat_count;
 static u8 back[STRIDE * HEIGHT], lcd[STRIDE * HEIGHT], document[0x2000];
 static double step_at, blink_at, repeat_at, combat_at;
 static u8 noise = 1;
+static u8 game_active;
+
+extern u8 web_menu_touch(int x, int y);
+extern u8 web_menu_button(u8 action);
+extern u8 web_place_touch(int x, int y);
+extern u8 web_place_button(u8 action);
 
 EM_JS(void, js_draw, (const u8 *pixels), { Leader.draw(pixels); });
 EM_JS(int, js_key, (), { return Leader.key(); });
@@ -26,6 +32,20 @@ EM_JS(int, js_save_document, (const u8 *data), { return Leader.saveDocument(data
 EM_JS(int, js_audio_busy, (), { return Leader.audioBusy(); });
 EM_JS(int, js_audio_start, (int index), { return Leader.play(index); });
 EM_JS(void, js_power_off, (), { Leader.powerOff(); });
+
+EMSCRIPTEN_KEEPALIVE void web_touch_action(int action, int x, int y) {
+	if (action == 0) {
+		if (web_menu_touch(x, y) || web_place_touch(x, y)) return;
+		if (!game_active) return;
+		ui.cursor_x = (u8)x;
+		ui.cursor_y = (u8)y;
+		ui_key(K_ENTER);
+		return;
+	}
+	if (web_menu_button((u8)action) || web_place_button((u8)action)) return;
+	if (!game_active) return;
+	ui_key(action == 1 ? K_PLUS : action == 2 ? K_MINUS : K_ESCAPE);
+}
 
 u8 web_save_document(void) {
 	return js_save_document(document);
@@ -252,6 +272,7 @@ int main(void) {
 	g.rng = (u16)emscripten_get_now();
 	menu_run();
 	ui_init();
+	game_active = 1;
 	redraw();
 	step_at = blink_at = combat_at = emscripten_get_now();
 	for (;;) {

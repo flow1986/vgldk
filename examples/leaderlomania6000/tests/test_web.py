@@ -38,7 +38,11 @@ class BrowserTest(unittest.TestCase):
         cls.thread.join()
 
     def setUp(self):
-        self.page = self.browser.new_page()
+        self.touch_context = None
+        self.configure_page(self.browser.new_page())
+
+    def configure_page(self, page):
+        self.page = page
         self.errors = []
         self.page.on("pageerror", lambda error: self.errors.append(str(error)))
         self.page.route("**/web/game.js", lambda route: route.fulfill(path=TEST_GAME))
@@ -58,6 +62,8 @@ class BrowserTest(unittest.TestCase):
     def tearDown(self):
         self.assertEqual(self.errors, [])
         self.page.close()
+        if self.touch_context:
+            self.touch_context.close()
 
     def open(self):
         self.page.goto(self.url)
@@ -65,6 +71,13 @@ class BrowserTest(unittest.TestCase):
 
     def press(self, key):
         self.page.keyboard.press(key, delay=50)
+        self.page.wait_for_timeout(100)
+
+    def tap_game(self, x, y):
+        bounds = self.page.locator("#screen").bounding_box()
+        px = bounds["x"] + 2 + x * (bounds["width"] - 4) / 240
+        py = bounds["y"] + 2 + y * (bounds["height"] - 4) / 100
+        self.page.touchscreen.tap(px, py)
         self.page.wait_for_timeout(100)
 
     def text(self, x, y, value):
@@ -271,6 +284,76 @@ class BrowserTest(unittest.TestCase):
                     m[t.screen + t.sector]];
         }""", [source, target])
         self.assertEqual(moved, [0, 7, target])
+
+    def test_mobile_taps_navigate_place_and_adjust_resources(self):
+        self.page.close()
+        self.touch_context = self.browser.new_context(
+            viewport={"width": 390, "height": 844},
+            device_scale_factor=2,
+            has_touch=True,
+            is_mobile=True,
+        )
+        self.configure_page(self.touch_context.new_page())
+        self.open()
+        self.assertTrue(self.page.locator("#touch-controls").is_visible())
+
+        self.tap_game(120, 24)
+        self.wait_text(120, 16, "01")
+        self.tap_game(100, 90)
+        self.wait_text(86, 4, "STARTFELD WAEHLEN")
+        field = self.page.evaluate("""() => {
+            const t = __leaderTest, m = Module.HEAPU8;
+            for (let i = 0; i < 16; i++)
+                if (m[t.game + t.fields + i * t.fieldSize] !== 0 &&
+                    m[t.game + t.castles + i * t.castleSize + t.castleOwner] === 255)
+                    return i;
+            return -1;
+        }""")
+        self.assertGreaterEqual(field, 0)
+        self.tap_game(26 + field % 4 * 20, 21 + field // 4 * 18)
+        self.wait_text(110, 76, "(ENTER) START")
+        self.tap_game(130, 76)
+        self.wait_text(44, 2, "DU")
+
+        self.page.evaluate("""() => {
+            const t = __leaderTest, m = Module.HEAPU8;
+            const field = m[t.screen + t.sector];
+            const deposit = t.game + t.fields + field * t.fieldSize + t.deposit;
+            m[deposit] = 0;
+            m[deposit + 1] = 0;
+            m[deposit + 2] = 20;
+        }""")
+        self.tap_game(210, 30)
+        self.wait_text(50, 14, "ROHSTOFFE")
+        self.tap_game(52, 35)
+        selected = self.page.evaluate(
+            "() => Module.HEAPU8[__leaderTest.screen + __leaderTest.item]"
+        )
+        self.assertEqual(selected, 2)
+
+        self.page.get_by_role("button", name="Mehr zuweisen").tap()
+        self.page.wait_for_function("""() => {
+            const t = __leaderTest, m = Module.HEAPU8;
+            const field = m[t.screen + t.sector];
+            return m[t.game + t.castles + field * t.castleSize + t.jobs + 4] === 1;
+        }""")
+        self.page.get_by_role("button", name="Weniger zuweisen").tap()
+        self.page.wait_for_function("""() => {
+            const t = __leaderTest, m = Module.HEAPU8;
+            const field = m[t.screen + t.sector];
+            return m[t.game + t.castles + field * t.castleSize + t.jobs + 4] === 0;
+        }""")
+
+        self.page.locator("summary").tap()
+        self.page.locator("#document").fill("Insel 1:\nFFFF\nFFFF\nFFFF\nFFFF\n50\n")
+        self.page.once("dialog", lambda dialog: dialog.accept())
+        self.page.locator("#apply-document").tap()
+        self.page.wait_for_function(
+            "localStorage.getItem('leaderlomania6000.document.v1')?.includes('Insel 1:')"
+        )
+        self.page.wait_for_function(
+            "window.__leaderTest && document.querySelector('#status').textContent.startsWith('Bereit')"
+        )
 
     def test_storage_error_is_reported(self):
         self.start_campaign()

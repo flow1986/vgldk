@@ -36,6 +36,13 @@ eingeben. `Strg+Enter` übernimmt den Text nach Bestätigung und startet neu.
 Den Kampagnenblock im Text nicht löschen, wenn der Spielstand erhalten bleiben
 soll.
 
+Auf Handys und anderen Geräten mit Touchscreen werden die Auswahlmenüs durch
+Antippen bedient. Im Spiel tippt man direkt auf ein Menüfeld, einen Button oder
+ein Kartenfeld; bei der Startfeldwahl tippt man das gewünschte Land an. Die
+Schaltflächen **−** und **+** unter dem Bildschirm vermindern bzw. erhöhen die
+markierte Zuweisung (oder die Fertigungsmenge), **Zurück** entspricht `ESC`.
+Tastatursteuerung bleibt verfügbar.
+
 Editorinseln und Kampagnenstand liegen im lokalen Browserspeicher, nicht auf
 dem GL6000SL. Einzeldatei und Serverversion können getrennte Speicher verwenden;
 auch andere Browser und Profile haben eigene Speicher. Löschen der Browserdaten
