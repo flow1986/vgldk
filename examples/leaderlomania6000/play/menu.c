@@ -110,7 +110,7 @@ u8 web_menu_touch(int x, int y) {
 		u8 row = (y - 22) / 14;
 		if (row < 4) {
 			selected = row;
-			touch_queue(row == 2 ? (x < 120 ? K_A : K_D) : K_ENTER);
+			touch_queue(row == 2 ? (x < 136 ? K_A : K_D) : K_ENTER);
 		}
 	} else if (touch_mode == TOUCH_CHOICE && y >= 34 && y < 66) {
 		u8 row = (y - 38) / 16;
@@ -123,11 +123,12 @@ u8 web_menu_touch(int x, int y) {
 		if (y < 89) touch_queue(x < 120 ? K_A : K_D);
 		else touch_queue(x < 120 ? K_ENTER : K_ESCAPE);
 	} else if (touch_mode == TOUCH_ISLAND && y >= 56 && y < 65) {
-		touch_queue(x < 160 ? K_W : K_S);
+		touch_queue(x >= 168 ? K_W : x >= 144 ? K_S : K_W);
 	} else if (touch_mode == TOUCH_EDITOR_SETTINGS && y >= 26 && y < 55) {
 		u8 row = y < 42 ? 0 : 1;
 		selected = row;
-		touch_queue(x >= 140 ? (x < 170 ? K_A : K_D) : K_NAMES);
+		touch_queue(x >= 160 ? K_D : x >= 132 && x < 144 ? K_A :
+			    x >= 144 && x < 160 ? (x < 152 ? K_A : K_D) : K_NAMES);
 	} else if ((touch_mode == TOUCH_EDITOR_SETTINGS ||
 		    touch_mode == TOUCH_NOTICE) && y >= 88) {
 		touch_queue(x < 120 ? K_ENTER : K_ESCAPE);
@@ -175,6 +176,10 @@ static void island_preview(void) {
 	text(104, 46, "D WUESTE  S SUMPF");
 	text(104, 58, "START-LEUTE:");
 	number3(156, 58, setup.people);
+#ifdef __EMSCRIPTEN__
+	glyph(148, 58, '-');
+	glyph(172, 58, '+');
+#endif
 	text(104, 66, "STARTEPOCHE:");
 	number2(156, 66, setup.epoch);
 }
@@ -369,8 +374,16 @@ static u8 editor(void) {
 			frame("EDITOR: SPIELER");
 			item(30, "START-LEUTE:     ", 0);
 			number3(146, 30, setup.people);
+#ifdef __EMSCRIPTEN__
+			glyph(136, 30, '-');
+			glyph(164, 30, '+');
+#endif
 			item(48, "KI-GEGNER:       ", 1);
 			number2(146, 48, setup.opponents);
+#ifdef __EMSCRIPTEN__
+			glyph(136, 48, '-');
+			glyph(164, 48, '+');
+#endif
 			center(74, "(W/S) ZEILE   (A/D) WERT");
 			center(90, "(ENTER) WEITER  (ESC) ZURUECK");
 			touch_begin(TOUCH_EDITOR_SETTINGS);
@@ -411,6 +424,10 @@ static void main_menu(void) {
 		item(38, "EDITOR", 1);
 		item(52, "SCHWIERIGKEIT:       ", 2);
 		text(138, 52, level_names[setup.level]);
+#ifdef __EMSCRIPTEN__
+		glyph(132, 52, '-');
+		glyph(166, 52, '+');
+#endif
 		item(66, "NETZWERK", 3);
 		menu_buildings();
 		center(76, "MADE BY FLOW86 AND GITHUB COPILOT");

@@ -199,6 +199,8 @@ const Leader = (() => {
     },
     shift: () => keyShift,
     audioBusy: () => !!audioContext && audioContext.currentTime < audioEnd,
-    powerOff: () => location.reload(),
+    powerOff: () => {
+      if (confirm("Spiel neu starten? Eine laufende Partie geht verloren.")) location.reload();
+    },
   };
 })();

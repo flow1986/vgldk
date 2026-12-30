@@ -231,9 +231,20 @@ static void show_other(u8 row) {
 
 static void click(void) {
 	u8 x = ui.cursor_x, y = ui.cursor_y, entry, s = ui.screen;
-	if (x >= 208 && y >= 90) {
+#ifdef __EMSCRIPTEN__
+	if (y < 10 && s == SCREEN_OVERVIEW && x >= 52 && x < 68) {
+		ui.names ^= 1;
+	} else if (y < 10 && x >= 188 && x < 210) {
+		ui.cursor_speed = ui.cursor_speed == 3 ? 1 : ui.cursor_speed + 1;
+	} else if (y < 10 && x >= 212 && x < 236) {
+		if (!g.rocket_time) ui.speed = ui.speed == 3 ? 0 : ui.speed + 1;
+	} else if (y >= 90 && x >= 216 && x < 232) {
+		power_off();
+	} else if (y >= 90 && ((x >= 188 && x < 212) || (x >= 28 && x < 40))) {
 		open_screen(SCREEN_OVERVIEW);
-	} else if (g.asking != NOBODY && y >= 92 && x >= 56 && x < 124) {
+	} else
+#endif
+	if (g.asking != NOBODY && y >= 92 && x >= 56 && x < 124) {
 		command(CMD_ANSWER, x < 88);
 	} else if (x >= 4 && x < 40 && y >= 12 && y < 48) {
 		select_sector(((y - 12) / 9) * 4 + (x - 4) / 9);
@@ -252,12 +263,16 @@ static void click(void) {
 			for (i = 0; i < RES_COUNT; i++) {
 				if (!item_visible(i)) continue;
 				if (!entry--) {
+#ifdef __EMSCRIPTEN__
 					u8 column = x >= 114 ? 116 : 50;
+#endif
 					ui.item = i;
+#ifdef __EMSCRIPTEN__
 					if (i >= R_KNOCH && x >= column + 40 && x < column + 48)
 						adjust(0);
 					else if (i >= R_KNOCH && x >= column + 48 && x < column + 56)
 						adjust(1);
+#endif
 					break;
 				}
 			}

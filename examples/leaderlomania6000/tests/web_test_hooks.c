@@ -8,12 +8,14 @@ EM_JS(void, expose, (game_t *game, ui_t *screen, const unsigned char *font,
                      int result, int events, int castles, int castle_size,
                      int research, int jobs, int sector, int cursor_x,
                      int fields, int field_size, int troops, int field_troops,
-                     int item, int castle_owner, int deposit), {
+                     int item, int castle_owner, int deposit, int names,
+                     int speed, int cursor_speed), {
 	window.__leaderTest = {
 		game, screen, font, result, events, castles, castleSize: castle_size,
 		research, jobs, sector, cursorX: cursor_x,
 		fields, fieldSize: field_size, troops, fieldTroops: field_troops,
-		item, castleOwner: castle_owner, deposit
+		item, castleOwner: castle_owner, deposit, names, speed,
+		cursorSpeed: cursor_speed
 	};
 });
 
@@ -25,5 +27,6 @@ void web_test_expose(void) {
 	       offsetof(ui_t, sector), offsetof(ui_t, cursor_x),
 	       offsetof(game_t, field), sizeof(field_t), offsetof(game_t, troops),
 	       sizeof(g.troops[0]), offsetof(ui_t, item), offsetof(castle_t, owner),
-	       offsetof(field_t, deposit));
+	       offsetof(field_t, deposit), offsetof(ui_t, names), offsetof(ui_t, speed),
+	       offsetof(ui_t, cursor_speed));
 }

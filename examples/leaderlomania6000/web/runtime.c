@@ -34,6 +34,10 @@ EM_JS(void, js_power_off, (), { Leader.powerOff(); });
 EMSCRIPTEN_KEEPALIVE void web_touch_click(int x, int y) {
 	if (web_menu_touch(x, y) || web_place_touch(x, y)) return;
 	if (!game_active) return;
+	if (g.result && y >= 90 && x >= 216 && x < 232) {
+		power_off();
+		return;
+	}
 	ui.cursor_x = (u8)x;
 	ui.cursor_y = (u8)y;
 	ui_key(K_ENTER);

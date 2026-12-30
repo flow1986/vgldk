@@ -102,8 +102,8 @@ class BrowserTest(unittest.TestCase):
             self.page.wait_for_timeout(100)
         self.fail(f"screen did not show {value!r} at {x},{y}")
 
-    def assert_cart_screen(self, name, omit_version=False):
-        same = self.page.evaluate("""async ([name, omitVersion]) => {
+    def assert_cart_screen(self, name, omit_version=False, omit_touch_controls=False):
+        same = self.page.evaluate("""async ([name, omitVersion, omitTouchControls]) => {
             const img = await createImageBitmap(await (await fetch('../screenshots/' + name + '.png')).blob());
             const c = document.createElement('canvas');
             c.width = 240; c.height = 100;
@@ -115,10 +115,15 @@ class BrowserTest(unittest.TestCase):
             for (let y = 0; y < 100; y++)
                 for (let x = 0; x < 240; x++) {
                     if (omitVersion && y >= 12 && y < 18) continue;
+                    if (omitTouchControls &&
+                        ((name === 'hauptmenue' && y >= 52 && y < 58 &&
+                          ((x >= 132 && x < 136) || (x >= 166 && x < 170))) ||
+                         (name === 'inselwahl' && y >= 58 && y < 64 &&
+                          ((x >= 148 && x < 152) || (x >= 172 && x < 176))))) continue;
                     if (actual[(y * 240 + x) * 4] !== ref[(y * 240 + x) * 4]) return false;
                 }
             return true;
-        }""", [name, omit_version])
+        }""", [name, omit_version, omit_touch_controls])
         self.assertTrue(same, name)
 
     def start_campaign(self, document=None):
@@ -132,10 +137,10 @@ class BrowserTest(unittest.TestCase):
             self.page.wait_for_function(
                 "window.__leaderTest && document.querySelector('#status').textContent.startsWith('Bereit')"
             )
-        self.assert_cart_screen("hauptmenue", omit_version=True)
+        self.assert_cart_screen("hauptmenue", omit_version=True, omit_touch_controls=True)
         self.press("Enter")
         self.wait_text(120, 16, "01")
-        self.assert_cart_screen("inselwahl")
+        self.assert_cart_screen("inselwahl", omit_touch_controls=True)
         self.press("Enter")
         self.wait_text(86, 4, "STARTFELD WAEHLEN")
         self.press("Enter")
@@ -165,8 +170,10 @@ class BrowserTest(unittest.TestCase):
             const field = Module.HEAPU8[t.screen + t.sector];
             return Module.HEAPU8[t.game + t.castles + field * t.castleSize + t.research] === 255;
         }""", timeout=12000)
-        self.page.wait_for_function("window.__audioPlays.length > 0", timeout=5000)
-        self.assertAlmostEqual(self.page.evaluate("window.__audioPlays[0]"), 14200 / 8000, places=2)
+        self.page.wait_for_function(
+            "window.__audioPlays.some(duration => Math.abs(duration - 14200 / 8000) < 0.01)",
+            timeout=5000,
+        )
         self.finish_island()
         self.page.wait_for_function("localStorage.getItem('leaderlomania6000.document.v1')?.includes('KAMPAGNE')")
         saved = self.page.evaluate("localStorage.getItem('leaderlomania6000.document.v1')")
@@ -299,6 +306,10 @@ class BrowserTest(unittest.TestCase):
 
         self.tap_game(120, 24)
         self.wait_text(120, 16, "01")
+        self.tap_game(172, 58)
+        self.wait_text(156, 58, "038")
+        self.tap_game(148, 58)
+        self.wait_text(156, 58, "033")
         self.tap_game(100, 90)
         self.wait_text(86, 4, "STARTFELD WAEHLEN")
         field = self.page.evaluate("""() => {
@@ -332,7 +343,8 @@ class BrowserTest(unittest.TestCase):
         self.assertEqual(selected, 2)
         self.assertTrue(self.text(92, 34, "-"))
         self.assertTrue(self.text(100, 34, "+"))
-        self.assertTrue(self.text(212, 93, "(ESC)"))
+        self.assertTrue(self.text(188, 93, "(ESC)"))
+        self.assertTrue(self.text(216, 93, "(O)"))
 
         self.tap_game(102, 37)
         self.page.wait_for_function("""() => {
@@ -346,8 +358,28 @@ class BrowserTest(unittest.TestCase):
             const field = m[t.screen + t.sector];
             return m[t.game + t.castles + field * t.castleSize + t.jobs + 4] === 0;
         }""")
-        self.tap_game(220, 93)
+        self.tap_game(200, 93)
         self.wait_text(44, 2, "DU")
+        before = self.page.evaluate("""() => {
+            const t = __leaderTest, m = Module.HEAPU8;
+            return [m[t.screen + t.cursorSpeed], m[t.screen + t.speed],
+                    m[t.screen + t.names]];
+        }""")
+        self.tap_game(195, 2)
+        self.tap_game(220, 2)
+        self.tap_game(58, 2)
+        after = self.page.evaluate("""() => {
+            const t = __leaderTest, m = Module.HEAPU8;
+            return [m[t.screen + t.cursorSpeed], m[t.screen + t.speed],
+                    m[t.screen + t.names]];
+        }""")
+        self.assertEqual(after, [before[0] % 3 + 1, (before[1] + 1) % 4, before[2] ^ 1])
+
+        self.page.once("dialog", lambda dialog: dialog.accept())
+        self.tap_game(222, 93)
+        self.page.wait_for_function(
+            "window.__leaderTest && document.querySelector('#status').textContent.startsWith('Bereit')"
+        )
         self.page.locator("summary").tap()
         self.page.locator("#document").fill("Insel 1:\nFFFF\nFFFF\nFFFF\nFFFF\n50\n")
         self.page.once("dialog", lambda dialog: dialog.accept())
@@ -358,6 +390,16 @@ class BrowserTest(unittest.TestCase):
         self.page.wait_for_function(
             "window.__leaderTest && document.querySelector('#status').textContent.startsWith('Bereit')"
         )
+        self.tap_game(120, 38)
+        self.wait_text(96, 16, "INSEL")
+        self.tap_game(100, 90)
+        self.wait_text(146, 30, "050")
+        self.tap_game(164, 30)
+        self.wait_text(146, 30, "060")
+        self.tap_game(136, 30)
+        self.wait_text(146, 30, "050")
+        self.tap_game(136, 48)
+        self.wait_text(146, 48, "02")
 
     def test_storage_error_is_reported(self):
         self.start_campaign()

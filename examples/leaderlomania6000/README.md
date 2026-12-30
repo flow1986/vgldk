@@ -40,7 +40,9 @@ Auf Handys und anderen Geräten mit Touchscreen werden die Auswahlmenüs durch
 Antippen bedient. Im Spiel tippt man direkt auf ein Menüfeld, einen Button oder
 ein Kartenfeld; bei der Startfeldwahl tippt man das gewünschte Land an. Auf dem
 Rohstoffbildschirm hat jede belegbare Zeile eigene **−**/**+**-Flächen. `(ESC)`
-unten rechts öffnet die Übersicht; Tastatursteuerung bleibt verfügbar.
+in der unteren Statuszeile öffnet die Übersicht, `(O)` startet nach Bestätigung
+neu. Die Anzeigen `(C)`/`(G)` oben ändern Cursor-/Spieltempo; `(N)` neben `DU`
+schaltet Truppennamen um. Tastatursteuerung bleibt verfügbar.
 
 Editorinseln und Kampagnenstand liegen im lokalen Browserspeicher, nicht auf
 dem GL6000SL. Einzeldatei und Serverversion können getrennte Speicher verwenden;

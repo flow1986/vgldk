@@ -212,7 +212,11 @@ static void troop_column(u8 x, u8 party, u8 *row) {
 static void overview(void) {
 	castle_t *c = &g.castle[ui.sector];
 	u8 unit, x, y, l, row = 0;
+#ifdef __EMSCRIPTEN__
+	text(44, 2, "DU(N)");
+#else
 	text(44, 2, "DU");
+#endif
 	if (c->owner != NOBODY) {
 		text(72, 2, "EPO:");
 		glyph(88, 2, '0' + c->epoch);
@@ -310,10 +314,12 @@ static void panel(void) {
 			if (i < R_KNOCH) text(x + 22, y, "--");
 			else number2(x + 22, y, *own_job(JOB_MINE + i));
 			number2(x + 32, y, own ? c->stock[i] : 0);
+#ifdef __EMSCRIPTEN__
 			if (i >= R_KNOCH) {
 				glyph(x + 42, y, '-');
 				glyph(x + 50, y, '+');
 			}
+#endif
 		}
 		if (!k) text(50, 40, "KEINE ROHSTOFFE");
 		else text(50, 24, "NAME P LG");
@@ -461,7 +467,11 @@ static void panel(void) {
 }
 
 static void status_line(void) {
-	text(212, 93, "(ESC)");
+#ifdef __EMSCRIPTEN__
+	if (g.rocket_time && g.empty_time) text(28, 93, "ESC");
+	else text(188, 93, "(ESC)");
+	text(216, 93, "(O)");
+#endif
 	if (g.rocket_time) {
 		text(44, 93, g.rocket_party == PLAYER ? "DEINE RAKETE AUF" : "ATOMRAKETE AUF");
 		field_name(112, 93, g.rocket_target);
