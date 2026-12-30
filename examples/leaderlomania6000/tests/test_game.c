@@ -1,6 +1,6 @@
 #include <assert.h>
 #include <stdio.h>
-#include "../game.h"
+#include "../dev_process/sources/game.h"
 
 static void tick(unsigned int count) {
 	while (count--) game_tick();

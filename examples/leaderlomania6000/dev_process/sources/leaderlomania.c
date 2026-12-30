@@ -19,7 +19,7 @@ typedef struct {
 	byte owner;
 } detachment_t;
 
-#include "../../chat-sicherung/tts_units_custom_cut_20261227.h"
+#include "../../../../chat-sicherung/tts_units_custom_cut_20261227.h"
 
 __sfr __at 0x10 speech_control;
 __sfr __at 0x11 speech_data;

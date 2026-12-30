@@ -12,7 +12,7 @@ HERE = Path(__file__).resolve().parent
 PLAY = runpy.run_path(str(HERE / "build_play_image.py"))
 PAGE = 0x4000
 FONT = HERE.parents[1] / "include/arch/gl6000sl/font-4x6.c"
-FAIL_SCREEN = 0x3000    # offsets in page 0, see window/crt0.s
+FAIL_SCREEN = 0x3000    # offsets in page 0, see dev_process/sources/window/crt0.s
 HEX_GLYPHS = 0x3c00
 FAIL_TEXT = {
     1: "0X4000 ZEIGT NICHT DIE CART.",

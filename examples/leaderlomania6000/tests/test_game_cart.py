@@ -158,7 +158,7 @@ class GameCartTest(unittest.TestCase):
         self.assertEqual(m.byte("action_message"), 2)
 
     def test_complete_ai_game_matches_host_each_step(self):
-        source = Path(__file__).resolve().parents[1]
+        source = Path(__file__).resolve().parents[1] / "dev_process" / "sources"
         with tempfile.TemporaryDirectory() as directory:
             library = Path(directory) / "game.so"
             subprocess.run(

@@ -1,6 +1,6 @@
 #include <assert.h>
 #include <stdio.h>
-#include "../ui_model.h"
+#include "../dev_process/sources/ui_model.h"
 
 static void workers(void) {
 	ui_init();

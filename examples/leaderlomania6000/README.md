@@ -8,6 +8,16 @@ Die Spielregeln stehen in [REGELN.md](REGELN.md).
 Für neue Spieler gibt es eine [Anleitung mit Schnellstart](ANLEITUNG.md),
 auch [als PDF](ANLEITUNG.pdf).
 
+## Ordnerübersicht
+
+* [web/](web/): Browserfassung und direkt ausführbare HTML-Datei.
+* [play/](play/): Quellcode der aktuellen Spiel-Cart; [out/](out/) enthält
+  die letzten drei Spiel-BINs und lokale Build-Ausgaben.
+* [dev_process/](dev_process/): ältere Test-Carts und ihre Prototyp-Quellen.
+  Ihre bisherigen `make`-Ziele und die Tests unter [tests/](tests/) bleiben nutzbar.
+  Einige Links in älteren Chat-Sicherungen verweisen über symbolische Links im
+  Ausgabeordner weiterhin auf die archivierten BINs.
+
 ## Browser-Version
 
 Die [einzelne HTML-Datei](web/leaderlomania.html) herunterladen (auf GitHub
@@ -309,7 +319,7 @@ noch den Sprachchip.
 
 ## Testcart: Cart-Fenster bei 0x4000
 
-[Test-Cart herunterladen (27C512, 64 KiB)](out/leaderlomania-window-20261229-232541-007108Z.bin)
+[Test-Cart herunterladen (27C512, 64 KiB)](dev_process/binaries/leaderlomania-window-20261229-232541-007108Z.bin)
 – SHA-256 `8ec619ca941125a5a23ac60e378740e216b753c9643f4602ecf03bc672c9f9cc`.
 **Am Gerät bestätigt:** 33 Durchläufe ohne Fehler, Seiten 0–3 „OK“, Sprache
 in Ordnung.
@@ -319,7 +329,7 @@ der vier 16-KiB-Seiten vor. Diese Cart prüft, ob eine einzige Kopie reicht: Ein
 kurzer Starter bei `0x8000` schaltet mit Port `55` (Bit 1) und Port `51` Seite 0
 zusätzlich in das Fenster `0x4000`. Von dort läuft das Programm und schaltet bei
 `0x8000` die Seiten um. Die Spiel-Testcart ist jetzt so aufgebaut.
-Quellen: [window/](window/).
+Quellen: [window/](dev_process/sources/window/).
 
 Bedienung und erwartetes Ergebnis:
 
@@ -339,7 +349,7 @@ make -C examples/leaderlomania6000 window-cart PYTHON=/pfad/zur/venv/bin/python
 
 ## Sprach- und Banktest: separate Testcart
 
-[Sprachtest herunterladen (27C512, 64 KiB)](out/leaderlomania-speech-20261229-114117-751793Z.bin)
+[Sprachtest herunterladen (27C512, 64 KiB)](dev_process/binaries/leaderlomania-speech-20261229-114117-751793Z.bin)
 – SHA-256 `b80da0b6755221f3960007d287d7ac02a7b9f224f4d0c88ef3eb026f262ee60e`.
 Dies ist **nicht** die UI-Cart und keine Gamecart. Sie dient zuerst dem
 Gerätetest der Sprache und der Bankwechsel; die Integration in die UI und
@@ -401,7 +411,7 @@ cd examples/leaderlomania6000
 
 ## Neue UI-Testcart: Menüs und Waffenrückgabe
 
-[UI-Testcart herunterladen](out/leaderlomania-ui-20261229-032052-660299Z.bin)
+[UI-Testcart herunterladen](dev_process/binaries/leaderlomania-ui-20261229-032052-660299Z.bin)
 – 65.536 Bytes, SHA-256
 `acae66584d9916d29b9c7d12157db22791d605f6d6616f9d47f1cd580c791d6d`.
 
@@ -614,7 +624,7 @@ flackerfreie Demo und ihr Stackwert sind keine Messung dieser neuen Cart.
 
 ## Vorherige spielbare 27C512-Prototyp-Cart
 
-[Neue Spiel-Cart herunterladen](out/leaderlomania-game-20261228-161933-133569Z.bin)
+[Neue Spiel-Cart herunterladen](dev_process/binaries/leaderlomania-game-20261228-161933-133569Z.bin)
 – 65.536 Bytes, SHA-256
 `587d9ebb50475a026fab1d32476fb034d8bb529c5fc443935f3652474daf5ceb`.
 Die Cart enthält ein vereinfachtes Echtzeitspiel Mensch gegen Computer auf
@@ -751,7 +761,7 @@ normalen SDK-Funktionen. Bankwechsel wird hier noch nicht verwendet.
 
 ## Bisherige Grafik-/Bedienungs-Testcart
 
-[27C512-Testcart herunterladen](out/leaderlomania-test-20261228-002938-148688Z.bin)
+[27C512-Testcart herunterladen](dev_process/binaries/leaderlomania-test-20261228-002938-148688Z.bin)
 – 65.536 Bytes, SHA-256
 `aeaab9b6bd57d7f1690849b84995be501a534fb929ffc219577988f8c34e2c35`.
 Das Image enthält Code und Daten nur in der ersten 16-KiB-Bank. Zum Flashen
@@ -1129,7 +1139,7 @@ ohne diese Messungen nicht seriös zusagen.
 
 ### RAM- und Stack-Mess-Cart
 
-[Mess-Cart für 27C512 herunterladen](out/leaderlomania-stack-20261228-105004-677482Z.bin)
+[Mess-Cart für 27C512 herunterladen](dev_process/binaries/leaderlomania-stack-20261228-105004-677482Z.bin)
 – 65.536 Bytes, SHA-256
 `af2bcfca7ddde9ff52c8207c082db3e2325fe124bbc0766449a81625d8183143`.
 Diese Variante enthält dieselbe Demo mit einem zusätzlichen Messbildschirm.
