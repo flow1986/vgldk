@@ -1,9 +1,8 @@
 # Leaderlomania 6000 – Testcart und Machbarkeitsprüfung
 
-Stand: 29.12.2026. Die **spielbare Testcart** (Hauptmenü, Editorinseln aus der
+Stand: 30.12.2026. Die **spielbare Testcart** (Hauptmenü, Editorinseln aus der
 Textverarbeitung, bis zu drei Computergegner, Bündnisse, Bankwechsel, Sprache)
-steht unten. Sie ist im Z80-Modell geprüft; die neue Version ist **noch nicht
-am Gerät getestet**.
+steht unten. Sie wurde im Z80-Modell und am originalen GL6000SL getestet.
 
 Die Spielregeln stehen in [REGELN.md](REGELN.md).
 Für neue Spieler gibt es eine [Anleitung mit Schnellstart](ANLEITUNG.md),
@@ -15,8 +14,8 @@ auch [als PDF](ANLEITUNG.pdf).
 – SHA-256 `6aa52b2c3dfb9db95b9993a71d8a0eacff878c2344f694184be0598818231ee1`.
 Am Gerät bestätigt: Editorinseln, Startfeldwahl, Speichern hinter dem Text
 (auch nach Aus- und Einschalten), Kampagne und Speicheraufbau über das Fenster
-`4000`. **Neu und nur im Modell geprüft: die [Balance](#balance) der Kampagne
-und das neue Hauptmenü.** Die Kampagne speichert nach jeder gewonnenen Insel in
+`4000`. Die [Balance](#balance) der Kampagne bleibt weiter abzustimmen.
+Die Kampagne speichert nach jeder gewonnenen Insel in
 das Dokument der Textverarbeitung – vorher eine Kopie der Inseltexte notieren.
 Vor dem Einsatz Gerätedaten und OneROM-Inhalt
 sichern; OneROM im **27C512-Modus**, Cart nur bei ausgeschaltetem Gerät stecken
@@ -470,8 +469,7 @@ Bei Hängenbleiben oder unerwartetem Verhalten ausschalten.
 
 ### Vergleich mit den Vorbildern
 
-Quellen: [Mega-Lo-Mania-Handbuch](https://archive.org/details/mega-lo-mania-pal)
-und [Gigalomania-Anleitung](https://gigalomania.sourceforge.net/#maingame).
+Quelle: [Gigalomania-Anleitung](https://gigalomania.sourceforge.net/#maingame).
 Die Demo zeigt Arbeitszuweisungen, Rohstoff-, Forschungs-, Bau-, Fertigungs-,
 Bauplan-, Truppen-, Verteidigungs- und Reparaturmenüs sowie Gebäudezustand,
 Bündnisse und Bewegung. Einfache Beispielaufträge und Verteidigerplätze sind

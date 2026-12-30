@@ -1,11 +1,11 @@
 ## Leaderlomania 6000
 
-[Leaderlomania 6000](examples/leaderlomania6000/README.md) ist ein von
-Mega-Lo-Mania inspiriertes Echtzeit-Strategiespiel für den GL6000SL: Auf
+[Leaderlomania 6000](examples/leaderlomania6000/README.md) ist ein vom
+Open-Source-Spiel Gigalomania inspiriertes Echtzeit-Strategiespiel für den GL6000SL: Auf
 4×4-Inseln sammeln die Bewohner Rohstoffe, erforschen Waffen und kämpfen
 gegen Computergegner. Die Testcart bietet eine Kampagne über acht Epochen,
 eigene Inseln aus der Textverarbeitung und Sprachausgaben. Das Spiel ist noch
-in Entwicklung; die neueste Cart ist noch nicht am Gerät getestet.
+in Entwicklung; die aktuelle Cart wurde am originalen GL6000SL getestet.
 
 **Für Einsteiger:** [Spielanleitung](examples/leaderlomania6000/ANLEITUNG.md)
 · [Spielanleitung als PDF](examples/leaderlomania6000/ANLEITUNG.pdf)

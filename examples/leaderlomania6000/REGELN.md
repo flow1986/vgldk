@@ -4,7 +4,7 @@ Stand 29.12.2026. Eine erste Umsetzung steckt in der
 [Spiel-Testcart](README.md#spiel-testcart-eine-insel-gegen-die-ki) (eine
 Testinsel, eine KI; dort auch die Vereinfachungen). Tabellen und offene
 Einzelheiten müssen noch nach Spieltests abgestimmt werden.
-Vorbild sind Mega-Lo-Mania und Gigalomania. Struktur (Epochen, Hauptwaffen,
+Vorbild ist Gigalomania. Struktur (Epochen, Hauptwaffen,
 Gebäudeschwellen, Bauzeit-Verhältnisse) stammt aus Gigalomania; Rezepte,
 Stärkewerte und Zusatzwaffen sind eigene, noch nicht ausbalancierte
 Vorschläge.

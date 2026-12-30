@@ -2,13 +2,13 @@
 
 ## Spielanleitung für Einsteiger
 
-Du brauchst Mega-Lo-Mania nicht zu kennen. Leaderlomania ist ein
+Du brauchst Gigalomania nicht zu kennen. Leaderlomania ist ein davon inspiriertes
 Echtzeit-Strategiespiel: Auf einer kleinen Insel leitest du deine Leute,
 erforschst Waffen, stellst Truppen auf und besiegst gegnerische Parteien.
 Während du überlegst, läuft die Zeit weiter – mit `G` kannst du pausieren.
 
 **Stand:** Testcart vom 30.12.2026. Das Spiel ist noch in Entwicklung; die
-abgebildete Version wurde im Z80-Modell geprüft, aber noch nicht am Gerät.
+abgebildete Cart wurde im Z80-Modell und am originalen GL6000SL getestet.
 Die Bilder zeigen Bildschirme aus diesem Modell, keine Fotos vom GL6000SL.
 
 ## Schnellstart: die erste Insel
