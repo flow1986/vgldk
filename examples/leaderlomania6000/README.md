@@ -6,6 +6,8 @@ steht unten. Sie ist im Z80-Modell geprüft; die neue Version ist **noch nicht
 am Gerät getestet**.
 
 Die Spielregeln stehen in [REGELN.md](REGELN.md).
+Für neue Spieler gibt es eine [Anleitung mit Schnellstart](ANLEITUNG.md),
+auch [als PDF](ANLEITUNG.pdf).
 
 ## Spiel-Testcart
 
