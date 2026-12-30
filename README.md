@@ -10,6 +10,7 @@ in Entwicklung; die aktuelle Cart wurde am originalen GL6000SL getestet.
 **Für Einsteiger:** [Spielanleitung](examples/leaderlomania6000/ANLEITUNG.md)
 · [Spielanleitung als PDF](examples/leaderlomania6000/ANLEITUNG.pdf)
 · [Testcart und technische Hinweise](examples/leaderlomania6000/README.md)
+· [Browser-Version](examples/leaderlomania6000/README.md#browser-version)
 
 edited with GitHub Copilot.
 

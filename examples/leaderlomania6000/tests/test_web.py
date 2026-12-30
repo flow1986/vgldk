@@ -1,0 +1,286 @@
+#!/usr/bin/env python3
+"""Exercise the browser port with the real C game and a headless browser."""
+
+import functools
+import http.server
+import threading
+import unittest
+from pathlib import Path
+
+from playwright.sync_api import sync_playwright
+
+ROOT = Path(__file__).resolve().parents[1]
+TEST_GAME = ROOT / "out" / "web-test" / "game.js"
+
+
+class QuietHandler(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, format, *args):
+        pass
+
+
+class BrowserTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        handler = functools.partial(QuietHandler, directory=str(ROOT))
+        cls.server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
+        cls.thread = threading.Thread(target=cls.server.serve_forever, daemon=True)
+        cls.thread.start()
+        cls.playwright = sync_playwright().start()
+        cls.browser = cls.playwright.chromium.launch(headless=True)
+        cls.url = f"http://127.0.0.1:{cls.server.server_port}/web/"
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.browser.close()
+        cls.playwright.stop()
+        cls.server.shutdown()
+        cls.server.server_close()
+        cls.thread.join()
+
+    def setUp(self):
+        self.page = self.browser.new_page()
+        self.errors = []
+        self.page.on("pageerror", lambda error: self.errors.append(str(error)))
+        self.page.route("**/web/game.js", lambda route: route.fulfill(path=TEST_GAME))
+        self.page.add_init_script("""
+            window.__audioPlays = [];
+            const create = AudioContext.prototype.createBufferSource;
+            AudioContext.prototype.createBufferSource = function () {
+                const source = create.call(this), start = source.start;
+                source.start = function (...args) {
+                    window.__audioPlays.push(this.buffer.duration);
+                    return start.apply(this, args);
+                };
+                return source;
+            };
+        """)
+
+    def tearDown(self):
+        self.assertEqual(self.errors, [])
+        self.page.close()
+
+    def open(self):
+        self.page.goto(self.url)
+        self.page.wait_for_function("window.__leaderTest && document.querySelector('#status').textContent.startsWith('Bereit')")
+
+    def press(self, key):
+        self.page.keyboard.press(key, delay=50)
+        self.page.wait_for_timeout(100)
+
+    def text(self, x, y, value):
+        return self.page.evaluate("""([x, y, value]) => {
+            const t = window.__leaderTest;
+            const data = document.querySelector('canvas').getContext('2d').getImageData(0, 0, 240, 100).data;
+            for (let i = 0; i < value.length; i++)
+                for (let row = 0; row < 6; row++) {
+                    const bits = Module.HEAPU8[t.font + value.charCodeAt(i) * 6 + row];
+                    for (let col = 0; col < 4; col++) {
+                        const black = data[((y + row) * 240 + x + i * 4 + col) * 4] === 0;
+                        if (black !== !!(bits & (0x80 >> col))) return false;
+                    }
+                }
+            return true;
+        }""", [x, y, value])
+
+    def wait_text(self, x, y, value):
+        for _ in range(50):
+            if self.text(x, y, value):
+                return
+            self.page.wait_for_timeout(100)
+        self.fail(f"screen did not show {value!r} at {x},{y}")
+
+    def assert_cart_screen(self, name, omit_version=False):
+        same = self.page.evaluate("""async ([name, omitVersion]) => {
+            const img = await createImageBitmap(await (await fetch('../screenshots/' + name + '.png')).blob());
+            const c = document.createElement('canvas');
+            c.width = 240; c.height = 100;
+            const ctx = c.getContext('2d');
+            ctx.imageSmoothingEnabled = false;
+            ctx.drawImage(img, 0, 0, 240, 100);
+            const ref = ctx.getImageData(0, 0, 240, 100).data;
+            const actual = document.querySelector('canvas').getContext('2d').getImageData(0, 0, 240, 100).data;
+            for (let y = 0; y < 100; y++)
+                for (let x = 0; x < 240; x++) {
+                    if (omitVersion && y >= 12 && y < 18) continue;
+                    if (actual[(y * 240 + x) * 4] !== ref[(y * 240 + x) * 4]) return false;
+                }
+            return true;
+        }""", [name, omit_version])
+        self.assertTrue(same, name)
+
+    def start_campaign(self, document=None):
+        self.open()
+        if document is not None:
+            self.page.evaluate(
+                "(text) => localStorage.setItem('leaderlomania6000.document.v1', text)",
+                document,
+            )
+            self.page.reload()
+            self.page.wait_for_function(
+                "window.__leaderTest && document.querySelector('#status').textContent.startsWith('Bereit')"
+            )
+        self.assert_cart_screen("hauptmenue", omit_version=True)
+        self.press("Enter")
+        self.wait_text(120, 16, "01")
+        self.assert_cart_screen("inselwahl")
+        self.press("Enter")
+        self.wait_text(86, 4, "STARTFELD WAEHLEN")
+        self.press("Enter")
+        self.wait_text(110, 76, "(ENTER) START")
+        self.press("Enter")
+        self.wait_text(44, 2, "DU")
+
+    def finish_island(self):
+        self.page.evaluate("""() => {
+            const t = window.__leaderTest;
+            Module.HEAPU8[t.game + t.result] = 1;
+        }""")
+        self.press("Enter")
+
+    def test_campaign_research_audio_and_persistent_save(self):
+        island = "Insel 1:\nEP1\nFFFF\nFFFF\nFFFF\nFFFF\n50\n"
+        self.start_campaign(island)
+        self.page.wait_for_function("document.querySelector('#status').textContent.includes('Sprache aktiviert')")
+        self.press("f")
+        self.wait_text(50, 14, "FORSCHUNG")
+        self.press("Shift+w")
+        self.assertTrue(self.text(74, 37, "10"), "Shift+W assigns ten researchers")
+        self.press("g")
+        self.press("g")
+        self.page.wait_for_function("""() => {
+            const t = window.__leaderTest;
+            const field = Module.HEAPU8[t.screen + t.sector];
+            return Module.HEAPU8[t.game + t.castles + field * t.castleSize + t.research] === 255;
+        }""", timeout=12000)
+        self.page.wait_for_function("window.__audioPlays.length > 0", timeout=5000)
+        self.assertAlmostEqual(self.page.evaluate("window.__audioPlays[0]"), 14200 / 8000, places=2)
+        self.finish_island()
+        self.page.wait_for_function("localStorage.getItem('leaderlomania6000.document.v1')?.includes('KAMPAGNE')")
+        saved = self.page.evaluate("localStorage.getItem('leaderlomania6000.document.v1')")
+        self.assertTrue(saved.startswith(island))
+        self.assertIn("INSELN 100", saved)
+        self.assertIn("LEUTE 067", saved)
+        self.page.reload()
+        self.page.wait_for_function("window.__leaderTest && document.querySelector('#status').textContent.startsWith('Bereit')")
+        self.press("Enter")
+        self.wait_text(108, 38, "WEITER")
+        self.press("Enter")
+        self.wait_text(120, 16, "02")
+        self.assertTrue(self.text(136, 74, "067"))
+
+    def test_editor_document_and_keyboard_only(self):
+        self.open()
+        self.page.evaluate("""() => localStorage.setItem('leaderlomania6000.document.v1',
+          'Insel 1:\\nEP1\\nFFFF\\nFFFF\\nFFFF\\nFFFF\\n50\\n')""")
+        self.page.reload()
+        self.page.wait_for_function("window.__leaderTest && document.querySelector('#status').textContent.startsWith('Bereit')")
+        self.press("s")
+        self.press("Enter")
+        self.wait_text(120, 16, "01")
+        self.assertTrue(self.text(156, 58, "050"))
+        self.press("Enter")
+        self.wait_text(146, 30, "050")
+        self.press("Enter")
+        self.wait_text(86, 4, "STARTFELD WAEHLEN")
+
+    def test_text_editor_is_reachable_without_a_mouse(self):
+        self.open()
+        self.press("Tab")
+        self.assertEqual(self.page.evaluate("document.activeElement.tagName"), "SUMMARY")
+        self.press("Enter")
+        self.assertTrue(self.page.locator("details").evaluate("(e) => e.open"))
+        self.press("Tab")
+        self.assertEqual(self.page.evaluate("document.activeElement.tagName"), "TEXTAREA")
+        self.page.keyboard.type("Insel 1:\nFFFF\nFFFF\nFFFF\nFFFF\n50\n")
+        self.page.once("dialog", lambda dialog: dialog.accept())
+        self.page.keyboard.press("Control+Enter")
+        self.page.wait_for_function(
+            "localStorage.getItem('leaderlomania6000.document.v1')?.includes('Insel 1:')"
+        )
+        self.page.wait_for_function(
+            "window.__leaderTest && document.querySelector('#status').textContent.startsWith('Bereit')"
+        )
+        self.press("s")
+        self.press("Enter")
+        self.wait_text(156, 58, "050")
+
+    def test_standalone_file_plays_audio_without_a_server(self):
+        self.page.goto((ROOT / "web" / "leaderlomania.html").as_uri())
+        self.page.wait_for_function("document.querySelector('#status').textContent.startsWith('Bereit')")
+        self.press("Enter")
+        self.page.wait_for_function(
+            "document.querySelector('#status').textContent.includes('Sprache aktiviert')"
+        )
+        self.assertEqual(self.page.evaluate("window.LEADER_AUDIO.length"), 19)
+        self.press("Enter")
+        self.press("Enter")
+        self.press("Enter")
+        self.press("f")
+        self.press("Shift+w")
+        self.press("g")
+        self.press("g")
+        self.page.wait_for_function("window.__audioPlays.length > 0", timeout=15000)
+
+    def test_cursor_speed_changes_keyboard_repeat(self):
+        self.start_campaign()
+        self.press("c")  # speed 3
+
+        def distance():
+            return self.page.evaluate(
+                "() => Module.HEAPU8[__leaderTest.screen + __leaderTest.cursorX]"
+            )
+
+        start = distance()
+        self.page.keyboard.down("ArrowRight")
+        self.page.wait_for_timeout(800)
+        self.page.keyboard.up("ArrowRight")
+        self.page.wait_for_timeout(100)
+        fast = distance() - start
+        self.press("c")  # speed 1
+        start = distance()
+        self.page.keyboard.down("ArrowRight")
+        self.page.wait_for_timeout(800)
+        self.page.keyboard.up("ArrowRight")
+        self.page.wait_for_timeout(100)
+        slow = distance() - start
+        self.assertGreater(fast, slow)
+
+    def test_arrow_keys_and_double_enter_move_troops(self):
+        self.start_campaign()
+        for _ in range(3):
+            self.press("g")  # pause while setting up the movement
+        source, target = self.page.evaluate("""() => {
+            const t = __leaderTest, m = Module.HEAPU8;
+            const source = m[t.screen + t.sector];
+            const target = source % 4 < 3 ? source + 1 : source - 1;
+            m[t.game + t.fields + target * t.fieldSize] = 1;
+            m[t.game + t.castles + target * t.castleSize] = 255;
+            m[t.game + t.troops + source * t.fieldTroops] = 7;
+            return [source, target];
+        }""")
+        self.press("z")
+        direction = "ArrowRight" if target > source else "ArrowLeft"
+        self.press(direction)
+        self.press(direction)
+        self.press("Enter")
+        self.press("Enter")
+        moved = self.page.evaluate("""([source, target]) => {
+            const t = __leaderTest, m = Module.HEAPU8;
+            return [m[t.game + t.troops + source * t.fieldTroops],
+                    m[t.game + t.troops + target * t.fieldTroops],
+                    m[t.screen + t.sector]];
+        }""", [source, target])
+        self.assertEqual(moved, [0, 7, target])
+
+    def test_storage_error_is_reported(self):
+        self.start_campaign()
+        self.page.evaluate("""() => {
+            Storage.prototype.setItem = function () { throw new Error('test quota'); };
+        }""")
+        self.finish_island()
+        self.page.wait_for_function("document.querySelector('#status').textContent.includes('nicht gespeichert')")
+        self.assertTrue(self.text(72, 23, "SPEICHERN FEHLGESCHLAGEN"))
+
+
+if __name__ == "__main__":
+    unittest.main()

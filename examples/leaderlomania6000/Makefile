@@ -2,7 +2,7 @@ OUT = out
 ROOT = ../..
 PYTHON ?= python3
 
-.PHONY: all cart check stack-cart stack-check game-cart game-check ui-cart ui-check speech-cart speech-check play-cart play-check play-balance window-cart window-check
+.PHONY: all cart check stack-cart stack-check game-cart game-check ui-cart ui-check speech-cart speech-check play-cart play-check play-balance web-build web-check window-cart window-check
 all: cart
 
 $(OUT):
@@ -148,3 +148,26 @@ play-balance: | $(PLAY)
 
 play-cart: play-check
 	$(PYTHON) build_play_image.py $(OUT)/leaderlomania-play.ihx
+
+WEB_SOURCES = web/runtime.c play/tables.c play/ui.c play/draw.c play/rules.c \
+	play/ai.c play/combat.c play/alliance.c play/menu.c play/island.c play/place.c
+WEB_AUDIO = $(addprefix web/audio/,00.wav 01.wav 02.wav 03.wav 04.wav 05.wav \
+	06.wav 07.wav 08.wav 09.wav 10.wav 11.wav 12.wav 13.wav 14.wav 15.wav \
+	16.wav 17.wav 18.wav)
+
+web/game.js: $(WEB_SOURCES) play/lm.h play/ui.h play/campaign.h $(ROOT)/include/arch/gl6000sl/font-4x6.c
+	emcc -O2 -sASYNCIFY=1 -sASYNCIFY_STACK_SIZE=65536 -sSINGLE_FILE=1 \
+		-sENVIRONMENT=web -o $@ $(WEB_SOURCES)
+
+web/leaderlomania.html: web/index.html web/style.css web/browser.js web/game.js web/bundle.py $(WEB_AUDIO)
+	$(PYTHON) web/bundle.py
+
+web-build: web/leaderlomania.html
+
+$(OUT)/web-test/game.js: $(WEB_SOURCES) tests/web_test_hooks.c play/lm.h play/ui.h play/campaign.h $(ROOT)/include/arch/gl6000sl/font-4x6.c | $(OUT)
+	mkdir -p $(OUT)/web-test
+	emcc -O2 -DWEB_TEST -sASYNCIFY=1 -sASYNCIFY_STACK_SIZE=65536 -sSINGLE_FILE=1 \
+		-sENVIRONMENT=web -o $@ $(WEB_SOURCES) tests/web_test_hooks.c
+
+web-check: web-build $(OUT)/web-test/game.js
+	$(PYTHON) tests/test_web.py

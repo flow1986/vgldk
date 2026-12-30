@@ -1,0 +1,27 @@
+body {
+  margin: 1.5rem auto;
+  padding: 0 1rem;
+  max-width: 62rem;
+  font: 1rem sans-serif;
+  color: #222;
+  background: #e2e4df;
+}
+
+canvas {
+  display: block;
+  width: min(100%, 960px);
+  height: auto;
+  aspect-ratio: 12 / 5;
+  image-rendering: pixelated;
+  background: white;
+  border: 2px solid #222;
+}
+
+textarea {
+  display: block;
+  width: min(100%, 40rem);
+  box-sizing: border-box;
+  font: 1rem monospace;
+}
+
+#status { min-height: 1.4em; }

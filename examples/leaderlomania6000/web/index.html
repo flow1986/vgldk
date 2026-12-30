@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Leaderlomania 6000</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <h1>Leaderlomania 6000</h1>
+    <canvas id="screen" width="240" height="100" aria-label="Spielbildschirm"></canvas>
+    <p>Pfeiltasten und Enter bedienen den Cursor. W/S/A/D und die Buchstabentasten
+      entsprechen der Cart. O startet das Spiel neu; nicht gespeicherte Partien gehen verloren.</p>
+    <p id="status" role="status">Spiel wird geladen …</p>
+    <details>
+      <summary>Textdokument für Editorinseln und Kampagnenstand</summary>
+      <p>Hier können Inseln wie im Textprogramm des GL6000SL eingegeben werden.
+        Zum Übernehmen im Textfeld Strg+Enter drücken. Das startet das Spiel neu;
+        ein laufendes Gefecht geht verloren. Den Kampagnenblock nicht löschen,
+        wenn der Spielstand erhalten bleiben soll.</p>
+      <textarea id="document" rows="12" spellcheck="false" aria-label="Textdokument"></textarea>
+    </details>
+    <p><a href="../ANLEITUNG.md">Spielanleitung</a></p>
+  </main>
+  <script src="browser.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>

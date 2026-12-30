@@ -3,6 +3,9 @@
 #pragma bank 3
 #endif
 #include "ui.h"
+#ifdef __EMSCRIPTEN__
+u8 web_save_document(void);
+#endif
 
 /* The word processor keeps its text in RAM bank 3: "WANG" at C000, then
  * pointers to the first byte and behind the last byte at C004 and C006. */
@@ -139,7 +142,11 @@ u8 save_write(const campaign_t *camp) __banked {
 		doc_poke(0xc006, end & 0xff);
 		doc_poke(0xc007, end >> 8);
 	}
-	return save_read(&old) == SAVE_FOUND ? SAVE_OK : SAVE_FAILED;
+	if (save_read(&old) != SAVE_FOUND) return SAVE_FAILED;
+#ifdef __EMSCRIPTEN__
+	if (!web_save_document()) return SAVE_FAILED;
+#endif
+	return SAVE_OK;
 }
 
 static u16 line_number(void) {

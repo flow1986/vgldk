@@ -8,6 +8,53 @@ Die Spielregeln stehen in [REGELN.md](REGELN.md).
 Für neue Spieler gibt es eine [Anleitung mit Schnellstart](ANLEITUNG.md),
 auch [als PDF](ANLEITUNG.pdf).
 
+## Browser-Version
+
+Die [einzelne HTML-Datei](web/leaderlomania.html) herunterladen (auf GitHub
+über „Download raw file“) und im Browser öffnen. Sie enthält das Spiel und
+die Sprache; ein Server und eine Internetverbindung sind zum Spielen nicht
+nötig. Getestet wurde sie mit Chromium. Alternativ kann aus dem
+Repository-Hauptverzeichnis ein lokaler Server gestartet und
+`http://localhost:8000/web/` geöffnet werden:
+
+```sh
+python3 -m http.server 8000 --directory examples/leaderlomania6000
+```
+
+Die Browserfassung verwendet dieselben Spielregeln, Computergegner und
+Zeichenfunktionen wie die Cart, aber keinen MAME- oder Z80-Emulator. Die
+240×100-Anzeige und die Tastatursteuerung entsprechen weitgehend dem Gerät;
+das Zeitverhalten ist angenähert. Eine Taste aktiviert die Sprache. Die
+Sprachproben wurden mit dem LPC-Decoder aus den komprimierten Cart-Daten in
+WAV umgewandelt; ihr Klang muss nicht exakt dem Sprachchip entsprechen.
+
+Die [Bedienung](#bedienung) gilt auch hier. `O` entspricht `OFF` und lädt das
+Spiel neu; eine laufende Partie geht verloren. Für eigene Inseln mit `Tab` zum
+Bereich „Textdokument“ wechseln, ihn mit `Enter` öffnen und mit `Tab` ins
+Textfeld wechseln. Dort Inseln wie [unten beschrieben](#inseln-für-den-editor-schreiben)
+eingeben. `Strg+Enter` übernimmt den Text nach Bestätigung und startet neu.
+Den Kampagnenblock im Text nicht löschen, wenn der Spielstand erhalten bleiben
+soll.
+
+Editorinseln und Kampagnenstand liegen im lokalen Browserspeicher, nicht auf
+dem GL6000SL. Einzeldatei und Serverversion können getrennte Speicher verwenden;
+auch andere Browser und Profile haben eigene Speicher. Löschen der Browserdaten
+kann die Spielstände entfernen. Speicher- und Sprachfehler werden angezeigt.
+
+Für Änderungen am Spiel `make web-build` mit Emscripten (`emcc`) und Python 3
+ausführen; dies erstellt JavaScript/Wasm und die einzelne HTML-Datei neu.
+`make web-check` benötigt zusätzlich Python Playwright mit installiertem
+Chromium. Die bereits mitgelieferten WAVs sind nur bei Änderungen an den
+LPC-Proben neu zu erzeugen:
+
+```sh
+python3 web/generate_audio.py --wizard /pfad/zu/python_wizard
+make web-build
+```
+
+Diese Befehle im Verzeichnis `examples/leaderlomania6000` ausführen. Für die
+Neuerzeugung muss der externe Python-Wizard-Checkout `lpcplayer` enthalten.
+
 ## Spiel-Testcart
 
 [Spiel-Testcart herunterladen (27C512, 64 KiB)](out/leaderlomania-play-20261230-000455-457184Z.bin)

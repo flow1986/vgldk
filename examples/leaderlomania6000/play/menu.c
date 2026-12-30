@@ -4,6 +4,9 @@
 #endif
 #include "ui.h"
 #include "campaign.h"
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#endif
 
 static const char terrain_codes[] = "WFEGDS";  /* index = terrain */
 static const char *const level_names[] = {"LEICHT", "MITTEL", "SCHWER"};
@@ -12,7 +15,11 @@ static u8 selected;  /* row of the current menu */
 #define IDLE 0xff
 
 /* build_play_image.py puts the time stamp of the BIN here */
+#ifdef __EMSCRIPTEN__
+static const char version[] = "VERSION BROWSER";
+#else
 static const char version[] = "VERSION @@@@@@@@-@@@@@@";
+#endif
 
 static void center(u8 y, const char *s) {
 	u8 length = 0;
@@ -47,8 +54,14 @@ static u8 next_key(void) {
 		if (key == K_OFF) power_off();
 		return key;
 	}
-	if ((key == K_A || key == K_D) && ++repeat_count >= 600) {
+	if ((key == K_A || key == K_D) && ++repeat_count >=
+#ifdef __EMSCRIPTEN__
+	    25) {
+		repeat_count = 18;
+#else
+	    600) {
 		repeat_count = 450;
+#endif
 		return key;
 	}
 	return 0;
@@ -57,7 +70,12 @@ static u8 next_key(void) {
 u8 wait_key(void) __banked {
 	u8 key;
 	present(0, 100);
-	while (!(key = next_key())) g.rng++;  /* every game is different */
+	while (!(key = next_key())) {
+		g.rng++;  /* every game is different */
+#ifdef __EMSCRIPTEN__
+		emscripten_sleep(16);
+#endif
+	}
 	return key;
 }
 
