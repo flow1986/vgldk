@@ -307,12 +307,15 @@ muss das Kampfmodell noch festlegen.
   nach den drei Inseln übrig ist, kommt zur Zuteilung der nächsten Epoche
   hinzu. Beispiel: 100 − 20 − 25 − 30 = 25; die nächste Epoche beginnt
   mit 125.
-* Dasselbe Vorratsprinzip gilt für jede KI-Partei. In der Testcart richtet
-  sich ihr Einsatz je Insel nach der Epoche und nach dir: Grundzahl
-  20 + 5 × (Epoche − 1), also 20 in Epoche 1 bis 55 in Epoche 8. Setzt du
-  mehr ein, bekommt jede KI-Partei die Hälfte des Überschusses dazu (Beispiel
-  Epoche 1: du 50, KI je 35). Setzt du weniger ein, bleibt es bei der
-  Grundzahl. Ein KI-Vorrat wird noch nicht geführt.
+* Dasselbe Vorratsprinzip soll für jede KI-Partei gelten. In der Testcart
+  richtet sich ihr Einsatz je Insel nach der Epoche und nach dir: Grundzahl
+  20 + Epoche, also 21 in Epoche 1 bis 28 in Epoche 8. Setzt du mehr ein,
+  bekommt jede KI-Partei die Hälfte des Überschusses dazu (Beispiel Epoche 1:
+  du 51, KI je 36). Setzt du weniger ein, bleibt es bei der Grundzahl. Ein
+  KI-Vorrat wird noch nicht geführt.
+* Bevölkerung wächst alle 20 Schritte um 10 %. In der Kampagne wachsen die
+  Computerparteien bei mehreren Gegnern langsamer: alle 35 Schritte bei zwei,
+  alle 50 bei drei Gegnern. Editorinseln sind davon nicht betroffen.
 * Vergleich: [Gigalomania](https://github.com/fabiao/gigalomania) gibt jeder
   KI fest 20 + 5 × Epochennummer, unabhängig vom Einsatz des Spielers.
 * Überlebende einer Insel kommen nicht in den Vorrat zurück. Eine verlorene

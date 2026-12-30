@@ -215,6 +215,7 @@ extern setup_t setup;
 
 /* rules.c (bank 2) */
 void game_new(void) __banked;
+void place_computer(u8 party) __banked;   /* start castle of a computer */
 void game_step(void) __banked;
 u8 game_command(u8 party, u8 command, u8 field, u8 arg) __banked;
 u8 design_check(u8 field, u8 design) __banked;   /* MSG_OK if researchable */

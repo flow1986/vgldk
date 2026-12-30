@@ -3,12 +3,16 @@
 #pragma bank 2
 #endif
 #include "ui.h"
+#include "campaign.h"
 
 static const char terrain_codes[] = "WFEGDS";  /* index = terrain */
 static const char *const level_names[] = {"LEICHT", "MITTEL", "SCHWER"};
 
 static u8 selected;  /* row of the current menu */
 #define IDLE 0xff
+
+/* build_play_image.py puts the time stamp of the BIN here */
+static const char version[] = "VERSION @@@@@@@@-@@@@@@";
 
 static void center(u8 y, const char *s) {
 	u8 length = 0;
@@ -96,59 +100,9 @@ static void island_preview(void) {
 	number2(156, 66, setup.epoch);
 }
 
-#define CAMPAIGN_EPOCHS 8
 #define SAY_LOST 5          /* behind the SAVE_... messages */
 
 static campaign_t camp;
-
-/* The 24 campaign islands, two fields per byte. */
-#define W 0                 /* water */
-#define F 1                 /* forest */
-#define E 2                 /* plains */
-#define G 3                 /* mountain */
-#define D 4                 /* desert */
-#define S 5                 /* swamp */
-#define R(a, b, c, d) (a << 4 | b), (c << 4 | d)
-static const u8 islands[CAMPAIGN_EPOCHS * 3][FIELDS / 2] = {
-	{R(F,F,E,W), R(F,E,F,F), R(E,W,F,F), R(F,F,E,G)},
-	{R(F,E,G,W), R(E,F,F,F), R(F,W,W,F), R(F,F,E,F)},
-	{R(W,F,F,W), R(F,E,G,F), R(F,G,E,F), R(W,F,F,W)},
-
-	{R(F,F,D,W), R(F,E,F,F), R(W,F,E,D), R(D,E,F,F)},
-	{R(D,F,E,W), R(F,W,F,E), R(E,F,W,D), R(W,F,F,F)},
-	{R(F,D,W,F), R(F,F,E,F), R(F,E,F,D), R(D,W,F,F)},
-
-	{R(F,E,G,F), R(D,W,W,E), R(F,F,E,F), R(G,F,D,F)},
-	{R(W,F,E,G), R(F,D,F,F), R(E,W,F,D), R(G,F,E,W)},
-	{R(F,G,W,F), R(E,F,D,E), R(D,E,F,G), R(F,W,G,F)},
-
-	{R(G,F,E,F), R(F,W,D,G), R(E,F,W,F), R(D,G,F,E)},
-	{R(F,E,G,W), R(S,F,F,G), R(D,W,E,F), R(W,F,G,E)},
-	{R(E,F,G,F), R(G,W,S,D), R(F,S,W,G), R(F,E,F,E)},
-
-	{R(G,E,F,S), R(F,W,G,E), R(S,G,W,F), R(E,F,G,D)},
-	{R(F,G,E,W), R(E,W,S,G), R(G,S,F,E), R(W,F,G,D)},
-	{R(G,F,G,F), R(E,W,W,E), R(S,W,G,S), R(F,G,F,D)},
-
-	{R(G,E,G,F), R(S,W,D,E), R(E,F,W,G), R(G,S,E,F)},
-	{R(W,G,S,F), R(G,E,W,E), R(D,W,G,F), R(F,E,G,W)},
-	{R(G,S,E,G), R(E,F,G,D), R(D,G,F,E), R(G,E,S,G)},
-
-	{R(G,E,D,F), R(S,W,G,E), R(E,G,W,S), R(F,D,E,G)},
-	{R(D,G,W,S), R(E,W,G,F), R(G,S,E,W), R(W,F,D,G)},
-	{R(G,D,E,G), R(S,W,F,D), R(D,F,W,S), R(G,E,D,G)},
-
-	{R(G,D,E,F), R(D,W,G,S), R(E,G,W,D), R(S,E,D,G)},
-	{R(W,D,G,S), R(G,E,W,D), R(D,W,E,G), R(S,G,D,W)},
-	{R(G,D,S,G), R(D,E,G,E), R(E,G,D,D), R(G,S,G,D)}
-};
-#undef W
-#undef F
-#undef E
-#undef G
-#undef D
-#undef S
-#undef R
 
 static u8 open_islands(void) {
 	return 3 - (camp.done & 1) - (camp.done >> 1 & 1) - (camp.done >> 2 & 1);
@@ -179,13 +133,6 @@ static const char *const messages[] = {
 };
 
 /* Island and people, then the start fields; 1 starts the game. */
-/* People of each computer party: a base that grows with the epoch (like
- * Gigalomania's 20, 25, 30, ...) plus half of what the player sends beyond it. */
-static u16 campaign_ai(u16 people) {
-	u16 base = 15 + 5 * setup.epoch;
-	return people > base ? base + (people - base) / 2 : base;
-}
-
 static u8 campaign_islands(u8 message) {
 	u8 island = 2, open, key;
 	u16 most;
@@ -228,7 +175,7 @@ static u8 campaign_islands(u8 message) {
 		setup.custom = 1;
 		setup.island = island;
 		setup.opponents = island + 1;
-		setup.ai_people = campaign_ai(setup.people);
+		setup.ai_people = campaign_ai(setup.epoch, setup.people);
 		if (place_starts()) {
 			setup.campaign = 1;
 			return 1;
@@ -374,12 +321,16 @@ static void main_menu(void) {
 	for (;;) {
 		selected = choice;
 		frame("LEADERLOMANIA 6000");
+		center(12, version);
 		item(24, "KAMPAGNE", 0);
 		item(38, "EDITOR", 1);
 		item(52, "SCHWIERIGKEIT:       ", 2);
 		text(138, 52, level_names[setup.level]);
 		item(66, "NETZWERK", 3);
-		center(90, "(W/S) WAEHLEN   (ENTER) OK");
+		menu_buildings();
+		center(76, "(W/S) WAEHLEN   (ENTER) OK");
+		center(84, "DANKE: HOTKEYMUC (BERNHARD SLAWIK) - VGLDK");
+		center(91, "KRESP0 (SANTIAGO CRESPO) - STIMME: THORSTEN");
 		key = wait_key();
 		choose(key, 4);
 		choice = selected;

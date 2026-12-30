@@ -464,6 +464,11 @@ class MenuTest(unittest.TestCase):
         m.press(K_ESCAPE)
         self.assertTrue(m.text(104, 24, "KAMPAGNE"))
 
+    def test_menu_version_is_the_time_stamp_of_the_bin(self):
+        stamped = builder["make_image"](ihx, "20300102-030405-000006Z")
+        self.assertIn(b"VERSION 20300102-030405\0", stamped)
+        self.assertNotIn(b"VERSION @", stamped)
+
     def test_difficulty_counts_for_the_game(self):
         m = Machine(menu=True)
         m.press(S)
@@ -516,7 +521,7 @@ class MenuTest(unittest.TestCase):
         self.assertEqual(sorted(owners), [0, 1])
         people = sorted(m.word(symbols["_g"] + G_CASTLE + f * CASTLE_SIZE + 2)
                         for f, o in enumerate(self.castle_owners(m)) if o != 0xff)
-        self.assertEqual(people, [29, 38])          # base 20 + half of 38 - 20
+        self.assertEqual(people, [29, 38])          # base 21 + half of 38 - 21
         self.assert_document_untouched(m)
         m.cpu.memory[symbols["_g"] + 5] = 1
         m.press(ENTER)
@@ -558,7 +563,7 @@ class MenuTest(unittest.TestCase):
             m.press(ENTER)
         people = sorted(m.word(symbols["_g"] + G_CASTLE + f * CASTLE_SIZE + 2)
                         for f, o in enumerate(self.castle_owners(m)) if o != 0xff)
-        self.assertEqual(people, [10, 20])          # never below the base
+        self.assertEqual(people, [10, 21])          # never below the base
 
     def test_campaign_won(self):
         m = Machine(self.save(8, "110", 40), menu=True)

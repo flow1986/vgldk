@@ -55,6 +55,13 @@ static void sprite(u8 x, u8 y, const u8 *data, u8 scale) {
 	}
 }
 
+/* The four buildings left and right of the main menu. */
+void menu_buildings(void) __banked {
+	u8 b;
+	for (b = 0; b < BUILDINGS; b++)
+		sprite(b & 1 ? 204 : 20, b & 2 ? 50 : 20, building_sprites[b], 2);
+}
+
 static const char *troop_name(u8 type) {
 	return type ? troop_item(type)->name : "MANN";
 }

@@ -110,7 +110,11 @@ def speech_table():
     return table
 
 
-def make_image(ihx):
+VERSION_MARK = b"VERSION @@@@@@@@-@@@@@@\0"
+
+
+def make_image(ihx, stamp=None):
+    """stamp (YYYYMMDD-HHMMSS-...) replaces the version placeholder of the menu."""
     check_map(ihx.with_suffix(".map"))
     image = bytearray(b"\xff" * (PAGES * PAGE))
     for (upper, address), value in read_ihx(ihx).items():
@@ -127,13 +131,17 @@ def make_image(ihx):
     table = speech_table()
     start = SAMPLE_TABLE - 0x4000
     image[start:start + len(table)] = table
+    if image.count(VERSION_MARK) != 1:
+        raise ValueError("version placeholder of the menu not found")
+    if stamp:
+        image = image.replace(VERSION_MARK, b"VERSION %s\0" % stamp[:15].encode("ascii"))
     return bytes(image)
 
 
 def main():
     ihx = Path(sys.argv[1])
-    image = make_image(ihx)
     stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%d-%H%M%S-%fZ")
+    image = make_image(ihx, stamp)
     output = ihx.parent / f"leaderlomania-play-{stamp}.bin"
     with output.open("xb") as file:
         file.write(image)

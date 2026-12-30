@@ -9,13 +9,13 @@ Die Spielregeln stehen in [REGELN.md](REGELN.md).
 
 ## Spiel-Testcart
 
-[Spiel-Testcart herunterladen (27C512, 64 KiB)](out/leaderlomania-play-20261229-233612-065687Z.bin)
-– SHA-256 `dd4ff2270c15268662f772613f4717906fd92dca2d221181aa0a42da1e4c77bb`.
-Vorversion am Gerät bestätigt: Editorinseln, Startfeldwahl und Speichern hinter
-dem Text (auch nach Aus- und Einschalten). **Neu und nur im Modell geprüft: der
-Speicheraufbau über das Fenster `4000`, die [Kampagne](#kampagne) und ihre
-KI-Stärke.** Die Kampagne speichert nach jeder gewonnenen Insel in das
-Dokument der Textverarbeitung – vorher eine Kopie der Inseltexte notieren.
+[Spiel-Testcart herunterladen (27C512, 64 KiB)](out/leaderlomania-play-20261229-235827-382201Z.bin)
+– SHA-256 `376436a722c415db8f58c0b297dbfe25bf32c2148fccd81cb7067c048099c996`.
+Am Gerät bestätigt: Editorinseln, Startfeldwahl, Speichern hinter dem Text
+(auch nach Aus- und Einschalten), Kampagne und Speicheraufbau über das Fenster
+`4000`. **Neu und nur im Modell geprüft: die [Balance](#balance) der Kampagne
+und das neue Hauptmenü.** Die Kampagne speichert nach jeder gewonnenen Insel in
+das Dokument der Textverarbeitung – vorher eine Kopie der Inseltexte notieren.
 Vor dem Einsatz Gerätedaten und OneROM-Inhalt
 sichern; OneROM im **27C512-Modus**, Cart nur bei ausgeschaltetem Gerät stecken
 oder ziehen.
@@ -33,6 +33,9 @@ Zu den Sprachausgabe-Risiken siehe den Hinweis beim Sprachtest weiter unten.
   Editor (siehe [Schwierigkeitsgrad](REGELN.md#schwierigkeitsgrad)).
 * **Netzwerk:** noch nicht implementiert.
 
+Um das Menü stehen die vier Gebäude, unten der Dank an die Beteiligten und unter
+dem Titel die Version: der Zeitstempel aus dem Namen der BIN-Datei.
+
 ### Kampagne
 
 * Liegt ein Spielstand im Dokument, fragt die Cart „WEITER“ oder „NEU“. „NEU“
@@ -43,8 +46,9 @@ Zu den Sprachausgabe-Risiken siehe den Hinweis beim Sprachtest weiter unten.
   Mit `W`/`S` (Fünferschritte) wählst du, wie viele auf die Insel gehen;
   für jede weitere offene Insel der Epoche bleiben mindestens 10 im Vorrat.
   Vorgabe ist ein gleicher Anteil.
-* Jede Gegnerpartei startet mit 20 Leuten in Epoche 1, je Epoche 5 mehr, plus
-  der Hälfte dessen, was du über diese Grundzahl hinaus einsetzt (siehe
+* Jede Gegnerpartei startet mit 20 + Epochennummer Leuten, plus der Hälfte
+  dessen, was du über diese Grundzahl hinaus einsetzt. Bei zwei und drei
+  Gegnern wachsen sie langsamer (siehe
   [Spielmodi](REGELN.md#9-spielmodi-und-speicherung)).
 * Danach Startfelder wählen wie im Editor.
 * Nur ein Sieg kostet die eingesetzten Leute und wird gespeichert
@@ -72,6 +76,23 @@ nicht mehr gebraucht und kann im Textprogramm gelöscht werden.
 Am Gerät prüfen: eine Insel gewinnen, „GESPEICHERT“ abwarten, aus- und
 einschalten, Kampagne → „WEITER“: stimmen Epoche, Insel und Vorrat, und sind
 die Editorinseln unverändert?
+
+### Balance
+
+`make play-balance` lässt auf dem PC einen Computer anstelle des Spielers alle
+24 Inseln spielen (100 Partien je Insel, 33 eigene Leute). Gewonnene Partien,
+Mittel über die acht Epochen:
+
+| Spieler / Gegner | 1 Gegner | 2 Gegner | 3 Gegner |
+|---|---:|---:|---:|
+| mittel / leicht | 77 % | 87 % | 95 % |
+| mittel / mittel | 53 % | 42 % | 42 % |
+| mittel / schwer | 36 % | 36 % | 22 % |
+
+Vor der Änderung waren es bei mittel / mittel 49, 23 und 15 %. Einzelne Inseln
+weichen stark ab, vor allem in Epoche 7 und 8 gegen schwer (teils unter 5 %).
+Der Ersatzspieler nutzt keine Bündnisse und keine Taktik; ein Mensch sollte
+besser abschneiden. Das ersetzt keinen Spieltest.
 
 ### Inseln für den Editor schreiben
 
@@ -193,7 +214,8 @@ sind noch 455 Bytes frei.
   „Ziehen“ nur die Rakete; nur ein ABWEHR-Verteidiger hält sie auf.
 * Flugzeuge treffen Bodentruppen und Gebäude; Bodentruppen treffen keine
   Flugzeuge, Verteidigungen erst ab Epoche 6 (Doppeldecker) bzw. 7 (Jet).
-* Die Kampagneninseln sind nicht durch Spieltests ausbalanciert.
+* Die Kampagneninseln sind nur in der [Simulation](#balance) ausbalanciert,
+  nicht durch Spieltests.
 * Netzwerk folgt später; der Editor ist die oben beschriebene Textdatei. Alle
   Spieleraktionen laufen über dieselbe Befehlsfunktion wie die der KI, als
   Grundlage für das Netzwerk.
@@ -208,7 +230,7 @@ Seiten: Bank 1 Eingabe und Bildschirmaufbau, Bank 2 Regeln und Menü, Bank 3 KI,
 Kampf, Bündnisse und Textleser. SDCC schaltet bei `__banked`-Aufrufen über Port
 `52` um. Das Bild entsteht in einem Puffer bei `D000–DBB7` (normales Arbeits-RAM
 oberhalb der Programmdaten). Freier Platz: gemeinsam 6234 Bytes, Bänke 1–3:
-3696, 6228 und 5753 Bytes, zusammen rund 21 KiB; freies RAM unter `D000`:
+3962, 5348 und 5753 Bytes, zusammen rund 21 KiB; freies RAM unter `D000`:
 193 Bytes
 (768 Bytes Stack reserviert). Der Compiler optimiert dafür mit
 `--max-allocs-per-node 50000` (spart rund 2,7 KiB, dauert einige Minuten;

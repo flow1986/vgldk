@@ -2,7 +2,7 @@ OUT = out
 ROOT = ../..
 PYTHON ?= python3
 
-.PHONY: all cart check stack-cart stack-check game-cart game-check ui-cart ui-check speech-cart speech-check play-cart play-check window-cart window-check
+.PHONY: all cart check stack-cart stack-check game-cart game-check ui-cart ui-check speech-cart speech-check play-cart play-check play-balance window-cart window-check
 all: cart
 
 $(OUT):
@@ -122,6 +122,8 @@ $(PLAY):
 $(PLAY)/%.rel: play/%.c play/lm.h play/ui.h | $(PLAY)
 	sdcc $(PLAY_CFLAGS) -c -o $@ $<
 
+$(PLAY)/menu.rel: play/campaign.h
+
 $(PLAY)/crt0.rel: play/crt0.s | $(PLAY)
 	sdasz80 -o $@ $<
 
@@ -139,6 +141,10 @@ play-check: $(OUT)/leaderlomania-play.ihx speech_samples.h
 	cc -std=c99 -Wall -Wextra -Werror play/rules.c play/combat.c play/alliance.c play/tables.c play/ai.c tests/test_play_rules.c -o $(PLAY)/rules-test
 	$(PLAY)/rules-test
 	$(PYTHON) tests/test_play_cart.py $(OUT)/leaderlomania-play.ihx
+
+play-balance: | $(PLAY)
+	cc -std=c99 -O2 play/rules.c play/combat.c play/alliance.c play/tables.c play/ai.c tests/sim_campaign.c -o $(PLAY)/balance
+	$(PLAY)/balance
 
 play-cart: play-check
 	$(PYTHON) build_play_image.py $(OUT)/leaderlomania-play.ihx

@@ -122,6 +122,7 @@ u8 wait_key(void) __banked;         /* the next new key press in a menu */
 
 /* bank 1 */
 u8 place_starts(void) __banked;     /* start fields; 0 = back */
+void menu_buildings(void) __banked;
 void redraw(void) __banked;
 void redraw_map(void) __banked;
 

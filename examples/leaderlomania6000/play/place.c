@@ -8,30 +8,6 @@ static u8 free_land(u8 f) {
 	return g.field[f].terrain != TERRAIN_WATER && g.castle[f].owner == NOBODY;
 }
 
-/* A computer party stays away from the others. It likes forests early on and
- * ore later, as forests have no iron, oil or uranium. */
-static void place_computer(u8 party) {
-	static const u8 liking[2][6] = {{0, 6, 4, 2, 0, 0}, {0, 0, 4, 6, 2, 4}};
-	u8 f, o, d, nearest, score, best = 0, top = 0;
-	for (f = 0; f < FIELDS; f++) {
-		if (!free_land(f)) continue;
-		nearest = 7;
-		for (o = 0; o < FIELDS; o++) {
-			if (g.castle[o].owner == NOBODY) continue;
-			d = (f & 3) > (o & 3) ? (f & 3) - (o & 3) : (o & 3) - (f & 3);
-			d += f > o ? (f >> 2) - (o >> 2) : (o >> 2) - (f >> 2);
-			if (d < nearest) nearest = d;
-		}
-		score = (u8)(nearest << 3) + liking[setup.epoch >= 5][g.field[f].terrain] +
-			random_below(2) + 1;
-		if (score > top) {
-			top = score;
-			best = f;
-		}
-	}
-	castle_found(best, party, setup.epoch, setup.ai_people);
-}
-
 static void start_screen(const u8 *order, u8 turn, u8 cursor) {
 	static const char codes[] = "WFEGDS";   /* index = terrain */
 	static const char *const names[] = {
