@@ -457,6 +457,14 @@ class MenuTest(unittest.TestCase):
         m = Machine(menu=True)
         for x, y, label in ((104, 24, "KAMPAGNE"), (108, 38, "EDITOR"), (104, 66, "NETZWERK")):
             self.assertTrue(m.text(x, y, label), label)
+        for y, label in (
+            (76, "MADE BY FLOW86 AND GITHUB COPILOT"),
+            (83, "DANKE: HOTKEYMUC, KRESP0 UND ALLE"),
+            (90, "VGLDK-MITWIRKENDEN - STIMME: THORSTEN"),
+        ):
+            self.assertTrue(m.text(120 - 2 * len(label), y, label), label)
+        self.assertTrue(m.text(4, 4, "(W/S) WAEHLEN"))
+        self.assertTrue(m.text(188, 4, "(ENTER) OK"))
         for _ in range(3):
             m.press(S)
         m.press(ENTER)

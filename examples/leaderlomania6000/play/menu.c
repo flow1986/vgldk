@@ -321,6 +321,8 @@ static void main_menu(void) {
 	for (;;) {
 		selected = choice;
 		frame("LEADERLOMANIA 6000");
+		text(4, 4, "(W/S) WAEHLEN");
+		text(188, 4, "(ENTER) OK");
 		center(12, version);
 		item(24, "KAMPAGNE", 0);
 		item(38, "EDITOR", 1);
@@ -328,9 +330,9 @@ static void main_menu(void) {
 		text(138, 52, level_names[setup.level]);
 		item(66, "NETZWERK", 3);
 		menu_buildings();
-		center(76, "(W/S) WAEHLEN   (ENTER) OK");
-		center(84, "DANKE: HOTKEYMUC (BERNHARD SLAWIK) - VGLDK");
-		center(91, "KRESP0 (SANTIAGO CRESPO) - STIMME: THORSTEN");
+		center(76, "MADE BY FLOW86 AND GITHUB COPILOT");
+		center(83, "DANKE: HOTKEYMUC, KRESP0 UND ALLE");
+		center(90, "VGLDK-MITWIRKENDEN - STIMME: THORSTEN");
 		key = wait_key();
 		choose(key, 4);
 		choice = selected;

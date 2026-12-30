@@ -9,8 +9,8 @@ Die Spielregeln stehen in [REGELN.md](REGELN.md).
 
 ## Spiel-Testcart
 
-[Spiel-Testcart herunterladen (27C512, 64 KiB)](out/leaderlomania-play-20261229-235827-382201Z.bin)
-– SHA-256 `376436a722c415db8f58c0b297dbfe25bf32c2148fccd81cb7067c048099c996`.
+[Spiel-Testcart herunterladen (27C512, 64 KiB)](out/leaderlomania-play-20261230-000455-457184Z.bin)
+– SHA-256 `6aa52b2c3dfb9db95b9993a71d8a0eacff878c2344f694184be0598818231ee1`.
 Am Gerät bestätigt: Editorinseln, Startfeldwahl, Speichern hinter dem Text
 (auch nach Aus- und Einschalten), Kampagne und Speicheraufbau über das Fenster
 `4000`. **Neu und nur im Modell geprüft: die [Balance](#balance) der Kampagne
@@ -33,8 +33,9 @@ Zu den Sprachausgabe-Risiken siehe den Hinweis beim Sprachtest weiter unten.
   Editor (siehe [Schwierigkeitsgrad](REGELN.md#schwierigkeitsgrad)).
 * **Netzwerk:** noch nicht implementiert.
 
-Um das Menü stehen die vier Gebäude, unten der Dank an die Beteiligten und unter
-dem Titel die Version: der Zeitstempel aus dem Namen der BIN-Datei.
+Um das Menü stehen die vier Gebäude, unten der Dank an die Beteiligten und
+„Made by flow86 and GitHub Copilot“. Unter dem Titel steht die Version: der
+Zeitstempel aus dem Namen der BIN-Datei.
 
 ### Kampagne
 
@@ -230,7 +231,7 @@ Seiten: Bank 1 Eingabe und Bildschirmaufbau, Bank 2 Regeln und Menü, Bank 3 KI,
 Kampf, Bündnisse und Textleser. SDCC schaltet bei `__banked`-Aufrufen über Port
 `52` um. Das Bild entsteht in einem Puffer bei `D000–DBB7` (normales Arbeits-RAM
 oberhalb der Programmdaten). Freier Platz: gemeinsam 6234 Bytes, Bänke 1–3:
-3962, 5348 und 5753 Bytes, zusammen rund 21 KiB; freies RAM unter `D000`:
+3962, 5310 und 5753 Bytes, zusammen rund 21 KiB; freies RAM unter `D000`:
 193 Bytes
 (768 Bytes Stack reserviert). Der Compiler optimiert dafür mit
 `--max-allocs-per-node 50000` (spart rund 2,7 KiB, dauert einige Minuten;
