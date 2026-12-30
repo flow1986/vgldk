@@ -7,6 +7,16 @@ gegen Computergegner. Die Testcart bietet eine Kampagne über acht Epochen,
 eigene Inseln aus der Textverarbeitung und Sprachausgaben. Das Spiel ist noch
 in Entwicklung; die aktuelle Cart wurde am originalen GL6000SL getestet.
 
+**Persistenter Speicher auf dem GL6000SL:** Editorinseln und Kampagnenstand
+teilen sich das Dokument der internen Textverarbeitung. Getestet wurden
+7.168 Byte (7 KiB) Text; die tatsächliche Obergrenze ist unbekannt. Der
+Kampagnenstand benötigt 44 Byte, gegebenenfalls plus einen Zeilenumbruch.
+Das Speichern und Lesen des Spielstands nach Aus- und Einschalten wurde am
+Gerät bestätigt. Der 7-KiB-Text blieb laut Rückmeldung auch nach mehreren
+Neustarts erhalten, jedoch ohne kontrollierten Persistenztest für den gesamten
+Text. Die rechnerischen 8.184 Byte sind nicht als nutzbare Kapazität belegt.
+[Details zum Editor-Test](examples/ram_persistence_gl6000sl/README.md#editor-textprobe-i-variable-testlängen)
+
 **Für Einsteiger:** [Spielanleitung](examples/leaderlomania6000/ANLEITUNG.md)
 · [Spielanleitung als PDF](examples/leaderlomania6000/ANLEITUNG.pdf)
 · [Testcart und technische Hinweise](examples/leaderlomania6000/README.md)
