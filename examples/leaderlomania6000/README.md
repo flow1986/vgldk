@@ -18,6 +18,46 @@ auch [als PDF](ANLEITUNG.pdf).
   Einige Links in älteren Chat-Sicherungen verweisen über symbolische Links im
   Ausgabeordner weiterhin auf die archivierten BINs.
 
+## Geplante Änderungen nach dem Spieltest
+
+Dies ist ein **Plan, noch nicht die Spielregel der aktuellen Cart**. Die
+Änderungen sollen für Cart und Browserfassung aus den gemeinsamen Spielregeln
+entstehen und auf beiden Plattformen geprüft werden.
+
+* **Rohstoffe und Balance:** Insgesamt 16 Rohstoffe vorsehen: drei werden
+  automatisch gesammelt (Holz, Stein, Knochen), drei im Tagebau und zehn in
+  einer Mine gewonnen. Erz wird bereits ab Epoche 2 im Tagebau abgebaut. Die
+  weiteren Namen, Vorkommen und Freischaltungen sind noch festzulegen. Frühe
+  Rezepte und Mengen so überarbeiten, dass nicht vor allem Holz und Stein
+  genügen. Die begrenzten Vorkommen, alle Gelände, Startfelder, Epochen und
+  Baupläne gemeinsam prüfen, damit die Entwicklung nicht unbeabsichtigt
+  blockiert. Auch die KI muss die geänderten Rohstoffe nutzen können.
+* **RAM und Anzeige:** Nur tatsächlich auf einem Feld vorkommende Rohstoffe
+  speichern bzw. anzeigen, statt für alle 16 Sorten vollständige Felddaten
+  vorzuhalten. Auch ein erschöpftes Vorkommen mit Restbestand muss erhalten
+  bleiben. Die genaue Anzahl der Plätze pro Feld und die Bedienung bei mehr
+  sichtbaren Einträgen hängen von Karten, Tests und RAM-Messung ab.
+* **Forschung und Baupläne:** Zwischen den zwei möglichen Rezepten A und B
+  vor Forschungsbeginn wählen können; Kosten und Verfügbarkeit anzeigen.
+  Das gewählte Rezept nicht unbemerkt wechseln, wenn Rohstoffe ausgehen.
+  Baupläne nach Bestätigung vergessen und mit einem anderen Rezept neu
+  erforschen können. Vorhandene Waffen und erreichte Epochen bleiben erhalten;
+  einen laufenden Fertigungsauftrag für den Plan vorher beenden. Im
+  Forschungs- und Bauplanmenü Epoche und Typ gut sichtbar zeigen: `A`
+  Angriff, `V` Verteidigung, `R` Reparaturschild.
+* **Gegner:** Die frühen Kampagneninseln nach echten Spielerfahrungen
+  schwieriger abstimmen. Angriffssperren, nötige Truppen und Entwicklung der
+  KI prüfen, damit sie auch früh auf dem Feld aktiv wird. Simulationen und
+  Spieltests auf Gerät und im Browser vergleichen; Änderungen schrittweise
+  abstimmen.
+* **Kampagnenspeicherung:** Wenn keine Editor-Datei erkannt wird, beim
+  Speichern automatisch eine neue anlegen, auch wenn dabei vorhandene
+  Editor-Daten überschrieben werden. Erkannte Dokumente und ihre Inseltexte
+  weiterhin erhalten; echte Schreibfehler ausdrücklich melden.
+* **Prüfung:** Gemeinsame Regeltests, Cart-/Z80- und Browser-Tests sowie
+  Tastatur- und Touch-Bedienung prüfen. Hardwaremessungen und neue Cart-Tests
+  ersetzen keine Überprüfung aller möglichen Speicher- und Spielsituationen.
+
 ## Browser-Version
 
 Die [einzelne HTML-Datei](web/leaderlomania.html) herunterladen (auf GitHub
