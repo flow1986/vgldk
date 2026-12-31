@@ -62,8 +62,8 @@ entstehen und auf beiden Plattformen geprüft werden.
 
 ## RAM-Messcart der aktuellen Spielversion
 
-[RAM-Messcart herunterladen (27C512, 64 KiB)](out/leaderlomania-ram-diag-20261231-093401-058141Z.bin)
-– SHA-256 `2eb07dabae6aedce85a2b9338233e1a71a36e17672032f6306716336245b8f36`.
+[RAM-Messcart herunterladen (27C512, 64 KiB)](out/leaderlomania-ram-diag-20261231-120645-685681Z.bin)
+– SHA-256 `b12cff7fd7d77b33334f3b2bf6363f6edf5c2b97b59f5cbe3797411363d65b7c`.
 Die separate Messversion enthält die aktuelle Spielversion, **nicht** die
 oben geplanten Regeländerungen. Die normale Spielcart und die Browserfassung
 werden dadurch nicht ersetzt. Die Messcart wird aus dem aktuellen Quellstand
@@ -71,44 +71,63 @@ gebaut; die ältere, am Gerät getestete Spiel-BIN ist nicht bytegleich mit
 einem Neubau dieses Quellstands. Im Z80-Modell geprüft; ein Gerätetest steht
 aus.
 
-**Achtung: Gerätedaten und OneROM-Inhalt vorher sichern!** Nach Bestätigung
-überschreibt der Test `DBB8–DFFF` in der gerade aktiven RAM-Bank vollständig.
-Auch beim Start werden bereits RAM und Bildschirm verändert. Die Bank kann
-Firmwaredaten oder andere Gerätedaten enthalten oder sich mit anderen Bereichen
-spiegeln; Datenverlust und Fehlverhalten sind möglich. Eine Wiederherstellung
-ist nicht eingebaut. Die Messroutine wählt die Editor-Bank nicht eigens an;
-Spiegelungen sind damit nicht ausgeschlossen. Das Spiel selbst kann wie
-üblich in das Editor-Dokument speichern. Cart nur bei ausgeschaltetem Gerät
-einsetzen oder entfernen, OneROM im **27C512-Modus** programmieren. Bei
-Hängenbleiben oder unerwartetem Verhalten ausschalten.
+**Achtung: Gerätedaten und OneROM-Inhalt vorher sichern!** Beide Tests sind
+destruktiv und getrennt zu bestätigen. Der erste überschreibt `DBB8–DFFF` in
+der aktiven RAM-Bank; der zweite überschreibt `C000–DFFF` in der BASIC-Bank 2.
+Dabei gehen BASIC-Programme verloren; auch andere Gerätedaten einschließlich
+Editor-Dokumenten können beschädigt werden, etwa durch Bankspiegelungen,
+Firmwarezugriffe oder Unterbrechungen. Eine Rücksicherung gibt es nicht.
+Schon der Cart-Start verändert RAM und Bildschirm. Ist Bank 2 beim Start
+aktiv, kann bereits das normale Spiel BASIC-Daten überschreiben; der
+zusätzliche Bank-2-Test wird in diesem Fall nicht ausgeführt.
+
+Vor jedem Test alle wichtigen Daten extern sichern. OneROM als **27C512**
+programmieren; Cart nur bei ausgeschaltetem Gerät einsetzen oder entfernen.
+Bei Hängenbleiben, unerwartetem Verhalten oder Warnung ausschalten.
 
 **Schnelltest:**
 
-1. Nach dem Start zeigt die Cart die Warnung. `ENTER` startet den
-   überschreibenden Test; `ESC` überspringt ihn und zeigt nur die übrigen
-   Werte. `OFF` schaltet aus.
-2. Der Messbildschirm erscheint sofort. **Bitte ein Foto machen**:
+1. Cart starten. Der erste Warnbildschirm fragt nach dem Test von
+   `DBB8–DFFF`: `ENTER` testet, `ESC` überspringt ihn.
+2. Der zweite Bildschirm fragt nach dem **BASIC-Bank-Test**: `ENTER`
+   überschreibt und testet die 8.192 Byte in Bank 2; `ESC` überspringt nur
+   diesen Test. Während der Prüfung steht `BASIC-BANK WIRD GETESTET...` auf
+   dem Bildschirm. Nicht unterbrechen. `OFF` schaltet an den Eingabebildschirmen
+   aus.
+3. Der Messbildschirm erscheint nach den gewählten Tests. **Bitte ein Foto
+   machen**:
    * `DATEN FREI` ist die laut Linker ungenutzte Reserve unter `D000`,
-     einschließlich der Diagnose bei diesem Build: **192 Byte**, nicht
+     einschließlich der Diagnose bei diesem Build: **189 Byte**, nicht
      zusätzlich zur Stackreserve.
    * `STACKSPUR` zeigt die bisher beobachtete Schreibspur innerhalb der
      reservierten 768 Byte; nahe der unteren Grenze erscheint eine Warnung.
    * `DBB8-DFFF` zeigt die Anzahl der noch zum geschriebenen Testmuster
      passenden Bytes von **1096**. Ohne Test steht `NICHT GETESTET`.
-3. `ENTER` öffnet das normale Spielmenü. Optional eine Partie starten und
+   * `BASIC` zeigt passende Bytes von **8192**. `NICHT GETESTET` bedeutet
+     übersprungen; `AKTIV/UNBEK` bedeutet, dass Bank 2 aktiv oder die
+     Bankauswahl unbekannt ist. `ABBRUCH` bedeutet Schreibfehler oder eine
+     erkannte Überschneidung: **OFF drücken**, nicht weiterspielen.
+4. Bei unveränderten Werten `ENTER` drücken und das normale Spielmenü öffnen.
+   Optional eine Partie starten und
    einige Menüs und Spielsituationen ausprobieren; im Spiel öffnet `Q` den
-   Messbildschirm erneut, `ENTER` kehrt zurück. Ein zweites Foto zeigt, ob
-   das Muster nach diesen Aktionen noch gleich ist. Bei einer Warnung
-   abbrechen und mit `OFF` ausschalten.
+   Messbildschirm erneut, `ENTER` kehrt zurück. Eine gerade laufende
+   Sprachausgabe wird dafür gestoppt. Ein zweites Foto zeigt, ob die Muster
+   nach diesen Aktionen noch gleich sind. Bei einer Warnung abbrechen und
+   mit `OFF` ausschalten.
 
-**Auswertung:** 1096/1096 bedeutet nur, dass beim jeweiligen Auslesen alle
-Bytes dem Muster entsprechen – keine Garantie für unabhängigen, dauerhaft
-freien RAM. Eine Änderung zeigt einen Konflikt, ohne dessen Ursache zu
-identifizieren. Änderungen zwischen zwei Abfragen können unbemerkt bleiben;
-Teilspiegelungen und Firmwarezugriffe sind nicht ausgeschlossen. Die
-Stackspur ist ebenfalls nur ein beobachteter Mindestwert, kein garantierter
-Höchstverbrauch. Während der Anzeige steht die Spielsimulation still. Die
-Ergebnisse gelten nur für die tatsächlich durchlaufenen Situationen.
+**Auswertung:** `1096/1096` bzw. `8192/8192` bedeutet nur, dass beim
+jeweiligen Auslesen alle Bytes dem Testmuster entsprechen – keine Garantie für
+unabhängigen, dauerhaft freien RAM oder eine gefahrlos nutzbare Größe. Der
+BASIC-Test vergleicht vor jedem Schreibzugriff die gleiche Adresse in der
+aktiven Bank und in Bank 3; erkennt er eine Änderung oder einen Schreibfehler,
+wird der letzte Testschritt zurückzunehmen versucht und abgebrochen. Frühere
+Testbytes bleiben überschrieben. Anders adressierte Teilspiegelungen und
+Firmware-/NMI-Zugriffe können trotzdem unbemerkt Schaden anrichten; auch
+Änderungen zwischen Abfragen können übersehen werden. Ein abweichendes
+Ergebnis zeigt einen Konflikt, nicht seine Ursache. Die Stackspur ist nur ein
+beobachteter Mindestwert, kein garantierter Höchstverbrauch. Während der
+Prüfung und Anzeige steht die Spielsimulation still. Die Ergebnisse gelten nur
+für die tatsächlich durchlaufenen Situationen.
 
 Nachbauen und im Z80-Modell prüfen:
 

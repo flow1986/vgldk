@@ -4,9 +4,90 @@
 #define STACK_SIZE 768
 #define EXTRA_START 0xdbb8
 #define EXTRA_SIZE 1096
+#define BASIC_START 0xc000
+#define BASIC_SIZE 8192
 
 extern u8 stack_arena[STACK_SIZE];
+void audio_stop(void);
 static u8 probe_started;
+static u8 basic_state;
+static u16 basic_written;
+
+u8 basic_bank_register(void) __naked {
+	__asm
+	in a, (0x53)
+	ret
+	__endasm;
+}
+
+/* No stack or ordinary RAM access while another bank is mapped. */
+u8 basic_try_byte(u16 address) __naked {
+	(void)address;
+	__asm
+	in a, (0x53)
+	ld b, a
+	cp #2
+	jr nc, basic_failure
+	ld c, (hl)
+	ld a, #3
+	out (0x53), a
+	ld e, (hl)
+	ld a, #2
+	out (0x53), a
+	ld d, (hl)
+	ld a, d
+	cpl
+	ld (hl), a
+	cp (hl)
+	jr nz, basic_restore
+	ld a, b
+	out (0x53), a
+	ld a, (hl)
+	cp c
+	jr nz, basic_restore
+	ld a, #3
+	out (0x53), a
+	ld a, (hl)
+	cp e
+	jr nz, basic_restore
+	ld a, #2
+	out (0x53), a
+	ld a, h
+	xor l
+	xor #0x5a
+	ld (hl), a
+	cp (hl)
+	jr nz, basic_restore
+	ld a, b
+	out (0x53), a
+	ld a, #1
+	ret
+basic_restore:
+	ld a, #2
+	out (0x53), a
+	ld (hl), d
+	ld a, b
+	out (0x53), a
+basic_failure:
+	xor a
+	ret
+	__endasm;
+}
+
+u8 basic_read_byte(u16 address) __naked {
+	(void)address;
+	__asm
+	in a, (0x53)
+	ld e, a
+	ld a, #2
+	out (0x53), a
+	ld d, (hl)
+	ld a, e
+	out (0x53), a
+	ld a, d
+	ret
+	__endasm;
+}
 
 u16 ram_diag_free(void) __naked {
 	__asm
@@ -50,6 +131,33 @@ static u16 probe_matches(void) {
 	return matches;
 }
 
+static void basic_fill(void) {
+	u16 i;
+	basic_written = 0;
+	if (basic_bank_register() >= 2) {
+		basic_state = 3;
+		return;
+	}
+	for (i = 0; i < BASIC_SIZE; i++) {
+		if (!basic_try_byte(BASIC_START + i)) {
+			basic_state = 2;
+			return;
+		}
+		basic_written++;
+	}
+	basic_state = 1;
+}
+
+static u16 basic_matches(void) {
+	u16 i, matches = 0, address;
+	for (i = 0; i < basic_written; i++) {
+		address = BASIC_START + i;
+		if (basic_read_byte(address) == ((u8)(address >> 8) ^ (u8)address ^ 0x5a))
+			matches++;
+	}
+	return matches;
+}
+
 static u16 stack_used(void) {
 	volatile u8 *p = stack_arena;
 	u16 i;
@@ -70,9 +178,12 @@ static u8 wait_press(void) {
 }
 
 void ram_diag_show(void) {
-	u16 used = stack_used(), matches = 0;
+	u16 used = stack_used(), matches = 0, basic = 0;
 	u8 key;
+	audio_stop();
 	if (probe_started) matches = probe_matches();
+	if (basic_state == 1 && basic_bank_register() >= 2) basic_state = 3;
+	if (basic_state == 1) basic = basic_matches();
 	clear_screen();
 	text(8, 4, "RAM-MESSUNG - KEIN SICHERHEITSBEWEIS");
 	text(8, 18, "DATEN FREI:");
@@ -86,12 +197,22 @@ void ram_diag_show(void) {
 	if (probe_started) {
 		number4(72, 50, matches);
 		text(96, 50, "/1096 GLEICH");
-		if (matches != EXTRA_SIZE) text(8, 60, "WARNUNG: BYTES VERAENDERT!");
 	} else text(72, 50, "NICHT GETESTET");
-	text(8, 75, "NUR MOMENTAUFNAHME");
+	text(8, 60, "BASIC:");
+	if (basic_state == 1) {
+		number4(72, 60, basic);
+		text(96, 60, "/8192 GLEICH");
+	} else if (basic_state == 2) {
+		text(72, 60, "ABBRUCH");
+		text(8, 70, "KONFLIKT! BITTE OFF");
+	} else if (basic_state == 3) text(72, 60, "AKTIV/UNBEK");
+	else text(72, 60, "NICHT GETESTET");
+	if ((probe_started && matches != EXTRA_SIZE) ||
+	    (basic_state == 1 && basic != BASIC_SIZE))
+		text(8, 70, "WARNUNG: BYTES VERAENDERT!");
 	text(8, 88, "ENTER: WEITER   OFF: AUS");
 	present(0, 100);
-	do key = wait_press(); while (key != K_ENTER && key != K_ESCAPE);
+	do key = wait_press(); while (basic_state == 2 || (key != K_ENTER && key != K_ESCAPE));
 	key_pending = 0;
 	key_released = 0;
 	held_key = key;
@@ -100,6 +221,7 @@ void ram_diag_show(void) {
 void ram_diag_start(void) {
 	u8 key;
 	probe_started = 0;
+	basic_state = 0;
 	clear_screen();
 	text(8, 5, "RAM-TEST: DATEN VORHER SICHERN!");
 	text(8, 20, "ENTER UEBERSCHREIBT DBB8-DFFF");
@@ -111,5 +233,20 @@ void ram_diag_start(void) {
 	present(0, 100);
 	do key = wait_press(); while (key != K_ENTER && key != K_ESCAPE);
 	if (key == K_ENTER) probe_fill();
+	clear_screen();
+	text(8, 5, "BASIC-BANK 2: ZUSAETZLICHER TEST");
+	text(8, 20, "ENTER UEBERSCHREIBT C000-DFFF");
+	text(8, 30, "BASIC UND GERAETEDATEN GEFAEHRDET!");
+	text(8, 40, "AUCH EDITOR KANN BETROFFEN SEIN.");
+	text(8, 55, "ENTER: TEST   ESC: OHNE TEST");
+	text(8, 70, "TEST DAUERT ETWAS. OFF: AUS");
+	present(0, 100);
+	do key = wait_press(); while (key != K_ENTER && key != K_ESCAPE);
+	if (key == K_ENTER) {
+		clear_screen();
+		text(8, 30, "BASIC-BANK WIRD GETESTET...");
+		present(0, 100);
+		basic_fill();
+	}
 	ram_diag_show();
 }
