@@ -26,6 +26,7 @@ static const u16 step_loops[3] = {600, 200, 50};
 #define K_DIAG 39
 void ram_diag_start(void);
 void ram_diag_show(void);
+u8 ram_diag_tick(void);
 #endif
 
 __sfr __at 0x10 speech_control;
@@ -530,5 +531,11 @@ void main(void) {
 		handle_key(key);
 		speak();
 		timers();
+#ifdef RAM_DIAG
+		if (ram_diag_tick()) {
+			ram_diag_show();
+			redraw();
+		}
+#endif
 	}
 }

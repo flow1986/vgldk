@@ -62,14 +62,17 @@ entstehen und auf beiden Plattformen geprüft werden.
 
 ## RAM-Messcart der aktuellen Spielversion
 
-[RAM-Messcart herunterladen (27C512, 64 KiB)](out/leaderlomania-ram-diag-20261231-120645-685681Z.bin)
-– SHA-256 `b12cff7fd7d77b33334f3b2bf6363f6edf5c2b97b59f5cbe3797411363d65b7c`.
+[RAM-Praxistestcart herunterladen (27C512, 64 KiB)](out/leaderlomania-ram-diag-20261231-154627-124582Z.bin)
+– SHA-256 `7774dd0a4aee3ea76bea3d8988b031f8648a73f0447c72f66986237a7d8411cd`.
 Die separate Messversion enthält die aktuelle Spielversion, **nicht** die
 oben geplanten Regeländerungen. Die normale Spielcart und die Browserfassung
 werden dadurch nicht ersetzt. Die Messcart wird aus dem aktuellen Quellstand
 gebaut; die ältere, am Gerät getestete Spiel-BIN ist nicht bytegleich mit
-einem Neubau dieses Quellstands. Im Z80-Modell geprüft; ein Gerätetest steht
-aus.
+einem Neubau dieses Quellstands. Der laufende Bankwechseltest wurde im
+Z80-Modell geprüft; ein Gerätetest dieser neuen BIN steht aus. Die vorherige
+Messcart zeigte am Gerät nach einer Partie 117 Byte Stackspur sowie
+`1096/1096` und `8192/8192`; die Muster waren auch beim Beginn der nächsten
+Partie unverändert.
 
 **Achtung: Gerätedaten und OneROM-Inhalt vorher sichern!** Beide Tests sind
 destruktiv und getrennt zu bestätigen. Der erste überschreibt `DBB8–DFFF` in
@@ -85,7 +88,7 @@ Vor jedem Test alle wichtigen Daten extern sichern. OneROM als **27C512**
 programmieren; Cart nur bei ausgeschaltetem Gerät einsetzen oder entfernen.
 Bei Hängenbleiben, unerwartetem Verhalten oder Warnung ausschalten.
 
-**Schnelltest:**
+**Praxistest:**
 
 1. Cart starten. Der erste Warnbildschirm fragt nach dem Test von
    `DBB8–DFFF`: `ENTER` testet, `ESC` überspringt ihn.
@@ -97,7 +100,7 @@ Bei Hängenbleiben, unerwartetem Verhalten oder Warnung ausschalten.
 3. Der Messbildschirm erscheint nach den gewählten Tests. **Bitte ein Foto
    machen**:
    * `DATEN FREI` ist die laut Linker ungenutzte Reserve unter `D000`,
-     einschließlich der Diagnose bei diesem Build: **189 Byte**, nicht
+     einschließlich der Diagnose bei diesem Build: **183 Byte**, nicht
      zusätzlich zur Stackreserve.
    * `STACKSPUR` zeigt die bisher beobachtete Schreibspur innerhalb der
      reservierten 768 Byte; nahe der unteren Grenze erscheint eine Warnung.
@@ -107,27 +110,54 @@ Bei Hängenbleiben, unerwartetem Verhalten oder Warnung ausschalten.
      übersprungen; `AKTIV/UNBEK` bedeutet, dass Bank 2 aktiv oder die
      Bankauswahl unbekannt ist. `ABBRUCH` bedeutet Schreibfehler oder eine
      erkannte Überschneidung: **OFF drücken**, nicht weiterspielen.
-4. Bei unveränderten Werten `ENTER` drücken und das normale Spielmenü öffnen.
-   Optional eine Partie starten und
-   einige Menüs und Spielsituationen ausprobieren; im Spiel öffnet `Q` den
-   Messbildschirm erneut, `ENTER` kehrt zurück. Eine gerade laufende
-   Sprachausgabe wird dafür gestoppt. Ein zweites Foto zeigt, ob die Muster
-   nach diesen Aktionen noch gleich sind. Bei einer Warnung abbrechen und
-   mit `OFF` ausschalten.
+   * `ZUGRIFFE` zählt erfolgreich gelesene, veränderte und zurückgelesene
+     Bytes während der Partie. Bei `65535` bleibt die Anzeige stehen, der
+     Test läuft aber weiter. Beim ersten Messbildschirm steht sie auf `00000`.
+4. Bei unveränderten Werten `ENTER` drücken und eine Partie starten. Bauen,
+   forschen, kämpfen und Sprache ausprobieren; möglichst auch eine Partie
+   abschließen, den Spielstand speichern/laden und eine weitere beginnen.
+   Dabei möglichst lange spielen, mindestens bis `ZUGRIFFE` über `08192`
+   liegt. Test und Zähler laufen nur in der Spielhauptschleife, nicht während
+   Startmenüs, Dialogen oder der Messanzeige.
+5. Im Spiel öffnet `Q` den Messbildschirm erneut, `ENTER` kehrt zurück.
+   Eine laufende Sprachausgabe wird dafür gestoppt. Fotos zu Beginn, während
+   und nach der Partie festhalten; insbesondere auf `STACKSPUR`, beide
+   Gleich-Zahlen und `ZUGRIFFE` achten. Bei `ZUGRIFFSFEHLER! BITTE OFF`,
+   einer anderen Warnung oder Fehlverhalten **OFF drücken**. Ein erkannter
+   Bankzugriffsfehler öffnet den Messbildschirm automatisch; weiterspielen ist
+   dann gesperrt.
 
 **Auswertung:** `1096/1096` bzw. `8192/8192` bedeutet nur, dass beim
-jeweiligen Auslesen alle Bytes dem Testmuster entsprechen – keine Garantie für
-unabhängigen, dauerhaft freien RAM oder eine gefahrlos nutzbare Größe. Der
+jeweiligen Auslesen alle Bytes dem erwarteten Testmuster entsprechen. Während
+der Partie liest der Test alle 16 Hauptschleifendurchläufe ein Byte aus Bank 2,
+erhöht es und liest es erneut; nach 8.192 Bytes beginnt er wieder vorne. Der
+Zähler misst erfolgreiche Schreib-/Lesezyklen, nicht die Anzahl einzelner
+Bankwechsel. Es handelt sich weiterhin um Testdaten, nicht um ausgelagerte
+Spielvariablen; der zusätzliche Aufwand kann den Spielablauf beeinflussen.
+Die Werte sind keine Garantie für unabhängigen, dauerhaft freien RAM oder eine
+gefahrlos nutzbare Größe. Der
 BASIC-Test vergleicht vor jedem Schreibzugriff die gleiche Adresse in der
 aktiven Bank und in Bank 3; erkennt er eine Änderung oder einen Schreibfehler,
-wird der letzte Testschritt zurückzunehmen versucht und abgebrochen. Frühere
-Testbytes bleiben überschrieben. Anders adressierte Teilspiegelungen und
+wird beim **initialen Test** der letzte Testschritt zurückzunehmen versucht
+und abgebrochen. Frühere Testbytes bleiben überschrieben. Der laufende
+Praxistest prüft die Testbytes, aber nicht bei jedem Zugriff erneut die
+anderen Bänke. Anders adressierte Teilspiegelungen und
 Firmware-/NMI-Zugriffe können trotzdem unbemerkt Schaden anrichten; auch
 Änderungen zwischen Abfragen können übersehen werden. Ein abweichendes
 Ergebnis zeigt einen Konflikt, nicht seine Ursache. Die Stackspur ist nur ein
 beobachteter Mindestwert, kein garantierter Höchstverbrauch. Während der
 Prüfung und Anzeige steht die Spielsimulation still. Die Ergebnisse gelten nur
 für die tatsächlich durchlaufenen Situationen.
+
+**Welche Bank ist die vierte?** Die Auswahlwerte sind 0 bis 3. Bank 3 wird
+für Editor und Spielstände verwendet, Bank 2 hier als zusätzlicher
+Arbeitsspeicher erprobt. Die laufende Cart nutzt beim Start Bank 0 oder 1 als
+aktive Arbeitsbank; welche davon aktiv ist, hängt vom Ausgangszustand ab.
+Die jeweils andere ist damit nicht automatisch frei. Bei einem
+[früheren Gerätetest](../ram_test_gl6000sl/README.md) veränderte sich Bank 0
+beim normalen Gerätemenü deutlich. Das spricht gegen eine pauschale Annahme,
+dass sie frei ist; Funktion, Unabhängigkeit und nutzbare Kapazität aller vier
+Auswahlen sind nicht vollständig auf echter Hardware geklärt.
 
 Nachbauen und im Z80-Modell prüfen:
 

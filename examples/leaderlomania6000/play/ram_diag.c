@@ -12,6 +12,10 @@ void audio_stop(void);
 static u8 probe_started;
 static u8 basic_state;
 static u16 basic_written;
+static u16 basic_cursor;
+static u16 basic_accesses;
+static u8 basic_generation;
+static u8 basic_delay;
 
 u8 basic_bank_register(void) __naked {
 	__asm
@@ -89,6 +93,21 @@ u8 basic_read_byte(u16 address) __naked {
 	__endasm;
 }
 
+void basic_write_byte(u16 address, u16 value) __naked {
+	(void)address;
+	(void)value;
+	__asm
+	in a, (0x53)
+	ld d, a
+	ld a, #2
+	out (0x53), a
+	ld (hl), e
+	ld a, d
+	out (0x53), a
+	ret
+	__endasm;
+}
+
 u16 ram_diag_free(void) __naked {
 	__asm
 	.globl s__DATA
@@ -110,6 +129,11 @@ static void number4(u8 x, u8 y, u16 n) {
 	glyph(x + 4, y, '0' + n / 100 % 10);
 	glyph(x + 8, y, '0' + n / 10 % 10);
 	glyph(x + 12, y, '0' + n % 10);
+}
+
+static void number5(u8 x, u8 y, u16 n) {
+	glyph(x, y, '0' + n / 10000 % 10);
+	number4(x + 4, y, n % 10000);
 }
 
 static u8 probe_value(u16 i) {
@@ -134,6 +158,8 @@ static u16 probe_matches(void) {
 static void basic_fill(void) {
 	u16 i;
 	basic_written = 0;
+	basic_cursor = basic_accesses = 0;
+	basic_generation = basic_delay = 0;
 	if (basic_bank_register() >= 2) {
 		basic_state = 3;
 		return;
@@ -150,12 +176,43 @@ static void basic_fill(void) {
 
 static u16 basic_matches(void) {
 	u16 i, matches = 0, address;
+	u8 expected;
 	for (i = 0; i < basic_written; i++) {
 		address = BASIC_START + i;
-		if (basic_read_byte(address) == ((u8)(address >> 8) ^ (u8)address ^ 0x5a))
+		expected = ((u8)(address >> 8) ^ (u8)address ^ 0x5a) + basic_generation;
+		if (i < basic_cursor) expected++;
+		if (basic_read_byte(address) == expected)
 			matches++;
 	}
 	return matches;
+}
+
+u8 ram_diag_tick(void) {
+	u16 address;
+	u8 expected;
+	if (basic_state != 1 || ++basic_delay < 16) return 0;
+	basic_delay = 0;
+	if (basic_bank_register() >= 2) {
+		basic_state = 3;
+		return 1;
+	}
+	address = BASIC_START + basic_cursor;
+	expected = ((u8)(address >> 8) ^ (u8)address ^ 0x5a) + basic_generation;
+	if (basic_read_byte(address) != expected) {
+		basic_state = 4;
+		return 1;
+	}
+	basic_write_byte(address, (u8)(expected + 1));
+	if (basic_read_byte(address) != (u8)(expected + 1)) {
+		basic_state = 4;
+		return 1;
+	}
+	if (basic_accesses != 65535u) basic_accesses++;
+	if (++basic_cursor == BASIC_SIZE) {
+		basic_cursor = 0;
+		basic_generation++;
+	}
+	return 0;
 }
 
 static u16 stack_used(void) {
@@ -183,7 +240,8 @@ void ram_diag_show(void) {
 	audio_stop();
 	if (probe_started) matches = probe_matches();
 	if (basic_state == 1 && basic_bank_register() >= 2) basic_state = 3;
-	if (basic_state == 1) basic = basic_matches();
+	if (basic_state == 1 || basic_state == 4) basic = basic_matches();
+	if (basic_state == 1 && basic != BASIC_SIZE) basic_state = 4;
 	clear_screen();
 	text(8, 4, "RAM-MESSUNG - KEIN SICHERHEITSBEWEIS");
 	text(8, 18, "DATEN FREI:");
@@ -199,7 +257,7 @@ void ram_diag_show(void) {
 		text(96, 50, "/1096 GLEICH");
 	} else text(72, 50, "NICHT GETESTET");
 	text(8, 60, "BASIC:");
-	if (basic_state == 1) {
+	if (basic_state == 1 || basic_state == 4) {
 		number4(72, 60, basic);
 		text(96, 60, "/8192 GLEICH");
 	} else if (basic_state == 2) {
@@ -207,12 +265,15 @@ void ram_diag_show(void) {
 		text(8, 70, "KONFLIKT! BITTE OFF");
 	} else if (basic_state == 3) text(72, 60, "AKTIV/UNBEK");
 	else text(72, 60, "NICHT GETESTET");
-	if ((probe_started && matches != EXTRA_SIZE) ||
-	    (basic_state == 1 && basic != BASIC_SIZE))
+	if (basic_state == 4) text(8, 70, "ZUGRIFFSFEHLER! BITTE OFF");
+	else if (probe_started && matches != EXTRA_SIZE)
 		text(8, 70, "WARNUNG: BYTES VERAENDERT!");
+	text(8, 78, "ZUGRIFFE:");
+	number5(72, 78, basic_accesses);
 	text(8, 88, "ENTER: WEITER   OFF: AUS");
 	present(0, 100);
-	do key = wait_press(); while (basic_state == 2 || (key != K_ENTER && key != K_ESCAPE));
+	do key = wait_press(); while (basic_state == 2 || basic_state == 4 ||
+	                            (key != K_ENTER && key != K_ESCAPE));
 	key_pending = 0;
 	key_released = 0;
 	held_key = key;
@@ -222,6 +283,8 @@ void ram_diag_start(void) {
 	u8 key;
 	probe_started = 0;
 	basic_state = 0;
+	basic_cursor = basic_accesses = 0;
+	basic_generation = basic_delay = 0;
 	clear_screen();
 	text(8, 5, "RAM-TEST: DATEN VORHER SICHERN!");
 	text(8, 20, "ENTER UEBERSCHREIBT DBB8-DFFF");
