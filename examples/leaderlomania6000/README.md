@@ -38,7 +38,9 @@ entstehen und auf beiden Plattformen geprüft werden.
   bleiben. Die genaue Anzahl der Plätze pro Feld und die Bedienung bei mehr
   sichtbaren Einträgen hängen von Karten, Tests und RAM-Messung ab.
 * **Forschung und Baupläne:** Zwischen den zwei möglichen Rezepten A und B
-  vor Forschungsbeginn wählen können; Kosten und Verfügbarkeit anzeigen.
+  vor Forschungsbeginn wählen können; bis zu drei Rohstoffkosten je Rezept
+  sowie die Verfügbarkeit anzeigen und bei der Fertigung gemeinsam abbuchen.
+  Fehlt ein Rohstoff, pausiert die Fertigung.
   Das gewählte Rezept nicht unbemerkt wechseln, wenn Rohstoffe ausgehen.
   Baupläne nach Bestätigung vergessen und mit einem anderen Rezept neu
   erforschen können. Vorhandene Waffen und erreichte Epochen bleiben erhalten;
@@ -57,6 +59,65 @@ entstehen und auf beiden Plattformen geprüft werden.
 * **Prüfung:** Gemeinsame Regeltests, Cart-/Z80- und Browser-Tests sowie
   Tastatur- und Touch-Bedienung prüfen. Hardwaremessungen und neue Cart-Tests
   ersetzen keine Überprüfung aller möglichen Speicher- und Spielsituationen.
+
+## RAM-Messcart der aktuellen Spielversion
+
+[RAM-Messcart herunterladen (27C512, 64 KiB)](out/leaderlomania-ram-diag-20261231-093401-058141Z.bin)
+– SHA-256 `2eb07dabae6aedce85a2b9338233e1a71a36e17672032f6306716336245b8f36`.
+Die separate Messversion enthält die aktuelle Spielversion, **nicht** die
+oben geplanten Regeländerungen. Die normale Spielcart und die Browserfassung
+werden dadurch nicht ersetzt. Die Messcart wird aus dem aktuellen Quellstand
+gebaut; die ältere, am Gerät getestete Spiel-BIN ist nicht bytegleich mit
+einem Neubau dieses Quellstands. Im Z80-Modell geprüft; ein Gerätetest steht
+aus.
+
+**Achtung: Gerätedaten und OneROM-Inhalt vorher sichern!** Nach Bestätigung
+überschreibt der Test `DBB8–DFFF` in der gerade aktiven RAM-Bank vollständig.
+Auch beim Start werden bereits RAM und Bildschirm verändert. Die Bank kann
+Firmwaredaten oder andere Gerätedaten enthalten oder sich mit anderen Bereichen
+spiegeln; Datenverlust und Fehlverhalten sind möglich. Eine Wiederherstellung
+ist nicht eingebaut. Die Messroutine wählt die Editor-Bank nicht eigens an;
+Spiegelungen sind damit nicht ausgeschlossen. Das Spiel selbst kann wie
+üblich in das Editor-Dokument speichern. Cart nur bei ausgeschaltetem Gerät
+einsetzen oder entfernen, OneROM im **27C512-Modus** programmieren. Bei
+Hängenbleiben oder unerwartetem Verhalten ausschalten.
+
+**Schnelltest:**
+
+1. Nach dem Start zeigt die Cart die Warnung. `ENTER` startet den
+   überschreibenden Test; `ESC` überspringt ihn und zeigt nur die übrigen
+   Werte. `OFF` schaltet aus.
+2. Der Messbildschirm erscheint sofort. **Bitte ein Foto machen**:
+   * `DATEN FREI` ist die laut Linker ungenutzte Reserve unter `D000`,
+     einschließlich der Diagnose bei diesem Build: **192 Byte**, nicht
+     zusätzlich zur Stackreserve.
+   * `STACKSPUR` zeigt die bisher beobachtete Schreibspur innerhalb der
+     reservierten 768 Byte; nahe der unteren Grenze erscheint eine Warnung.
+   * `DBB8-DFFF` zeigt die Anzahl der noch zum geschriebenen Testmuster
+     passenden Bytes von **1096**. Ohne Test steht `NICHT GETESTET`.
+3. `ENTER` öffnet das normale Spielmenü. Optional eine Partie starten und
+   einige Menüs und Spielsituationen ausprobieren; im Spiel öffnet `Q` den
+   Messbildschirm erneut, `ENTER` kehrt zurück. Ein zweites Foto zeigt, ob
+   das Muster nach diesen Aktionen noch gleich ist. Bei einer Warnung
+   abbrechen und mit `OFF` ausschalten.
+
+**Auswertung:** 1096/1096 bedeutet nur, dass beim jeweiligen Auslesen alle
+Bytes dem Muster entsprechen – keine Garantie für unabhängigen, dauerhaft
+freien RAM. Eine Änderung zeigt einen Konflikt, ohne dessen Ursache zu
+identifizieren. Änderungen zwischen zwei Abfragen können unbemerkt bleiben;
+Teilspiegelungen und Firmwarezugriffe sind nicht ausgeschlossen. Die
+Stackspur ist ebenfalls nur ein beobachteter Mindestwert, kein garantierter
+Höchstverbrauch. Während der Anzeige steht die Spielsimulation still. Die
+Ergebnisse gelten nur für die tatsächlich durchlaufenen Situationen.
+
+Nachbauen und im Z80-Modell prüfen:
+
+```sh
+make -j8 -C examples/leaderlomania6000 ram-diag-cart PYTHON=/pfad/zur/venv/bin/python
+```
+
+Benötigt werden SDCC, SDAS und Python mit `z80==1.2.0`; der Build behält die
+drei neuesten RAM-Mess-BINs separat von den Spiel-BINs.
 
 ## Browser-Version
 

@@ -3,7 +3,7 @@ ROOT = ../..
 PYTHON ?= python3
 LEGACY = dev_process/sources
 
-.PHONY: all cart check stack-cart stack-check game-cart game-check ui-cart ui-check speech-cart speech-check play-cart play-check play-balance web-build web-check window-cart window-check
+.PHONY: all cart check stack-cart stack-check game-cart game-check ui-cart ui-check speech-cart speech-check play-cart play-check play-balance ram-diag-cart ram-diag-check web-build web-check window-cart window-check
 all: cart
 
 $(OUT):
@@ -149,6 +149,29 @@ play-balance: | $(PLAY)
 
 play-cart: play-check
 	$(PYTHON) build_play_image.py $(OUT)/leaderlomania-play.ihx
+
+RAM_DIAG = $(OUT)/ram-diag
+RAM_DIAG_RELS = $(filter-out $(PLAY)/main.rel,$(PLAY_RELS)) $(RAM_DIAG)/main.rel $(RAM_DIAG)/ram_diag.rel
+
+$(RAM_DIAG):
+	mkdir -p $(RAM_DIAG)
+
+$(RAM_DIAG)/main.rel: play/main.c play/lm.h play/ui.h | $(RAM_DIAG)
+	sdcc $(PLAY_CFLAGS) -DRAM_DIAG -c -o $@ $<
+
+$(RAM_DIAG)/ram_diag.rel: play/ram_diag.c play/lm.h play/ui.h | $(RAM_DIAG)
+	sdcc $(PLAY_CFLAGS) -c -o $@ $<
+
+$(OUT)/leaderlomania-ram-diag.ihx: $(RAM_DIAG_RELS)
+	sdcc -mz80 --no-std-crt0 --code-loc 0x4100 --data-loc 0xc000 \
+		-Wl-b_CODE_1=0x18000 -Wl-b_CODE_2=0x28000 -Wl-b_CODE_3=0x38000 \
+		-o $@ $(RAM_DIAG_RELS)
+
+ram-diag-check: $(OUT)/leaderlomania-ram-diag.ihx speech_samples.h
+	$(PYTHON) tests/test_ram_diag.py $(OUT)/leaderlomania-ram-diag.ihx
+
+ram-diag-cart: ram-diag-check
+	$(PYTHON) build_ram_diag_image.py $(OUT)/leaderlomania-ram-diag.ihx
 
 WEB_SOURCES = web/runtime.c play/tables.c play/ui.c play/draw.c play/rules.c \
 	play/ai.c play/combat.c play/alliance.c play/menu.c play/island.c play/place.c

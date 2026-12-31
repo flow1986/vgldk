@@ -22,6 +22,12 @@ static const u16 step_loops[3] = {600, 200, 50};
 #define SAMPLE_TABLE 0x7000
 #define SAMPLE_UGH 16
 
+#ifdef RAM_DIAG
+#define K_DIAG 39
+void ram_diag_start(void);
+void ram_diag_show(void);
+#endif
+
 __sfr __at 0x10 speech_control;
 __sfr __at 0x11 speech_data;
 __sfr __at 0x52 bank_port;
@@ -235,6 +241,9 @@ u8 read_key(void) {
 	/* Scanning every key in each loop is too slow. */
 	if (!any_key()) return 0;
 	if (pressed(0x38)) return K_OFF;
+#ifdef RAM_DIAG
+	if (pressed(0x32)) return K_DIAG;
+#endif
 	if (pressed(0x1f)) return K_UP;
 	if (pressed(0x60)) return K_DOWN;
 	if (pressed(0x58)) return K_LEFT;
@@ -465,6 +474,13 @@ static void handle_key(u8 key) {
 		repeat_count = 0;
 		noise += (u8)step_clock;
 		if (key == K_OFF) power_off();
+#ifdef RAM_DIAG
+		if (key == K_DIAG) {
+			ram_diag_show();
+			redraw();
+			return;
+		}
+#endif
 		ui_key(key);
 	} else if (key <= K_RIGHT) {
 		/* loops before the cursor repeats, then loops per 4 pixel step */
@@ -496,6 +512,9 @@ void main(void) {
 	setup.campaign = 0;
 	setup.level = LEVEL_EASY;
 	ui.screen = SCREEN_OVERVIEW;
+#ifdef RAM_DIAG
+	ram_diag_start();
+#endif
 	menu_run();
 	ui_init();
 	redraw();
