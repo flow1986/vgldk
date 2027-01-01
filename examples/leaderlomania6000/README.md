@@ -12,7 +12,16 @@ nicht aktualisiert und entspricht dort noch dem älteren Stand.
 
 Die Spielregeln stehen in [REGELN.md](REGELN.md).
 Für neue Spieler gibt es eine [Anleitung mit Schnellstart](ANLEITUNG.md),
-auch [als PDF der älteren Version](ANLEITUNG.pdf).
+auch [als PDF mit bebildertem Nachschlagewerk](ANLEITUNG.pdf).
+
+Das PDF wird aus der Markdown-Anleitung und den lokalen Illustrationen
+erzeugt. Dafür werden Python 3, die Pakete `Markdown` und `WeasyPrint` sowie
+die Systemvoraussetzungen von WeasyPrint und die DejaVu-Schriftarten benötigt:
+
+```sh
+python examples/leaderlomania6000/screenshots/sprites/generate.py
+python examples/leaderlomania6000/generate_manual.py
+```
 
 ## Ordnerübersicht
 

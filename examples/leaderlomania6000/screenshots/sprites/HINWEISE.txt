@@ -1,0 +1,37 @@
+Sprite-Illustrationen für die Anleitung
+======================================
+
+Erzeugen (aus dem Repository-Wurzelverzeichnis):
+  python3 examples/leaderlomania6000/screenshots/sprites/generate.py
+
+Auf Übereinstimmung mit den Quelldaten prüfen:
+  python3 examples/leaderlomania6000/screenshots/sprites/generate.py --check
+  python3 examples/leaderlomania6000/screenshots/sprites/test_generate.py
+
+Keine externen Python-Pakete nötig. Die drei SVG-Dateien sind schwarz auf
+weiß, haben eine Breite von 180 mm und können zur PDF-Erstellung eingebunden
+oder mit einem SVG-fähigen Werkzeug nach PDF/PNG konvertiert werden.
+
+Die Bitmapdaten stammen aus play/draw.c: building_sprites und sprites;
+gesetzte Bits werden wie in sprite() von links nach rechts (0x80 bis 0x01)
+und von oben nach unten gezeichnet. Die Waffennamen stammen aus
+play/tables.c (weapons). Die Slot-Zuordnung folgt design_of_troop(),
+design_epoch() und troop_item() in derselben Datei: Die neun bewaffneten
+Slots beziehen sich auf die Startepoche der Insel und die beiden folgenden
+Epochen. Ein und dieselbe Waffe kann daher bei anderer Startepoche einen
+anderen Sprite verwenden. Epochen über 8 sind nicht spielbar.
+
+gebaeude.svg zeigt alle 32 vorhandenen Gebäude-Sprites. Mit Stern markierte
+Gebäude sind in jener Epoche noch nicht baubar; diese Sprite-Daten existieren
+aber, und die Variante der Epoche 1 wird auch im Hauptmenü gezeigt.
+Die Verfügbarkeit folgt play/rules.c und ist zusätzlich beschriftet.
+truppen.svg zeigt alle zehn tatsächlichen Truppen-Sprites, keine erfundenen
+Spezialbilder. waffen-zuordnung.svg ordnet sie den Waffennamen zu.
+Verteidigung, Schilde und der Flug einer Rakete haben hier keine eigenen
+erfundenen Abbildungen; die Waffe ATOM verwendet wie andere Waffen einen Slot.
+
+Der Parser ist absichtlich auf die aktuelle Form der C-Initialisierer
+begrenzt und bricht bei unpassender Anzahl oder unerwarteten Werten ab. Bei
+Änderungen an Spiellogik, Freischaltung oder Tabellenformat den Generator
+und die Beschriftung prüfen; --check vergleicht generierte Dateien, überprüft
+aber nicht automatisch jede künftige Änderung der Spiellogik.

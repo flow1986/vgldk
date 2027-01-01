@@ -7,10 +7,11 @@ Echtzeit-Strategiespiel: Auf einer kleinen Insel leitest du deine Leute,
 erforschst Waffen, stellst Truppen auf und besiegst gegnerische Parteien.
 Während du überlegst, läuft die Zeit weiter – mit `G` kannst du pausieren.
 
-Das Spiel ist noch in Entwicklung. Die Bilder zeigen eine ältere
-Version im Z80-Modell, keine Fotos vom GL6000SL. Der Nutzer meldete, dass die
-vorige Cart am Gerät rund läuft; die jüngsten Änderungen und ein umfassender
-Playtest stehen am Gerät noch aus.
+Das Spiel ist noch in Entwicklung. Die Bildschirmbilder zeigen eine ältere
+Version im Z80-Modell, keine Fotos vom GL6000SL. Die Grafiken im
+Nachschlagewerk stammen aus dem aktuellen Spiel. Der Nutzer meldete, dass
+die vorige Cart am Gerät rund läuft; die jüngsten Änderungen und ein
+umfassender Playtest stehen am Gerät noch aus.
 
 ## Schnellstart: die erste Insel
 
@@ -272,6 +273,199 @@ machen. Die vollständige Beschreibung steht in der
 | `G` / `C` | Spieltempo einschließlich Pause / Cursortempo |
 | `U` / `H` | Alle Truppen in die Burg zurückholen / Verteidigungsplatz wechseln |
 | `OFF` | Gerät ausschalten |
+
+---
+
+# Nachschlagewerk
+
+Die folgenden Tabellen beschreiben den Stand der Spiel-Cart. Werte und
+Balance können sich noch ändern. Die Schreibweisen in Großbuchstaben sind
+die Kürzel auf dem Gerät. Auf einer Insel stehen jeweils nur die Start-
+epoche und bis zu zwei folgende Epochen zur Verfügung. Forschung und
+Vorräte gehören immer zum jeweiligen Burgfeld.
+
+## Epochen und Gebäude
+
+| E | Epoche | Neue Möglichkeiten |
+|---|---|---|
+| 1 | Steinzeit | Burg, offene Rohstoffe |
+| 2 | Bronzezeit | Erz und Kupfer im Tagebau |
+| 3 | Antike | Weitere Baupläne |
+| 4 | Mittelalter | Mine |
+| 5 | Spätmittelalter | Fabrik; Ausrüstung ab Epoche 5 muss gefertigt werden |
+| 6 | Industriezeit | Labor |
+| 7 | Weltkriege | Doppeldecker; Forschung benötigt Labor |
+| 8 | Atomzeit | Düsenjäger und Atomrakete |
+
+| Gebäude | Ab E | Bauzeit | Zustand | Aufgabe |
+|---|---:|---:|---:|---|
+| Burg | 1 | 80 | 99 | Leute, Lager und Baupläne; auf freiem Land von Truppen gebaut |
+| Mine | 4 | 40 | 60 | Macht die vier Mineralvorkommen des Feldes zugänglich |
+| Fabrik | 5 | 40 | 60 | Fertigt erforschte Ausrüstung |
+| Labor | 6 | 40 | 60 | Voraussetzung für Forschung ab Epoche 7 |
+
+Die Bauzeit zählt Arbeitseinheiten, keine Sekunden. Das Aussehen der Gebäude
+folgt der Epoche des Feldes. Neu verfügbare Gebäude müssen tatsächlich gebaut
+werden; ihre Grafik in einer Übersicht bedeutet nicht, dass sie schon stehen.
+Geht die Burg verloren, verschwinden auch die anderen Gebäude des Feldes.
+
+**Epochenaufstieg:** Erforsche auf dem Feld drei der fünf Pläne seiner
+aktuellen Epoche, darunter mindestens eine Angriffswaffe und mindestens eine
+Verteidigung oder einen Schild. Zusätzlich muss in Epoche 4 die Mine, in
+Epoche 5 die Fabrik und in Epoche 6 beziehungsweise 7 das Labor stehen.
+Ein Feld erreicht höchstens die Startepoche der Insel plus zwei, höchstens
+aber Epoche 8.
+
+![Gebäudegrafiken aller acht Epochen](screenshots/sprites/gebaeude.svg)
+
+*Die Original-Gebäudegrafiken, vergrößert. Ein Stern markiert Varianten,
+deren Gebäude in der jeweiligen Epoche noch nicht baubar ist.*
+
+## Rohstoffe und Vorkommen
+
+Holz, Stein und Knochen werden automatisch gesammelt. Für die anderen
+Rohstoffe müssen mit `R` Leute eingeteilt werden. Erz und Kupfer sind ab
+Epoche 2 zugänglich, Lehm schon ab Epoche 1. Mineralien benötigen eine
+gebaute Mine. Lager und Vorkommen sind verschieden: Das Vorkommen im Boden
+ist endlich, die Restmenge wird im Spiel nicht angezeigt. Ist es erschöpft,
+werden die dort eingeteilten Leute frei; vorhandener Lagerbestand bleibt.
+
+| Anzeige | Rohstoff | Gewinnung |
+|---|---|---|
+| HOLZ | Holz | automatisch |
+| STEN | Stein | automatisch |
+| KNOCH | Knochen | automatisch |
+| ERZ | Erz | Tagebau, ab E 2 |
+| KUPF | Kupfer | Tagebau, ab E 2 |
+| LEHM | Lehm | Tagebau, ab E 1 |
+| KOHLE | Kohle | Mine |
+| EISN | Eisen | Mine |
+| OEL | Öl | Mine |
+| URAN | Uran | Mine |
+| SALZ | Salz | Mine |
+| SCHWF | Schwefel | Mine |
+| SILBR | Silber | Mine |
+| GOLD | Gold | Mine |
+| TITAN | Titan | Mine |
+| KRIST | Kristall | Mine |
+
+### Anfangsvorkommen nach Gelände
+
+Die Zahlen geben die anfänglichen Einheiten **pro Feld** an, nicht den
+aktuellen Bestand. Jedes Landfeld hat die sechs offenen Rohstoffe sowie
+Kohle, Eisen und zwei geländeabhängige Mineralien. Wasser hat keine
+Vorkommen und kann nicht besiedelt werden.
+
+| Gelände | HOLZ | STEN | KNOCH | ERZ | KUPF | LEHM |
+|---|---:|---:|---:|---:|---:|---:|
+| Wald (`F`) | 150 | 60 | 150 | 60 | 60 | 80 |
+| Ebene (`E`) | 60 | 60 | 150 | 60 | 80 | 120 |
+| Gebirge (`G`) | 60 | 200 | 60 | 120 | 120 | 60 |
+| Wüste (`D`) | 60 | 150 | 60 | 60 | 80 | 100 |
+| Sumpf (`S`) | 150 | 60 | 60 | 60 | 60 | 150 |
+
+| Gelände | KOHLE | EISN | Weitere Mineralien |
+|---|---:|---:|---|
+| Wald | 60 | 60 | SALZ 60, SCHWF 60 |
+| Ebene | 60 | 60 | SILBR 60, GOLD 60 |
+| Gebirge | 80 | 180 | TITAN 60, KRIST 60 |
+| Wüste | 60 | 60 | OEL 180, URAN 60 |
+| Sumpf | 150 | 60 | SALZ 60, SILBR 60 |
+
+Beispiel: Für Öl und Uran brauchst du ein Wüstenfeld **und** eine Mine.
+Ein anderes Feld besitzt diese beiden Vorkommen nicht, selbst wenn es eine
+Mine hat. Die erste geeignete Burg mit begrenzten Rohstoffen sorgfältig
+entwickeln; verbrauchte Vorkommen können den weiteren Aufstieg erschweren.
+
+## Angriffswaffen und Einheiten
+
+`Mann` ist die Zahl der benötigten Leute pro Einheit. Die Stärke gilt pro
+Einheit, nicht pro Mann. Rezept A und B sind Alternativen; im
+Forschungsmenü mit `H` wählen. Die angegebenen Kosten gelten **je Stück**.
+Bis E 4 wird Ausrüstung bei Bedarf direkt bezahlt, ab E 5 vorher in der
+Fabrik gefertigt. `L` bedeutet: Diese Einheit kann Flugzeuge angreifen;
+das macht eine Bodeneinheit nicht selbst flugfähig.
+
+![Die zehn Truppengrafiken des Spiels](screenshots/sprites/truppen.svg)
+
+*Das Spiel verwendet MANN und neun wiederverwendete Grafikplätze. Der
+Grafikplatz einer Waffe hängt von der Startepoche der Insel ab.*
+
+![Waffennamen und ihre Grafikplätze nach Startepoche](screenshots/sprites/waffen-zuordnung.svg)
+
+*Beispiel: SCHWERT steht auf einer Insel ab Epoche 1 auf Grafikplatz 4,
+auf einer Insel ab Epoche 2 dagegen auf Grafikplatz 1.*
+
+| E | Anzeige (Einheit) | Stärke | Mann | Rezept A | Rezept B |
+|---|---|---:|---:|---|---|
+| 1 | STEIN | 2 | 1 | 1 STEN + 1 KNOCH | 1 KNOCH + 1 LEHM |
+| 1 | KEULE | 2 | 1 | 1 HOLZ | 1 KNOCH + 1 LEHM |
+| 1 | SCHLEUDR (Schleuder) | 3 | 1 | 1 KNOCH + 1 STEN | 1 HOLZ + 1 KNOCH |
+| 2 | SCHWERT | 4 | 1 | 2 ERZ | 1 ERZ + 1 KNOCH |
+| 2 | AXT | 4 | 1 | 1 HOLZ + 1 KUPF | 1 HOLZ + 1 ERZ |
+| 2 | STRWAGEN (Streitwagen) | 6 | 2 | 2 HOLZ + 1 ERZ | 2 HOLZ + 2 KNOCH |
+| 3 | PIKE | 6 | 1 | 1 HOLZ + 1 ERZ | 2 HOLZ + 1 STEN |
+| 3 | REITER | 7 | 1 | 1 ERZ + 2 KNOCH | 2 HOLZ + 2 KNOCH |
+| 3 | KATAPULT | 10 | 2 | 3 HOLZ + 1 ERZ | 2 HOLZ + 2 STEN + 1 KNOCH |
+| 4 | LANGBOG (Langbogen) | 9 | 1 | 2 HOLZ + 1 KNOCH | 1 HOLZ + 1 EISN |
+| 4 | RITTER | 12 | 1 | 2 EISN + 1 KOHLE + 1 SALZ | 3 ERZ + 1 KNOCH |
+| 4 | RAMMBOCK | 14 | 2 | 3 HOLZ + 1 EISN | 3 HOLZ + 2 STEN |
+| 5 | TRIBOCK | 20 | 2 | 3 HOLZ + 1 EISN | 3 HOLZ + 2 STEN + 1 ERZ |
+| 5 | MUSKETE | 16 | 1 | 1 EISN + 1 KOHLE + 1 SCHWF | 1 ERZ + 1 KOHLE + 1 HOLZ |
+| 5 | KUERASS (Kürassier) | 18 | 1 | 2 EISN + 1 SILBR | 2 EISN + 1 ERZ |
+| 6 | KANONE | 40 | 3 | 3 EISN + 1 GOLD | 3 ERZ + 2 KOHLE |
+| 6 | DRAGONER | 25 | 1 | 1 EISN + 1 TITAN + 1 KNOCH | 1 ERZ + 2 KOHLE |
+| 6 | GATLING (L) | 34 | 2 | 2 EISN + 2 KOHLE | 2 ERZ + 1 EISN + 1 KOHLE |
+| 7 | DOPPELD (Doppeldecker, L) | 55 | 2 | 2 HOLZ + 1 EISN + 2 OEL | 2 ERZ + 2 OEL |
+| 7 | HAUBITZE | 80 | 3 | 4 EISN + 2 KOHLE + 1 KRIST | 3 EISN + 2 ERZ + 2 KOHLE |
+| 7 | PANZER | 70 | 3 | 4 EISN + 2 OEL | 4 EISN + 3 KOHLE |
+| 8 | DUESENJ (Düsenjäger, L) | 120 | 1 | 2 EISN + 3 OEL | 2 ERZ + 2 EISN + 2 KOHLE |
+| 8 | KPANZER (Kampfpanzer, L) | 130 | 3 | 4 EISN + 3 OEL | 4 EISN + 3 KOHLE |
+| 8 | ATOM (Atomrakete) | – | 1 | 3 URAN + 3 EISN | 3 URAN + 2 ERZ + 2 KOHLE |
+
+Unbewaffnete `MANN` brauchen keine Waffe, können ziehen und auf freiem
+Land eine Burg bauen. Doppeldecker und Düsenjäger können jedes Landfeld
+erreichen. Bei einem nicht benachbarten Ziel fliegen nur Flugzeuge, während
+Bodentruppen zurückbleiben. Eine Atomrakete fliegt einzeln zu einem
+beliebigen Landfeld und wird verbraucht; sie hat keine normale Stärke.
+
+## Verteidigungen und Schilde
+
+Verteidiger werden mit `V` auf Burgplätze gesetzt; Schilde werden mit `E`
+für Reparaturen verbraucht. Im Reparaturmenü zeigen drei Werte die möglichen
+Schild-Epochen der Insel. Das Spiel nutzt automatisch den stärksten
+verfügbaren Schild und repariert höchstens bis zum maximalen Gebäudezustand.
+
+| E | Verteidiger | Stärke | Rezept A | Rezept B |
+|---|---|---:|---|---|
+| 1 | STOCK | 3 | 1 HOLZ + 1 KNOCH | 1 KNOCH + 1 LEHM |
+| 2 | SPEER | 6 | 1 HOLZ + 1 ERZ | 1 HOLZ + 1 STEN |
+| 3 | BOGEN | 10 | 2 HOLZ + 1 KNOCH | 1 HOLZ + 1 ERZ |
+| 4 | OELKESSL (Ölkessel) | 16 | 2 EISN + 1 HOLZ | 2 ERZ + 2 HOLZ |
+| 5 | ARMBRUST | 25 | 1 HOLZ + 1 EISN | 2 HOLZ + 1 ERZ |
+| 6 | GEWEHR (L) | 40 | 1 EISN + 1 KOHLE | 1 ERZ + 2 KOHLE |
+| 7 | MG (L) | 70 | 2 EISN + 1 KOHLE | 3 ERZ + 2 KOHLE |
+| 8 | ABWEHR (L) | 120 | 2 EISN + 2 OEL | 2 EISN + 2 KOHLE |
+
+| Luftangriff | Wirksame Verteidiger |
+|---|---|
+| Doppeldecker | GEWEHR, MG, ABWEHR |
+| Düsenjäger | MG, ABWEHR |
+| Atomrakete | nur ABWEHR; wird dabei verbraucht |
+
+Gatling und Kampfpanzer bekämpfen beide Flugzeugtypen, aber keine
+Atomrakete. Auch die Flugzeuge selbst können andere Flugzeuge angreifen.
+
+| E | Schild | Reparatur | Rezept A | Rezept B |
+|---|---|---:|---|---|
+| 1 | SCHILD1 | 10 | 2 HOLZ | 2 KNOCH |
+| 2 | SCHILD2 | 15 | 2 HOLZ + 1 ERZ | 2 HOLZ + 1 STEN |
+| 3 | SCHILD3 | 20 | 2 STEN + 1 ERZ | 3 STEN |
+| 4 | SCHILD4 | 25 | 2 STEN + 1 EISN | 3 STEN + 1 ERZ |
+| 5 | SCHILD5 | 30 | 2 EISN | 2 ERZ + 1 STEN |
+| 6 | SCHILD6 | 40 | 2 EISN + 1 KOHLE | 3 STEN + 2 KOHLE |
+| 7 | SCHILD7 | 50 | 3 EISN | 3 ERZ + 1 OEL |
+| 8 | SCHILD8 | 60 | 2 EISN + 1 URAN | 3 EISN + 1 ERZ |
 
 Weitere Details und Einschränkungen stehen in der [Projekt-README](README.md)
 und den [Spielregeln](REGELN.md). Balance, Sprache, Speichern und Bedienung
