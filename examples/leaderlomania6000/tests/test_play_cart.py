@@ -200,12 +200,44 @@ class Machine:
 
 
 class PlayCartTest(unittest.TestCase):
+    def test_building_sprites_follow_the_field_epoch(self):
+        m = Machine()
+        castle = symbols["_g"] + G_CASTLE
+        m.cpu.memory[symbols["_ui"] + 10] = 0
+
+        def sprite(x, y, scale):
+            return tuple(
+                sum(((m.cpu.memory[0xe000 + (y + row * scale) * 30 +
+                                   (x + col * scale) // 8] >>
+                      (7 - (x + col * scale) % 8)) & 1) << (7 - col)
+                    for col in range(8))
+                for row in range(8))
+
+        seen = [set() for _ in range(4)]
+        for epoch in range(1, 9):
+            m.cpu.memory[castle + 1] = epoch
+            for building in range(4):
+                m.cpu.memory[castle + CASTLE_SIZE - 12 + building] = 60
+            m.press(K_ESCAPE)
+            for building in range(4):
+                x = 88 + (building & 1) * 24
+                y = 26 + (building >> 1) * 32
+                seen[building].add(sprite(x, y, 2))
+            if epoch >= 4:
+                mine = sprite(112, 26, 2)
+                m.cpu.memory[castle + CASTLE_SIZE - 11] = 0
+                m.press(K_BUILD)
+                self.assertTrue(m.text(72, 26, "MINE"))
+                self.assertEqual(sprite(108, 25, 1), mine)
+        self.assertEqual([len(images) for images in seen], [8, 8, 8, 8])
+
     def test_research_recipe_selection_and_confirmed_forgetting(self):
         m = Machine()
         castle = symbols["_g"] + G_CASTLE
         m.press(K_RESEARCH)
         self.assertTrue(m.text(148, 26, "(A)"))
         self.assertTrue(m.text(164, 26, "E1"))
+        self.assertTrue(m.text(150, 37, "A:002"))
         m.press(0x0d)  # H selects recipe B
         self.assertEqual(m.byte("ui", 15), 1)
         m.press(W)
@@ -220,6 +252,53 @@ class PlayCartTest(unittest.TestCase):
         self.assertEqual(m.cpu.memory[castle + 39] & 1, 1)
         m.press(0x3b)
         self.assertEqual(m.cpu.memory[castle + 39] & 1, 0)
+
+    def test_troop_attack_strength(self):
+        m = Machine()
+        castle = symbols["_g"] + G_CASTLE
+        m.press(SCREEN_SCANS[4])
+        self.assertTrue(m.text(130, 51, "ANG:001"))
+        m.cpu.memory[castle + 39] |= 1
+        m.press(D)
+        self.assertTrue(m.text(72, 26, "STEIN"))
+        self.assertTrue(m.text(130, 51, "ANG:002"))
+
+    def test_building_and_troop_combat_use_different_samples(self):
+        for defending, expected in ((False, (13,)), (True, (11, 12))):
+            m = Machine()
+            troops = symbols["_g"] + G_PLAYER_WAIT - 16 * 4 * 10
+            m.cpu.memory[symbols["_ui"] + 10] = 0  # pause the simulation
+            m.cpu.memory[troops + 10] = 1
+            if defending:
+                m.cpu.memory[troops] = 1
+            m.run_loops(1500)
+            buffer = symbols["_speech_buffer"]
+            self.assertTrue(any(
+                bytes(m.cpu.memory[buffer:buffer + len(samples[i])]) == samples[i]
+                for i in expected))
+
+    def test_game_speeds_slow_the_simulation_without_changing_cursor_setting(self):
+        counts = []
+        for speed in (1, 2, 3):
+            m = Machine()
+            m.cpu.memory[symbols["_ui"] + 10] = speed
+            start = m.steps()
+            m.run_loops(4400)
+            counts.append(m.steps() - start)
+            self.assertEqual(m.byte("ui", 9), 2)
+        self.assertEqual(counts, [4, 7, 22])
+
+    def test_cursor_repeat_is_independent_of_game_speed(self):
+        positions = []
+        for speed in (0, 1, 2, 3):
+            m = Machine()
+            m.cpu.memory[symbols["_ui"] + 10] = speed
+            start = m.byte("ui", 13)
+            m.keys = {0x68}
+            m.run_loops(190)
+            positions.append(m.byte("ui", 13) - start)
+        self.assertGreater(positions[0], 4)
+        self.assertEqual(positions, [positions[0]] * 4)
 
     def test_back_buffer_stays_above_game_data(self):
         m = Machine()
@@ -260,7 +339,7 @@ class PlayCartTest(unittest.TestCase):
         m.press(W)
         self.assertTrue(m.text(74, 37, "01"))
         for _ in range(10):
-            m.run_loops(600)
+            m.run_loops(1100)
         self.assertGreaterEqual(m.steps(), 8)
         self.assertIn(2, m.banks_seen)
         self.assertIn(3, m.banks_seen)
@@ -327,7 +406,7 @@ class PlayCartTest(unittest.TestCase):
         self.assertTrue(m.text(72, 26, "MINE"))
         m.press(W)                              # plan it with one builder
         for _ in range(60):
-            m.run_loops(600)
+            m.run_loops(1100)
         self.assertEqual(listed(), ["HOLZ", "STEN", "KNOCH", "ERZ", "KUPF", "LEHM", "KOHLE", "EISN"])
         for _ in range(8):
             m.press(S)
@@ -557,22 +636,22 @@ class MenuTest(unittest.TestCase):
         self.assertTrue(m.text(156, 58, "033"))     # a third of the 100
         self.assertTrue(m.text(136, 74, "100"))
         m.press(W)
-        self.assertTrue(m.text(156, 58, "038"))
+        self.assertTrue(m.text(156, 58, "034"))
         for _ in range(3):
             m.press(ENTER)
         owners = [o for o in self.castle_owners(m) if o != 0xff]
         self.assertEqual(sorted(owners), [0, 1])
         people = sorted(m.word(symbols["_g"] + G_CASTLE + f * CASTLE_SIZE + 2)
                         for f, o in enumerate(self.castle_owners(m)) if o != 0xff)
-        self.assertEqual(people, [29, 38])          # base 21 + half of 38 - 21
+        self.assertEqual(people, [27, 34])          # base 21 + half of 34 - 21
         self.assert_document_untouched(m)
         m.cpu.memory[symbols["_g"] + 5] = 1
         m.press(ENTER)
         self.assertTrue(m.text(98, 23, "GESPEICHERT"))
         self.assertTrue(m.text(120, 16, "02"))
-        self.assertTrue(m.text(136, 74, "062"))
+        self.assertTrue(m.text(136, 74, "066"))
         saved = m.document()
-        self.assertEqual(saved, self.ISLANDS + b"\r" + self.save(1, "100", 62))
+        self.assertEqual(saved, self.ISLANDS + b"\r" + self.save(1, "100", 66))
 
         later = saved + b"Insel 9\rFFFF\rFFFF\rFFFF\rFFFF\r"
         m = Machine(later, menu=True)               # text typed behind the save
@@ -580,16 +659,16 @@ class MenuTest(unittest.TestCase):
         self.assertTrue(m.text(144, 18, "01"))
         m.press(ENTER)                              # continue
         self.assertTrue(m.text(120, 16, "02"))
-        self.assertTrue(m.text(136, 74, "062"))
+        self.assertTrue(m.text(136, 74, "066"))
         self.play_island(m, 2)
         self.assertTrue(m.text(66, 23, "VERLOREN: INSEL WIEDERHOLEN"))
-        self.assertTrue(m.text(136, 74, "062"))
+        self.assertTrue(m.text(136, 74, "066"))
         self.assertEqual(m.document(), later)
-        self.play_island(m, 1)                      # 31 of 62 people
+        self.play_island(m, 1)                      # 33 of 66 people
         self.assertTrue(m.text(120, 16, "03"))
         self.play_island(m, 1)                      # the rest: next epoch
         self.assertEqual(m.document(), later.replace(
-            self.save(1, "100", 62), self.save(2, "000", 100)))
+            self.save(1, "100", 66), self.save(2, "000", 100)))
         self.assertTrue(m.text(156, 66, "02"))
         m.press(K_ESCAPE)
         self.assertTrue(m.text(104, 24, "KAMPAGNE"))
@@ -600,8 +679,9 @@ class MenuTest(unittest.TestCase):
         m.press(ENTER)                              # new campaign
         self.assertTrue(m.text(136, 74, "100"))
         self.assertTrue(m.text(156, 66, "01"))
-        for _ in range(5):
+        for _ in range(24):
             m.press(S)
+        self.assertTrue(m.text(156, 58, "010"))
         for _ in range(3):
             m.press(ENTER)
         people = sorted(m.word(symbols["_g"] + G_CASTLE + f * CASTLE_SIZE + 2)

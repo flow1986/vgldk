@@ -253,9 +253,9 @@ static u8 campaign_islands(u8 message) {
 		if (key == K_A || key == K_LEFT) island = next_island(island, 2);
 		if (key == K_D || key == K_RIGHT) island = next_island(island, 1);
 		if (key == K_W || key == K_UP)
-			setup.people = setup.people + 5 < most ? setup.people + 5 : most;
+			if (setup.people < most) setup.people++;
 		if (key == K_S || key == K_DOWN)
-			setup.people = setup.people > 15 ? setup.people - 5 : 10;
+			if (setup.people > 10) setup.people--;
 		if (key != K_ENTER) continue;
 		setup.custom = 1;
 		setup.island = island;

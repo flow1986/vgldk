@@ -151,6 +151,30 @@ static void test_planes(void) {
 	assert(g.troops[6][AI][0] < 20);
 }
 
+static void test_combat_sounds(void) {
+	game_new();
+	assert(combat_sound(0) == 0);
+	g.troops[0][AI][0] = 1;
+	assert(combat_sound(0) == 2);
+	g.troops[0][PLAYER][0] = 1;
+	assert(combat_sound(0) == 1);
+	g.troops[0][PLAYER][0] = 0;
+	g.castle[0].slot[0] = 1;
+	assert(combat_sound(0) == 1);
+	g.castle[0].slot[0] = 0;
+	g.team[AI] = g.team[PLAYER];
+	assert(combat_sound(0) == 0);
+	g.team[AI] = AI;
+	castle_clear(&g.castle[0]);
+	assert(combat_sound(0) == 0);
+	g.troops[0][PLAYER][0] = 1;
+	assert(combat_sound(0) == 1);
+	late_game();
+	g.start_epoch = 8;
+	g.troops[0][AI][3] = 1; /* the rocket has no ordinary building strength */
+	assert(combat_sound(0) == 0);
+}
+
 static void test_alliances(void) {
 	u8 i, result = MSG_DECLINED;
 	game_new();
@@ -221,6 +245,7 @@ int main(void) {
 	test_rocket(0);
 	test_rocket(1);
 	test_planes();
+	test_combat_sounds();
 	test_alliances();
 	balance("medium player, easy enemies", LEVEL_MEDIUM, LEVEL_EASY);
 	balance("hard player, easy enemies", LEVEL_HARD, LEVEL_EASY);

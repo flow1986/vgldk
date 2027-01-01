@@ -2,9 +2,12 @@
 
 Die **spielbare Testcart** (Hauptmenü, Editorinseln aus der
 Textverarbeitung, bis zu drei Computergegner, Bündnisse, Bankwechsel, Sprache)
-steht unten. Der aktuelle Umbau wurde im Z80-Modell getestet; der Nutzer
-meldete am GL6000SL, dass die Cart rund läuft und der Umbau funktioniert.
+steht unten. Der Nutzer meldete zur vorigen Cart mit 16 Rohstoffen und
+verschobenem Bildpuffer, dass sie am GL6000SL rund läuft. Die anschließenden
+Änderungen an Tempo, Kampftönen und Anzeigen sind noch am Gerät zu prüfen.
 Ein umfassender Playtest und die Balanceprüfung stehen noch aus.
+Die Browser-Buildausgabe wurde für die neuen Gebäudegrafiken nicht aktualisiert
+und zeigt noch die vorherigen Sprites.
 
 Die Spielregeln stehen in [REGELN.md](REGELN.md).
 Für neue Spieler gibt es eine [Anleitung mit Schnellstart](ANLEITUNG.md),
@@ -23,7 +26,7 @@ auch [als PDF der älteren Version](ANLEITUNG.pdf).
 ## Änderungen nach dem Spieltest
 
 Die folgenden Änderungen stehen im gemeinsamen Quelltext für Cart und
-Browser. Die aktuelle Cart läuft laut Nutzer auf dem echten Gerät.
+Browser. Die Cart vor den jüngsten Änderungen läuft laut Nutzer auf dem Gerät.
 
 * **Rohstoffe und Balance:** Insgesamt 16 Rohstoffe: drei werden
   automatisch gesammelt (Holz, Stein, Knochen), drei im Tagebau und zehn in
@@ -35,6 +38,9 @@ Browser. Die aktuelle Cart läuft laut Nutzer auf dem echten Gerät.
   mehr als acht sichtbaren Rohstoffen folgt die Liste der Auswahl auf eine
   zweite Seite. Der Bildpuffer liegt nun bei `D448–DFFF`, um den Bereich
   darunter zusammenhängend für Spieldaten nutzen zu können.
+* **Gebäude:** Burg, Mine, Fabrik und Labor haben je Epoche eigene
+  8×8-Grafiken. Das Aussehen richtet sich nach der Epoche des Feldes; die
+  vergrößerten Grafiken in der Übersicht verwenden denselben Bildpuffer.
 * **Forschung und Baupläne:** Zwischen den zwei möglichen Rezepten A und B
   vor Forschungsbeginn mit `H` wählen; bis zu drei Rohstoffkosten je Rezept
   sowie die Verfügbarkeit anzeigen und bei der Fertigung gemeinsam abbuchen.
@@ -48,8 +54,13 @@ Browser. Die aktuelle Cart läuft laut Nutzer auf dem echten Gerät.
 * **Gegner:** Die KI berücksichtigt die neuen Rohstoffe; ihre Reserven und
   Angriffsschwellen wurden angepasst. Die frühen Kampagneninseln müssen noch
   anhand weiterer Spielerfahrungen abgestimmt werden.
-* **Vorgemerkt:** Im Truppenmenü (`T`) soll bei den Waffen künftig die
-  Angriffsstärke angezeigt werden; diese Anzeige ist noch nicht umgesetzt.
+* **Angriffsstärke:** Im Truppenmenü zeigt `ANG` die Stärke pro Einheit; in
+  der Forschung zeigt `A` sie bei Angriffswaffen. Bei der Atomrakete steht
+  `---`, da sie anders wirkt und keine normale Angriffsstärke hat.
+* **Tempo und Kampftöne:** Die Spielgeschwindigkeit wurde reduziert, ohne die
+  Cursorwiederholung zu verändern. Bei einem Angriff auf ungeschützte Gebäude
+  erklingt „Klonk“, bei Truppenkämpfen „Ugh“ oder „Ah“. Die Änderung ist noch
+  am Gerät zu prüfen.
 * **Kampagnenspeicherung:** Wenn keine Editor-Datei erkannt wird, wird beim
   Speichern automatisch eine neue angelegt, auch wenn dabei vorhandene
   Editor-Daten überschrieben werden. Erkannte Dokumente und ihre Inseltexte
@@ -224,13 +235,14 @@ Neuerzeugung muss der externe Python-Wizard-Checkout `lpcplayer` enthalten.
 
 ## Spiel-Testcart
 
-[Spiel-Testcart herunterladen (27C512, 64 KiB)](out/leaderlomania-play-20270101-021604-076421Z.bin)
-– SHA-256 `80515ec29273a8d6e26daf89d3198284f2ca50e3dd2fb9e0b31687cd5ce295cf`.
+[Spiel-Testcart herunterladen (27C512, 64 KiB)](out/leaderlomania-play-20270101-083114-292129Z.bin)
+– SHA-256 `20531ced3d78fbf7757a19eaff2a862e9a463a583d7e0b908542ccffcf6ca1c3`.
 An der vorherigen Version am Gerät bestätigt: Editorinseln, Startfeldwahl,
 Speichern hinter dem Text (auch nach Aus- und Einschalten), Kampagne und
-Speicheraufbau über das Fenster `4000`. Zur aktuellen Cart meldete der Nutzer
-am 1. Januar 2027, dass das Spiel rund läuft und der Umbau funktioniert.
-Ein umfassender Playtest und die [Balanceprüfung](#balance) stehen noch aus.
+Speicheraufbau über das Fenster `4000`. Zur vorigen Cart mit 16 Rohstoffen
+meldete der Nutzer am 1. Januar 2027, dass das Spiel rund läuft und der Umbau
+funktioniert. Die neue Cart sowie ein umfassender Playtest und die
+[Balanceprüfung](#balance) stehen noch am Gerät aus.
 Die Kampagne speichert nach jeder gewonnenen Insel in
 das Dokument der Textverarbeitung – vorher eine Kopie der Inseltexte notieren.
 Vor dem Einsatz Gerätedaten und OneROM-Inhalt
@@ -261,7 +273,7 @@ Zeitstempel aus dem Namen der BIN-Datei.
 * Jede Epoche hat drei Inseln mit 1, 2 und 3 Gegnern; die Reihenfolge ist
   frei (`A`/`D`). Gewonnene Inseln werden nicht mehr angeboten.
 * Du hast einen Vorrat an Leuten: 100 zu Beginn, je neuer Epoche 100 dazu.
-  Mit `W`/`S` (Fünferschritte) wählst du, wie viele auf die Insel gehen;
+  Mit `W`/`S` (Einzelschritte) wählst du, wie viele auf die Insel gehen;
   für jede weitere offene Insel der Epoche bleiben mindestens 10 im Vorrat.
   Vorgabe ist ein gleicher Anteil.
 * Jede Gegnerpartei startet mit 20 + Epochennummer Leuten, plus der Hälfte
@@ -413,9 +425,10 @@ Lager hat, erforschbare bzw. erforschte Einträge, baubare Gebäude, vorhandene
 Verteidiger und reparierbare Gebäude.
 
 Die Gegner verteidigen, forschen, fertigen, besiedeln Nachbarfelder und
-kämpfen auch gegeneinander. Dich greifen sie erst ab Schritt 1200 an. Auf
-Tempo 1 dauert ein Schritt geschätzt rund 1,4 s (Tempo 2 ≈ 0,9 s, Tempo 3
-≈ 0,5 s, unter Annahme von 4 MHz; am Gerät prüfen). Eine gestartete
+kämpfen auch gegeneinander. Dich greifen sie erst ab Schritt 1200 an. Tempo 2
+entspricht ungefähr dem bisherigen Tempo 1, Tempo 3 dem bisherigen Tempo 2;
+Tempo 1 ist langsamer. Die tatsächliche Geschwindigkeit muss am Gerät
+geprüft werden und hängt vom Spielgeschehen ab. Eine gestartete
 Atomrakete setzt das Tempo auf 1, ist in der Statuszeile mit Ziel und Restzeit
 (40 Schritte) zu sehen und blinkt auf der Karte.
 
@@ -424,7 +437,8 @@ erobert/verloren, zu wenig Rohstoffe, Rohstoff erschöpft (unten steht z. B.
 „EISN LEER 2-3“; nur Felder mit eigener Burg), Bündnisanfrage, Bündnis
 gebrochen (ein Verbündeter geht), Nein/Akzeptiert, Atomrakete, Turm kritisch,
 neue Technologiestufe, gewonnen, Niederlage. Ist auf dem angezeigten Feld ein
-Kampf, kommen gelegentlich Kampflaute. Im Sprachbereich (4 KiB in Seite 0)
+Kampf oder ein Angriff auf ein ungeschütztes Gebäude, kommen gelegentlich
+passende Kampflaute. Im Sprachbereich (4 KiB in Seite 0)
 sind noch 455 Bytes frei.
 
 ### Bewusste Vereinfachungen dieser Testcart

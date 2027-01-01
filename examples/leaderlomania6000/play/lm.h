@@ -253,6 +253,7 @@ void alliance_ai(u8 party) __banked;
 void castle_clear(castle_t *c) __banked;
 void castle_found(u8 field, u8 party, u8 epoch, u16 people) __banked;
 u8 combat_on_field(u8 field) __banked;
+u8 combat_sound(u8 field) __banked;
 void battle_step(void) __banked;
 
 /* ai.c (bank 3) */

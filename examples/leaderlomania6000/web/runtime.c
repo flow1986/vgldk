@@ -186,7 +186,7 @@ static void speak(double now) {
 		EV_CONQUERED, EV_ATTACK, EV_TOWER, EV_TECH, EV_DESIGN, EV_BUILT,
 		EV_DEPLETED, EV_NO_RESOURCES
 	};
-	u8 i, event;
+	u8 i, event, sound;
 	if (js_audio_busy()) return;
 	if (g.events) {
 		for (i = 0; i < 16; i++) {
@@ -196,10 +196,10 @@ static void speak(double now) {
 			return;
 		}
 	}
-	if (g.result || !combat_on_field(ui.sector) || now < combat_at) return;
+	if (g.result || !(sound = combat_sound(ui.sector)) || now < combat_at) return;
 	combat_at = now + 2500 + noise * 12;
 	noise = noise * 13 + 7;
-	js_audio_start(16 + noise % 3);
+	js_audio_start(sound == 2 ? 18 : 16 + noise % 2);
 }
 
 static void handle_key(u8 key, double now) {
@@ -222,7 +222,7 @@ static void handle_key(u8 key, double now) {
 }
 
 static void timers(double now) {
-	static const u16 steps[3] = {1400, 900, 500};
+	static const u16 steps[3] = {2100, 1400, 900};
 	u8 turn;
 	if (ui.message_time) {
 		if (ui.message_time > 8) ui.message_time -= 8;

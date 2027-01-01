@@ -10,8 +10,8 @@
 #define STACK_SIZE 768
 #define AI_INTERVAL 8           /* game steps between two AI decisions */
 #define BLINK_LOOPS 250
-/* Loops per game step for speed 1..3; a step is roughly 1.4 s, 0.9 s, 0.5 s. */
-static const u16 step_loops[3] = {600, 200, 50};
+/* Slower game steps without changing keyboard or cursor timing. */
+static const u16 step_loops[3] = {1100, 600, 200};
 
 #define SPEECH_STATE1 0xf97a
 #define SPEECH_STATE2 0xf97e
@@ -382,7 +382,7 @@ static void speak(void) {
 		EV_CONQUERED, EV_ATTACK, EV_TOWER, EV_TECH, EV_DESIGN, EV_BUILT,
 		EV_DEPLETED, EV_NO_RESOURCES
 	};
-	u8 i, event;
+	u8 i, event, sound;
 	audio_poll();
 	if (audio_active) return;
 	if (g.events) {
@@ -394,11 +394,14 @@ static void speak(void) {
 		}
 		g.events = 0;
 	}
-	if (g.result || !combat_on_field(ui.sector)) return;
+	if (g.result) return;
+	sound = combat_on_field(ui.sector) ? 1 : 0;
 	if (++combat_clock < 300u + noise * 4u) return;
 	combat_clock = 0;
+	if (!sound) sound = combat_sound(ui.sector);
+	if (!sound) return;
 	noise = noise * 13 + 7;
-	audio_start(SAMPLE_UGH + noise % 3);
+	audio_start(sound == 2 ? SAMPLE_UGH + 2 : SAMPLE_UGH + noise % 2);
 }
 
 static void timers(void) {
@@ -421,8 +424,7 @@ static void timers(void) {
 	/* one computer party at a time, each every AI_INTERVAL steps */
 	limit = (u8)g.steps & (AI_INTERVAL - 1);
 	if (!(limit & 1) && limit < 2 * (PARTIES - 1)) ai_step((u8)(limit >> 1) + 1);
-	/* The fastest speed only shows every second step. */
-	if (g.dirty && (ui.speed < 3 || !((u8)g.steps & 1) || g.result)) {
+	if (g.dirty) {
 		g.dirty = 0;
 		redraw();
 	}

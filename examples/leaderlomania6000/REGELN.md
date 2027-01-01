@@ -374,11 +374,11 @@ implementieren; vorhandene Editor-Daten dürfen nicht still ersetzt werden.
 Feste, kurze Thorsten-Ansagen sind ein wesentliches Spielziel: Entwurf
 fertig, unter Beschuss, Sektor erobert/verloren, zu wenig Rohstoffe,
 Atomrakete gestartet, Turm kritisch, neue Technologiestufe, gewonnen,
-nein und akzeptiert. Auf einem angezeigten Kampffeld sollen zusätzlich
-gelegentlich kurze Kampflaute erklingen, wenn mindestens zwei gegnerische
-Armeen verschiedener Parteien oder Bündnisse anwesend sind. Ereignisauslösung,
-Priorisierung und Abstände müssen noch implementiert werden. Bündnispartner
-allein gelten nicht als gegnerische Armeen.
+nein und akzeptiert. Auf dem angezeigten Feld erklingen gelegentlich „Ugh“
+oder „Ah“ bei Kämpfen gegen Truppen oder Verteidiger und „Klonk“ beim Angriff
+auf ein ungeschütztes Gebäude. Ereignisansagen haben Vorrang. Bündnispartner
+allein gelten nicht als Gegner. Die neue Zuordnung muss noch am Gerät geprüft
+werden.
 
 ## 10. Folgen für die Gamecart
 

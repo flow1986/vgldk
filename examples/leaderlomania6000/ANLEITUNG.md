@@ -8,8 +8,9 @@ erforschst Waffen, stellst Truppen auf und besiegst gegnerische Parteien.
 Während du überlegst, läuft die Zeit weiter – mit `G` kannst du pausieren.
 
 Das Spiel ist noch in Entwicklung. Die Bilder zeigen eine ältere
-Version im Z80-Modell, keine Fotos vom GL6000SL. Der Nutzer meldet, dass die
-aktuelle Cart am Gerät rund läuft; ein umfassender Playtest steht noch aus.
+Version im Z80-Modell, keine Fotos vom GL6000SL. Der Nutzer meldete, dass die
+vorige Cart am Gerät rund läuft; die jüngsten Änderungen und ein umfassender
+Playtest stehen am Gerät noch aus.
 
 ## Schnellstart: die erste Insel
 
@@ -107,6 +108,8 @@ Wasser ist kein Start- oder Bewegungsziel.
   kannst du sie mit dem Cursor anklicken.
 * `(G)` zeigt das Spieltempo, `(C)` die Cursorgeschwindigkeit. `G` schaltet
   durch Pause und drei Tempostufen, `C` durch drei Cursorgeschwindigkeiten.
+  Die Spielgeschwindigkeit beeinflusst die Cursor-Einstellung nicht.
+* Gebäude ändern ihr Aussehen mit der Epoche ihres Feldes.
 
 Jede Burg hat eigene Leute, Gebäude, Vorräte, Pläne und eine eigene Epoche.
 Achte darauf, welches Feld gerade ausgewählt ist. Auf fremdem oder freiem
@@ -175,6 +178,10 @@ Epochen über ihrer Startepoche, insgesamt höchstens Epoche 8.
 ![Truppenmenü](screenshots/truppen.png)
 
 *Im Truppenmenü stellst du Leute auf das Feld oder holst sie in die Burg zurück.*
+
+`ANG` zeigt die Angriffsstärke je Einheit. Im Forschungsmenü steht sie bei
+Angriffswaffen hinter `A:`. Bei der Atomrakete steht `---`, da sie keine
+normale Angriffsstärke hat.
 
 Mit `T` öffnest du **Truppen**. `A`/`D` wählt den Typ; `W` stellt eine
 Einheit auf, `S` holt eine zurück. `MANN` ist unbewaffnet und kann ebenfalls

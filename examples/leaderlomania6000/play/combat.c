@@ -50,6 +50,24 @@ u8 combat_on_field(u8 field) __banked {
 	return 0;
 }
 
+/* 1: fighting troops/defenders, 2: an unprotected building under attack. */
+u8 combat_sound(u8 field) __banked {
+	castle_t *c = &g.castle[field];
+	u8 p, t, attacker = 0;
+	if (combat_on_field(field)) return 1;
+	if (c->owner == NOBODY) return 0;
+	for (t = 0; t < SLOTS; t++)
+		if (c->slot[t]) return 0;
+	for (p = 0; p < PARTIES; p++) {
+		for (t = 0; t < TROOP_TYPES; t++) {
+			if (!g.troops[field][p][t] || (t && !troop_item(t)->strength)) continue;
+			if (!HOSTILE(p, c->owner)) return 0;
+			attacker = 1;
+		}
+	}
+	return attacker ? 2 : 0;
+}
+
 static u16 add_capped(u16 a, u16 b) {
 	u16 sum = a + b;
 	return sum < a || sum > 30000u ? 30000u : sum;
