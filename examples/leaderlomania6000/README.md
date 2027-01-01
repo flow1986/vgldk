@@ -48,6 +48,8 @@ Browser. Die aktuelle Cart läuft laut Nutzer auf dem echten Gerät.
 * **Gegner:** Die KI berücksichtigt die neuen Rohstoffe; ihre Reserven und
   Angriffsschwellen wurden angepasst. Die frühen Kampagneninseln müssen noch
   anhand weiterer Spielerfahrungen abgestimmt werden.
+* **Vorgemerkt:** Im Truppenmenü (`T`) soll bei den Waffen künftig die
+  Angriffsstärke angezeigt werden; diese Anzeige ist noch nicht umgesetzt.
 * **Kampagnenspeicherung:** Wenn keine Editor-Datei erkannt wird, wird beim
   Speichern automatisch eine neue angelegt, auch wenn dabei vorhandene
   Editor-Daten überschrieben werden. Erkannte Dokumente und ihre Inseltexte
