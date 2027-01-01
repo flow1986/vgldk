@@ -189,8 +189,8 @@ void cursor_toggle(void) {
 /* Clears the back buffer. */
 void clear_screen(void) __naked {
 	__asm
-		ld	hl, #0xd000
-		ld	de, #0xd001
+		ld	hl, #0xd448
+		ld	de, #0xd449
 		ld	bc, #2999
 		ld	(hl), #0
 		ldir

@@ -13,6 +13,7 @@ void ui_init(void) __banked {
 		if (g.castle[i].owner == PLAYER) break;
 	ui.sector = i < FIELDS ? i : 0;
 	ui.target = NOBODY;
+	ui.recipe = ui.forget_pending = 0;
 	ui.cursor_speed = 2;
 	ui.speed = 1;
 	ui.cursor_x = 8 + (ui.sector & 3) * 9;
@@ -36,6 +37,7 @@ static void open_screen(u8 screen) {
 	ui.item = 0;
 	ui.slot = 0;
 	ui.target = NOBODY;
+	ui.recipe = ui.forget_pending = 0;
 	report(MSG_OK);
 	if (screen == SCREEN_ARMY && g.castle[ui.sector].owner != PLAYER)
 		report(MSG_NO_CASTLE);
@@ -51,7 +53,7 @@ u8 item_visible(u8 item) __banked {
 	u8 own = c->owner == PLAYER;
 	if (ui.screen == SCREEN_RESOURCES)
 		return (own && c->stock[item]) || (item < R_ERZ ?
-			g.field[ui.sector].deposit[item] != 0 : own && minable(ui.sector, item));
+			deposit_get(ui.sector, item) != 0 : own && minable(ui.sector, item));
 	if (ui.screen == SCREEN_OVERVIEW || ui.screen == SCREEN_MOVE) return 1;
 	if (ui.screen == SCREEN_ALLIANCE) return party_alive(item + 1);
 	if (!own) return 0;
@@ -81,6 +83,14 @@ u8 item_visible(u8 item) __banked {
 			design_item(item)->recipe[(c->recipe_b >> item) & 1]));
 	}
 	return researched(c, item);     /* blueprints */
+}
+
+u8 resource_page_start(void) __banked {
+	u8 i, count = 0;
+	if (ui.item == NO_ITEM) return 0;
+	for (i = 0; i < ui.item; i++)
+		if (item_visible(i)) count++;
+	return count >= 8 ? 8 : 0;
 }
 
 static void next_slot(void) {
@@ -113,11 +123,13 @@ void ui_fix_item(void) __banked {
 
 static void next_item(void) {
 	step_item(0);
+	ui.forget_pending = 0;
 	report(MSG_OK);
 }
 
 static void previous_item(void) {
 	step_item(1);
+	ui.forget_pending = 0;
 	report(MSG_OK);
 }
 
@@ -135,6 +147,7 @@ static void send_troops(void) {
 }
 
 static void select_sector(u8 sector) {
+	ui.forget_pending = 0;
 	if (g.field[sector].terrain == TERRAIN_WATER) {
 		report(MSG_WATER);
 		return;
@@ -160,7 +173,8 @@ static void adjust(u8 add) {
 	    ((ui.screen == SCREEN_BUILD && c->build_plan == NO_PLAN) ||
 	     (ui.screen == SCREEN_RESEARCH && c->research_plan == NO_PLAN))) {
 		if (command(ui.screen == SCREEN_BUILD ? CMD_BUILD_PLAN : CMD_RESEARCH_PLAN,
-			    ui.screen == SCREEN_BUILD ? ui.item + 1 : ui.item) != MSG_OK)
+			    ui.screen == SCREEN_BUILD ? ui.item + 1 :
+			    ui.item | (ui.recipe ? RECIPE_B : 0)) != MSG_OK)
 			return;
 	}
 	switch (ui.screen) {
@@ -197,8 +211,16 @@ static void adjust(u8 add) {
 static void toggle_plan(void) {
 	if (ui.item == NO_ITEM) return;
 	if (ui.screen == SCREEN_BUILD) command(CMD_BUILD_PLAN, ui.item + 1);
-	else if (ui.screen == SCREEN_RESEARCH) command(CMD_RESEARCH_PLAN, ui.item);
+	else if (ui.screen == SCREEN_RESEARCH)
+		command(CMD_RESEARCH_PLAN, ui.item | (ui.recipe ? RECIPE_B : 0));
 	else if (ui.screen == SCREEN_FACTORY) command(CMD_PRODUCT, ui.item);
+	else if (ui.screen == SCREEN_BLUEPRINTS) {
+		if (!ui.forget_pending) ui.forget_pending = 1;
+		else {
+			ui.forget_pending = 0;
+			command(CMD_FORGET, ui.item);
+		}
+	}
 }
 
 static void order_amount(u8 add) {
@@ -258,7 +280,7 @@ static void click(void) {
 	} else if (s == SCREEN_RESOURCES) {
 		if (x >= 48 && x < 182 && y >= 32 && y < 76) {
 			u8 i;
-			entry = (y - 32) / 11 + (x >= 114 ? 4 : 0);
+			entry = resource_page_start() + (y - 32) / 11 + (x >= 114 ? 4 : 0);
 			/* the list shows only visible resources */
 			for (i = 0; i < RES_COUNT; i++) {
 				if (!item_visible(i)) continue;
@@ -268,9 +290,9 @@ static void click(void) {
 #endif
 					ui.item = i;
 #ifdef __EMSCRIPTEN__
-					if (i >= R_KNOCH && x >= column + 40 && x < column + 48)
+					if (i >= R_ERZ && x >= column + 40 && x < column + 48)
 						adjust(0);
-					else if (i >= R_KNOCH && x >= column + 48 && x < column + 56)
+					else if (i >= R_ERZ && x >= column + 48 && x < column + 56)
 						adjust(1);
 #endif
 					break;
@@ -291,9 +313,13 @@ static void click(void) {
 		else toggle_plan();
 	} else if (s == SCREEN_DEFENSE && y >= 57 && y < 69 && x >= 50 && x < 90) {
 		next_slot();
-	} else if ((s == SCREEN_BUILD || s == SCREEN_RESEARCH) &&
+	} else if ((s == SCREEN_BUILD || s == SCREEN_RESEARCH || s == SCREEN_BLUEPRINTS) &&
 		   y >= 59 && y < 69 && x >= 50 && x < 150) {
 		toggle_plan();
+	} else if (s == SCREEN_RESEARCH && y >= 59 && y < 69 && x >= 156 && x < 184) {
+		toggle_plan();
+	} else if (s == SCREEN_RESEARCH && y >= 46 && y < 69 && x >= 148 && x < 184) {
+		ui.recipe ^= 1;
 	}
 }
 
@@ -333,6 +359,7 @@ void ui_key(u8 key) __banked {
 		ui.cursor_speed = ui.cursor_speed == 3 ? 1 : ui.cursor_speed + 1;
 	else if (key == K_RECALL_ALL && ui.screen == SCREEN_ARMY) command(CMD_RECALL_ALL, 0);
 	else if (key == K_SLOT && ui.screen == SCREEN_DEFENSE) next_slot();
+	else if (key == K_SLOT && ui.screen == SCREEN_RESEARCH) ui.recipe ^= 1;
 	else if (key == K_NAMES && ui.screen == SCREEN_OVERVIEW) ui.names ^= 1;
 	else if (key == K_W || key == K_S) {
 		/* vertical lists: W/S choose, A/D act */

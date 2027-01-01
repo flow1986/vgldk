@@ -332,7 +332,10 @@ class BrowserTest(unittest.TestCase):
             const deposit = t.game + t.fields + field * t.fieldSize + t.deposit;
             m[deposit] = 0;
             m[deposit + 1] = 0;
-            m[deposit + 2] = 20;
+            m[deposit + 2] = 0;
+            m[deposit + 3] = 0;
+            m[deposit + 4] = 0;
+            m[deposit + 5] = 20;
         }""")
         self.tap_game(210, 30)
         self.wait_text(50, 14, "ROHSTOFFE")
@@ -340,7 +343,7 @@ class BrowserTest(unittest.TestCase):
         selected = self.page.evaluate(
             "() => Module.HEAPU8[__leaderTest.screen + __leaderTest.item]"
         )
-        self.assertEqual(selected, 2)
+        self.assertEqual(selected, 5)
         self.assertTrue(self.text(92, 34, "-"))
         self.assertTrue(self.text(100, 34, "+"))
         self.assertTrue(self.text(188, 93, "(ESC)"))
@@ -350,13 +353,13 @@ class BrowserTest(unittest.TestCase):
         self.page.wait_for_function("""() => {
             const t = __leaderTest, m = Module.HEAPU8;
             const field = m[t.screen + t.sector];
-            return m[t.game + t.castles + field * t.castleSize + t.jobs + 4] === 1;
+            return m[t.game + t.castles + field * t.castleSize + t.jobs + 7] === 1;
         }""")
         self.tap_game(94, 37)
         self.page.wait_for_function("""() => {
             const t = __leaderTest, m = Module.HEAPU8;
             const field = m[t.screen + t.sector];
-            return m[t.game + t.castles + field * t.castleSize + t.jobs + 4] === 0;
+            return m[t.game + t.castles + field * t.castleSize + t.jobs + 7] === 0;
         }""")
         self.tap_game(200, 93)
         self.wait_text(44, 2, "DU")

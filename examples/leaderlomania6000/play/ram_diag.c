@@ -2,8 +2,6 @@
 #include "ui.h"
 
 #define STACK_SIZE 768
-#define EXTRA_START 0xdbb8
-#define EXTRA_SIZE 1096
 #define BASIC_START 0xc000
 #define BASIC_SIZE 8192
 
@@ -112,7 +110,7 @@ u16 ram_diag_free(void) __naked {
 	__asm
 	.globl s__DATA
 	.globl l__DATA
-	ld hl, #0xd000
+	ld hl, #0xd448
 	ld de, #s__DATA
 	or a
 	sbc hl, de
@@ -141,16 +139,16 @@ static u8 probe_value(u16 i) {
 }
 
 static void probe_fill(void) {
-	volatile u8 *p = (volatile u8 *)EXTRA_START;
-	u16 i;
-	for (i = 0; i < EXTRA_SIZE; i++) p[i] = probe_value(i);
+	u16 i, size = ram_diag_free();
+	volatile u8 *p = (volatile u8 *)(BACKBUFFER - size);
+	for (i = 0; i < size; i++) p[i] = probe_value(i);
 	probe_started = 1;
 }
 
 static u16 probe_matches(void) {
-	volatile u8 *p = (volatile u8 *)EXTRA_START;
-	u16 i, matches = 0;
-	for (i = 0; i < EXTRA_SIZE; i++)
+	u16 i, matches = 0, size = ram_diag_free();
+	volatile u8 *p = (volatile u8 *)(BACKBUFFER - size);
+	for (i = 0; i < size; i++)
 		if (p[i] == probe_value(i)) matches++;
 	return matches;
 }
@@ -246,15 +244,17 @@ void ram_diag_show(void) {
 	text(8, 4, "RAM-MESSUNG - KEIN SICHERHEITSBEWEIS");
 	text(8, 18, "DATEN FREI:");
 	number4(72, 18, ram_diag_free());
-	text(96, 18, "BYTE BIS D000");
+	text(96, 18, "BYTE BIS D448");
 	text(8, 28, "STACKSPUR:");
 	number4(72, 28, used);
 	text(96, 28, "/0768 BYTE");
 	if (used > STACK_SIZE - 32) text(8, 38, "WARNUNG: STACKGRENZE!");
-	text(8, 50, "DBB8-DFFF:");
+	text(8, 50, "FREI-TEST:");
 	if (probe_started) {
 		number4(72, 50, matches);
-		text(96, 50, "/1096 GLEICH");
+		glyph(92, 50, '/');
+		number4(96, 50, ram_diag_free());
+		text(116, 50, "GLEICH");
 	} else text(72, 50, "NICHT GETESTET");
 	text(8, 60, "BASIC:");
 	if (basic_state == 1 || basic_state == 4) {
@@ -266,7 +266,7 @@ void ram_diag_show(void) {
 	} else if (basic_state == 3) text(72, 60, "AKTIV/UNBEK");
 	else text(72, 60, "NICHT GETESTET");
 	if (basic_state == 4) text(8, 70, "ZUGRIFFSFEHLER! BITTE OFF");
-	else if (probe_started && matches != EXTRA_SIZE)
+	else if (probe_started && matches != ram_diag_free())
 		text(8, 70, "WARNUNG: BYTES VERAENDERT!");
 	text(8, 78, "ZUGRIFFE:");
 	number5(72, 78, basic_accesses);
@@ -287,8 +287,8 @@ void ram_diag_start(void) {
 	basic_generation = basic_delay = 0;
 	clear_screen();
 	text(8, 5, "RAM-TEST: DATEN VORHER SICHERN!");
-	text(8, 20, "ENTER UEBERSCHREIBT DBB8-DFFF");
-	text(8, 30, "IN DER AKTIVEN RAM-BANK.");
+	text(8, 20, "ENTER TESTET DEN FREIEN BEREICH");
+	text(8, 30, "ZWISCHEN DATEN UND D448.");
 	text(8, 40, "GERAETEDATEN KOENNEN VERLOREN GEHEN.");
 	text(8, 55, "ENTER: TEST   ESC: OHNE TEST");
 	text(8, 65, "IM SPIEL Q: WERTE ZEIGEN");

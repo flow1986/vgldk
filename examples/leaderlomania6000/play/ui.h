@@ -62,13 +62,13 @@ typedef struct {
 	u16 message_time;
 	u8 cursor_speed, speed, names, blink;
 	u8 cursor_x, cursor_y;
+	u8 recipe, forget_pending;
 } ui_t;
 
 extern ui_t ui;
 
-/* Frames are built here and copied to the LCD when complete (no flicker).
- * Ordinary RAM above _DATA (the builder limits that to 0xD000). */
-#define BACKBUFFER 0xd000
+/* The back buffer occupies the last 3000 bytes of the active RAM bank. */
+#define BACKBUFFER 0xd448
 
 void pixel(u8 x, u8 y, u8 on);
 void box(u8 x, u8 y, u8 width, u8 height);
@@ -130,6 +130,7 @@ void redraw_map(void) __banked;
 void ui_init(void) __banked;
 void ui_key(u8 key) __banked;
 u8 item_visible(u8 item) __banked;  /* is it possible here right now? */
+u8 resource_page_start(void) __banked;
 void ui_fix_item(void) __banked;    /* moves off a hidden item */
 
 #endif

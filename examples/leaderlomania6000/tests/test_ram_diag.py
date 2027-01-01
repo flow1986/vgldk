@@ -13,8 +13,8 @@ symbols = play["symbols"]
 ENTER = play["ENTER"]
 ESCAPE = play["K_ESCAPE"]
 Q = 0x32
-START = 0xDBB8
-SIZE = 1096
+START = symbols["s__DATA"] + symbols["l__DATA"]
+SIZE = 0xD448 - START
 BASIC_START = 0xC000
 BASIC_SIZE = 8192
 
@@ -103,7 +103,7 @@ class RamDiagnosticTest(unittest.TestCase):
         m.press(ESCAPE)
         self.assertTrue(m.text(72, 50, "NICHT GETESTET"))
         self.assertEqual(bytes(m.cpu.memory[START:START + SIZE]), b"\x3c" * SIZE)
-        free = 0xD000 - symbols["s__DATA"] - symbols["l__DATA"]
+        free = SIZE
         self.assertTrue(m.text(72, 18, f"{free:04d}"))
         m.press(ENTER)
         self.assertTrue(m.text(104, 24, "KAMPAGNE"))
@@ -113,7 +113,7 @@ class RamDiagnosticTest(unittest.TestCase):
         m = Machine(menu=True, document=document)
         m.press(ENTER)
         m.press(ENTER)
-        self.assertTrue(m.text(72, 50, "1096"))
+        self.assertTrue(m.text(72, 50, f"{SIZE:04d}"))
         self.assertTrue(m.text(72, 60, "8192"))
         expected = bytes(((BASIC_START + i) >> 8) ^ (i & 255) ^ 0x5A for i in range(BASIC_SIZE))
         self.assertEqual(m.ram[2], expected)
@@ -127,7 +127,7 @@ class RamDiagnosticTest(unittest.TestCase):
         m.ram[2] = bytes(basic)
         m.cpu.memory[symbols["_stack_arena"] + 31] = 0
         m.press(Q)
-        self.assertTrue(m.text(72, 50, "1095"))
+        self.assertTrue(m.text(72, 50, f"{SIZE - 1:04d}"))
         self.assertTrue(m.text(72, 60, "8191"))
         self.assertTrue(m.text(8, 38, "WARNUNG: STACKGRENZE!"))
         self.assertTrue(m.text(8, 70, "ZUGRIFFSFEHLER! BITTE OFF"))
@@ -141,7 +141,7 @@ class RamDiagnosticTest(unittest.TestCase):
         m.press(ENTER)
         self.assertEqual(m.ram_bank, 1)
         self.assertEqual(m.ram[3], m.document_bank)
-        self.assertTrue(m.text(72, 50, "1096"))
+        self.assertTrue(m.text(72, 50, f"{SIZE:04d}"))
 
     def test_basic_can_be_skipped_independently(self):
         m = Machine(menu=True)

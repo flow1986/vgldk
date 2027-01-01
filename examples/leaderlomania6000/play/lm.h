@@ -19,15 +19,24 @@ typedef unsigned short u16;
 #define LEVEL_MEDIUM 1
 #define LEVEL_HARD 2
 
-#define RES_COUNT 8
+#define RES_COUNT 16
+#define DEPOSIT_SLOTS 10
 #define R_HOLZ 0
 #define R_STEN 1
 #define R_KNOCH 2
 #define R_ERZ 3
-#define R_KOHLE 4
-#define R_EISN 5
-#define R_OEL 6
-#define R_URAN 7
+#define R_KUPF 4
+#define R_LEHM 5
+#define R_KOHLE 6
+#define R_EISN 7
+#define R_OEL 8
+#define R_URAN 9
+#define R_SALZ 10
+#define R_SCHWF 11
+#define R_SILBR 12
+#define R_GOLD 13
+#define R_TITAN 14
+#define R_KRIST 15
 #define R_FIRST_MINE R_KOHLE
 #define STOCK_MAX 99
 
@@ -51,8 +60,8 @@ typedef unsigned short u16;
 #define JOB_BUILD 0
 #define JOB_RESEARCH 1
 #define JOB_MINE 2          /* + resource index */
-#define JOB_FACTORY 10
-#define JOBS 11
+#define JOB_FACTORY (JOB_MINE + RES_COUNT)
+#define JOBS (JOB_FACTORY + 1)
 #define JOB_MAX 99
 
 #define START_EPOCH 1
@@ -81,6 +90,8 @@ typedef unsigned short u16;
 #define CMD_ALLY 15         /* arg = party to ask */
 #define CMD_BREAK 16        /* leave the own alliance */
 #define CMD_ANSWER 17       /* arg = 1 accept, 0 refuse the pending request */
+#define CMD_FORGET 18       /* arg = design */
+#define RECIPE_B 0x80       /* CMD_RESEARCH_PLAN arg */
 
 #define MSG_OK 0
 #define MSG_NO_PEOPLE 1
@@ -147,7 +158,7 @@ typedef struct {
 
 typedef struct {
 	u8 terrain;
-	u8 deposit[RES_COUNT];
+	u8 deposit[DEPOSIT_SLOTS];
 	u8 builder;         /* party building a castle with troops */
 	u8 site_progress;
 	u8 alarm;           /* player castle currently under attack */
@@ -190,6 +201,8 @@ extern const item_t shields[8];
 extern const u8 shield_repair[8];
 extern const u8 building_max[BUILDINGS];
 extern const char resource_name[RES_COUNT][6];
+u8 deposit_slot(u8 field, u8 resource);
+u8 deposit_get(u8 field, u8 resource);
 
 const item_t *design_item(u8 design);
 u8 design_epoch(u8 design);

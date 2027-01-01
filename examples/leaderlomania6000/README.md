@@ -1,12 +1,14 @@
 # Leaderlomania 6000 – Testcart und Machbarkeitsprüfung
 
-Stand: 30.12.2026. Die **spielbare Testcart** (Hauptmenü, Editorinseln aus der
+Die **spielbare Testcart** (Hauptmenü, Editorinseln aus der
 Textverarbeitung, bis zu drei Computergegner, Bündnisse, Bankwechsel, Sprache)
-steht unten. Sie wurde im Z80-Modell und am originalen GL6000SL getestet.
+steht unten. Die vorherige Version wurde am originalen GL6000SL getestet;
+der aktuelle Umbau wurde im Z80-Modell getestet und muss noch am Gerät geprüft
+werden.
 
 Die Spielregeln stehen in [REGELN.md](REGELN.md).
 Für neue Spieler gibt es eine [Anleitung mit Schnellstart](ANLEITUNG.md),
-auch [als PDF](ANLEITUNG.pdf).
+auch [als PDF der älteren Version](ANLEITUNG.pdf).
 
 ## Ordnerübersicht
 
@@ -18,61 +20,56 @@ auch [als PDF](ANLEITUNG.pdf).
   Einige Links in älteren Chat-Sicherungen verweisen über symbolische Links im
   Ausgabeordner weiterhin auf die archivierten BINs.
 
-## Geplante Änderungen nach dem Spieltest
+## Änderungen nach dem Spieltest
 
-Dies ist ein **Plan, noch nicht die Spielregel der aktuellen Cart**. Die
-Änderungen sollen für Cart und Browserfassung aus den gemeinsamen Spielregeln
-entstehen und auf beiden Plattformen geprüft werden.
+Die folgenden Änderungen stehen im gemeinsamen Quelltext für Cart und
+Browser. Eine neu gebaute Cart muss noch am echten Gerät geprüft werden.
 
-* **Rohstoffe und Balance:** Insgesamt 16 Rohstoffe vorsehen: drei werden
+* **Rohstoffe und Balance:** Insgesamt 16 Rohstoffe: drei werden
   automatisch gesammelt (Holz, Stein, Knochen), drei im Tagebau und zehn in
   einer Mine gewonnen. Erz wird bereits ab Epoche 2 im Tagebau abgebaut. Die
-  weiteren Namen, Vorkommen und Freischaltungen sind noch festzulegen. Frühe
-  Rezepte und Mengen so überarbeiten, dass nicht vor allem Holz und Stein
-  genügen. Die begrenzten Vorkommen, alle Gelände, Startfelder, Epochen und
-  Baupläne gemeinsam prüfen, damit die Entwicklung nicht unbeabsichtigt
-  blockiert. Auch die KI muss die geänderten Rohstoffe nutzen können.
-* **RAM und Anzeige:** Nur tatsächlich auf einem Feld vorkommende Rohstoffe
-  speichern bzw. anzeigen, statt für alle 16 Sorten vollständige Felddaten
-  vorzuhalten. Auch ein erschöpftes Vorkommen mit Restbestand muss erhalten
-  bleiben. Die genaue Anzahl der Plätze pro Feld und die Bedienung bei mehr
-  sichtbaren Einträgen hängen von Karten, Tests und RAM-Messung ab.
+  übrigen Rohstoffe und Rezepte stehen in den Spielregeln. Frühe Rezepte
+  nutzen auch Knochen und Lehm. Die KI nutzt die geänderten Rohstoffe.
+* **RAM und Anzeige:** Pro Gelände werden höchstens zehn Vorkommen
+  gespeichert; Lagerbestände bleiben auch nach Erschöpfung erhalten. Bei
+  mehr als acht sichtbaren Rohstoffen folgt die Liste der Auswahl auf eine
+  zweite Seite. Der Bildpuffer liegt nun bei `D448–DFFF`, um den Bereich
+  darunter zusammenhängend für Spieldaten nutzen zu können.
 * **Forschung und Baupläne:** Zwischen den zwei möglichen Rezepten A und B
-  vor Forschungsbeginn wählen können; bis zu drei Rohstoffkosten je Rezept
+  vor Forschungsbeginn mit `H` wählen; bis zu drei Rohstoffkosten je Rezept
   sowie die Verfügbarkeit anzeigen und bei der Fertigung gemeinsam abbuchen.
   Fehlt ein Rohstoff, pausiert die Fertigung.
   Das gewählte Rezept nicht unbemerkt wechseln, wenn Rohstoffe ausgehen.
-  Baupläne nach Bestätigung vergessen und mit einem anderen Rezept neu
+  Baupläne mit zweimal `P` vergessen und mit einem anderen Rezept neu
   erforschen können. Vorhandene Waffen und erreichte Epochen bleiben erhalten;
   einen laufenden Fertigungsauftrag für den Plan vorher beenden. Im
   Forschungs- und Bauplanmenü Epoche und Typ gut sichtbar zeigen: `A`
   Angriff, `V` Verteidigung, `R` Reparaturschild.
-* **Gegner:** Die frühen Kampagneninseln nach echten Spielerfahrungen
-  schwieriger abstimmen. Angriffssperren, nötige Truppen und Entwicklung der
-  KI prüfen, damit sie auch früh auf dem Feld aktiv wird. Simulationen und
-  Spieltests auf Gerät und im Browser vergleichen; Änderungen schrittweise
-  abstimmen.
-* **Kampagnenspeicherung:** Wenn keine Editor-Datei erkannt wird, beim
-  Speichern automatisch eine neue anlegen, auch wenn dabei vorhandene
+* **Gegner:** Die KI berücksichtigt die neuen Rohstoffe; ihre Reserven und
+  Angriffsschwellen wurden angepasst. Die frühen Kampagneninseln müssen noch
+  anhand weiterer Spielerfahrungen abgestimmt werden.
+* **Kampagnenspeicherung:** Wenn keine Editor-Datei erkannt wird, wird beim
+  Speichern automatisch eine neue angelegt, auch wenn dabei vorhandene
   Editor-Daten überschrieben werden. Erkannte Dokumente und ihre Inseltexte
   weiterhin erhalten; echte Schreibfehler ausdrücklich melden.
 * **Prüfung:** Gemeinsame Regeltests, Cart-/Z80- und Browser-Tests sowie
   Tastatur- und Touch-Bedienung prüfen. Hardwaremessungen und neue Cart-Tests
   ersetzen keine Überprüfung aller möglichen Speicher- und Spielsituationen.
 
-## RAM-Messcart der aktuellen Spielversion
+## RAM-Messcart der bisherigen Spielversion
 
 [RAM-Praxistestcart herunterladen (27C512, 64 KiB)](out/leaderlomania-ram-diag-20261231-154627-124582Z.bin)
 – SHA-256 `7774dd0a4aee3ea76bea3d8988b031f8648a73f0447c72f66986237a7d8411cd`.
-Die separate Messversion enthält die aktuelle Spielversion, **nicht** die
-oben geplanten Regeländerungen. Die normale Spielcart und die Browserfassung
-werden dadurch nicht ersetzt. Die Messcart wird aus dem aktuellen Quellstand
-gebaut; die ältere, am Gerät getestete Spiel-BIN ist nicht bytegleich mit
-einem Neubau dieses Quellstands. Der laufende Bankwechseltest wurde im
-Z80-Modell geprüft; ein Gerätetest dieser neuen BIN steht aus. Die vorherige
+Diese ältere Mess-BIN enthält **nicht** die obigen Spieländerungen. Ihre
+Anleitung und Werte unten gelten nur für diese BIN. Der spätere Neubau aus
+dem aktuellen Quellstand verwendet den verschobenen Bildpuffer und testet
+statt `DBB8–DFFF` den nach den Spieldaten verbliebenen freien Bereich bis
+`D448`. Die vorherige
 Messcart zeigte am Gerät nach einer Partie 117 Byte Stackspur sowie
 `1096/1096` und `8192/8192`; die Muster waren auch beim Beginn der nächsten
-Partie unverändert.
+Partie unverändert. Bei der verlinkten BASIC-Praxistestcart traten nach
+720 Zugriffen ein Zugriffsfehler und `8174/8192` passende Bytes auf. Bank 2
+wird deshalb nicht für die neuen Spieldaten verwendet.
 
 **Achtung: Gerätedaten und OneROM-Inhalt vorher sichern!** Beide Tests sind
 destruktiv und getrennt zu bestätigen. Der erste überschreibt `DBB8–DFFF` in
@@ -225,11 +222,12 @@ Neuerzeugung muss der externe Python-Wizard-Checkout `lpcplayer` enthalten.
 
 ## Spiel-Testcart
 
-[Spiel-Testcart herunterladen (27C512, 64 KiB)](out/leaderlomania-play-20261230-000455-457184Z.bin)
-– SHA-256 `6aa52b2c3dfb9db95b9993a71d8a0eacff878c2344f694184be0598818231ee1`.
-Am Gerät bestätigt: Editorinseln, Startfeldwahl, Speichern hinter dem Text
+[Spiel-Testcart herunterladen (27C512, 64 KiB)](out/leaderlomania-play-20270101-021604-076421Z.bin)
+– SHA-256 `80515ec29273a8d6e26daf89d3198284f2ca50e3dd2fb9e0b31687cd5ce295cf`.
+An der vorherigen Version am Gerät bestätigt: Editorinseln, Startfeldwahl, Speichern hinter dem Text
 (auch nach Aus- und Einschalten), Kampagne und Speicheraufbau über das Fenster
-`4000`. Die [Balance](#balance) der Kampagne bleibt weiter abzustimmen.
+`4000`. Der neue Umbau muss am Gerät noch geprüft und seine
+[Balance](#balance) weiter abgestimmt werden.
 Die Kampagne speichert nach jeder gewonnenen Insel in
 das Dokument der Textverarbeitung – vorher eine Kopie der Inseltexte notieren.
 Vor dem Einsatz Gerätedaten und OneROM-Inhalt
@@ -272,7 +270,8 @@ Zeitstempel aus dem Namen der BIN-Datei.
   („(ENTER) WEITER“ drücken, dann erscheint „GESPEICHERT“). Überlebende einer
   Insel kommen nicht in den Vorrat zurück. Nach einer Niederlage wird die Insel
   mit unverändertem Vorrat wiederholt.
-* Ohne Dokument kann man spielen, aber nicht speichern.
+* Ohne erkanntes Dokument wird beim ersten Speichern eines angelegt.
+  Dabei können vorhandene Editor-Daten überschrieben werden.
 * Die Schwierigkeit wird nicht gespeichert.
 
 Der Spielstand steht hinter dem vorhandenen Text und wird dort an seiner Stelle
@@ -296,9 +295,11 @@ die Editorinseln unverändert?
 
 ### Balance
 
-`make play-balance` lässt auf dem PC einen Computer anstelle des Spielers alle
-24 Inseln spielen (100 Partien je Insel, 33 eigene Leute). Gewonnene Partien,
-Mittel über die acht Epochen:
+Die folgende Messung stammt **aus der älteren Spielversion vor dem
+Rohstoffumbau** und beschreibt die neue Balance nicht. `make play-balance`
+lässt auf dem PC einen Computer anstelle des Spielers alle 24 Inseln spielen
+(100 Partien je Insel, 33 eigene Leute). Gewonnene Partien, Mittel über die
+acht Epochen:
 
 | Spieler / Gegner | 1 Gegner | 2 Gegner | 3 Gegner |
 |---|---:|---:|---:|
@@ -338,7 +339,7 @@ angezeigt. Wer vor dir dran ist, hat schon gesetzt; du wählst mit `WASD` oder
 den Pfeilen ein freies Landfeld und setzt mit `ENTER`. Danach setzen die
 übrigen Gegner, ein weiteres `ENTER` startet. `ESC` geht zurück (beim nächsten
 Mal wird neu gelost). Die Gegner halten Abstand und bevorzugen Wald, ab
-Epoche 5 Gelände mit Erz (Berg, Ebene, Sumpf).
+Epoche 5 geeignete Gelände.
 Die Inselwahl im Editor liest das Dokument nur.
 
 Ungetestet bzw. zu beachten:
@@ -375,9 +376,9 @@ Bildschirm steht hinter „MIT“, wer mit wem verbündet ist. Regeln:
 | `ESC` | zurück zur Übersicht |
 | `A` / `D` | vorheriger / nächster Eintrag (Rohstoffe: weniger / mehr Leute; Bündnisse: lösen / anfragen) |
 | `W` / `S` | mehr / weniger Leute, Truppen setzen / zurück (Rohstoffe, Bündnisse: Zeile wählen); mit Shift 10-fach |
-| `P` | Plan bzw. Auftrag ein/aus |
+| `P` | Plan bzw. Auftrag ein/aus; im Bauplanmenü zweimal zum Vergessen |
 | `+` / `-` | Stückzahl in der Fabrik |
-| `H` | Verteidigerplatz wählen |
+| `H` | Verteidigerplatz bzw. Forschungsrezept A/B wählen |
 | `U` | alle Truppen des Feldes in die Burg |
 | `N` | Übersicht: Truppennamen statt Zahlen; bei Anfrage: Nein |
 | `X` | Bündnisse |
@@ -397,11 +398,11 @@ Feld wechselt.
 
 ### Ablauf zum Ausprobieren
 
-1. `R`: Stein (und Holz, falls vorhanden) wird automatisch gesammelt.
-2. `B`: Mine bauen. Erst dann erscheinen Kohle, Eisen, Öl und Uran und die
-   Forschung, die sie braucht; danach `R`: Leute auf die Rohstoffe setzen.
-3. `F`: Waffen und Verteidigungen erforschen; `B`: Fabrik (später Labor);
-   `M`: fertigen.
+1. `R`: Holz, Stein und Knochen werden, soweit vorhanden, automatisch gesammelt.
+2. `R`: Leute auf verfügbare Rohstoffe im Tagebau setzen; `B`: später eine
+   Mine für weitere Rohstoffe bauen.
+3. `F`: Waffen und Verteidigungen erforschen, Rezept mit `H` wählen;
+   `B`: Fabrik (später Labor); `M`: fertigen.
 4. `T`: Truppen aufstellen, `Z`: angreifen oder freie Felder besiedeln.
 
 Die Menüs zeigen nur, was gerade geht: Rohstoffe, die man abbauen kann oder im
@@ -431,8 +432,9 @@ sind noch 455 Bytes frei.
   „Ziehen“ nur die Rakete; nur ein ABWEHR-Verteidiger hält sie auf.
 * Flugzeuge treffen Bodentruppen und Gebäude; Bodentruppen treffen keine
   Flugzeuge, Verteidigungen erst ab Epoche 6 (Doppeldecker) bzw. 7 (Jet).
-* Die Kampagneninseln sind nur in der [Simulation](#balance) ausbalanciert,
-  nicht durch Spieltests.
+* Die neue Kampagnenbalance ist noch nicht ausreichend durch Simulationen
+  oder Spieltests geprüft; die [älteren Ergebnisse](#balance) gelten nicht
+  für den Umbau.
 * Netzwerk folgt später; der Editor ist die oben beschriebene Textdatei. Alle
   Spieleraktionen laufen über dieselbe Befehlsfunktion wie die der KI, als
   Grundlage für das Netzwerk.
@@ -445,11 +447,11 @@ blendet sie fest in das Fenster `4000–7FFF` ein (wie in der
 [Fenster-Testcart](#testcart-cart-fenster-bei-0x4000)). Bei `8000` wechseln die
 Seiten: Bank 1 Eingabe und Bildschirmaufbau, Bank 2 Regeln und Menü, Bank 3 KI,
 Kampf, Bündnisse und Textleser. SDCC schaltet bei `__banked`-Aufrufen über Port
-`52` um. Das Bild entsteht in einem Puffer bei `D000–DBB7` (normales Arbeits-RAM
-oberhalb der Programmdaten). Freier Platz: gemeinsam 6234 Bytes, Bänke 1–3:
-3962, 5310 und 5753 Bytes, zusammen rund 21 KiB; freies RAM unter `D000`:
-193 Bytes
-(768 Bytes Stack reserviert). Der Compiler optimiert dafür mit
+`52` um. Das Bild entsteht im 3.000 Byte großen Puffer bei `D448–DFFF`
+oberhalb der Programmdaten in der aktiven RAM-Bank. Der aktuelle Linkerstand
+belegt ab `C000` 4.321 Byte einschließlich 768 Byte Stackreserve; bis `D448`
+bleiben 871 Byte frei. Das ist keine Garantie für den tatsächlichen
+Stackhöchstverbrauch. Der Compiler optimiert dafür mit
 `--max-allocs-per-node 50000` (spart rund 2,7 KiB, dauert einige Minuten;
 `make -j8` beschleunigt). Ein eigener Start ([play/crt0.s](play/crt0.s))
 verhindert, dass die RAM-Bank der Textverarbeitung (Bank 3) als Arbeitsspeicher

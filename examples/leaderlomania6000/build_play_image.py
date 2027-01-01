@@ -20,7 +20,7 @@ COMMON_START = 0x4100   # keep in sync with the Makefile
 SAMPLE_TABLE = 0x7000   # keep in sync with play/main.c
 WINDOW_END = 0x8000
 SPEECH_BUFFER = 360
-RAM_LIMIT = 0xd000      # the back buffer starts here
+RAM_LIMIT = 0xd448      # the back buffer occupies D448-DFFF
 # Sample of each table entry: entries 0..15 are the EV_ event bits of lm.h,
 # then the combat noises (SAMPLE_UGH in main.c).
 SPEECH_ORDER = (*range(11), 15, 16, 17, 14, 18, 11, 12, 13)

@@ -111,7 +111,18 @@ u8 save_write(const campaign_t *camp) __banked {
 	u16 i, at, end;
 	u8 c, k = 0, digit[SAVE_DIGITS];
 	campaign_t old;
-	if (doc_open() == NO_DOCUMENT) return SAVE_NO_DOCUMENT;
+	if (doc_open() == NO_DOCUMENT) {
+		static const u8 header[8] = {'W', 'A', 'N', 'G', 8, 0xc0, 8, 0xc0};
+		for (i = 4; i < 8; i++) {
+			doc_poke(0xc000 + i, header[i]);
+			if (doc_byte(0xc000 + i) != header[i]) return SAVE_FAILED;
+		}
+		for (i = 0; i < 4; i++) {
+			doc_poke(0xc000 + i, header[i]);
+			if (doc_byte(0xc000 + i) != header[i]) return SAVE_FAILED;
+		}
+		if (doc_open() == NO_DOCUMENT) return SAVE_FAILED;
+	}
 	c = save_read(&old);
 	if (c == SAVE_BROKEN) return SAVE_DAMAGED;
 	end = doc_end;

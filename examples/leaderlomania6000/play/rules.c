@@ -21,14 +21,14 @@ static const u8 island_terrain[FIELDS] = {
 };
 static const u8 start_field[PARTIES] = {0, 3, 15, 12};
 
-/* HOLZ STEN KNOCH ERZ KOHLE EISN OEL URAN (2-4 entries per terrain) */
-static const u8 terrain_deposits[6][RES_COUNT] = {
-	{0, 0, 0, 0, 0, 0, 0, 0},
-	{150, 60, 150, 0, 60, 0, 0, 0},
-	{60, 0, 150, 0, 0, 60, 60, 0},
-	{0, 200, 0, 0, 80, 180, 0, 60},
-	{0, 150, 0, 60, 0, 0, 180, 60},
-	{150, 0, 0, 0, 150, 60, 60, 0}
+/* Six open resources followed by four terrain-specific mineral deposits. */
+static const u8 terrain_deposits[6][DEPOSIT_SLOTS] = {
+	{0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
+	{150, 60, 150, 60, 60, 80, 60, 60, 60, 60},
+	{60, 60, 150, 60, 80, 120, 60, 60, 60, 60},
+	{60, 200, 60, 120, 120, 60, 80, 180, 60, 60},
+	{60, 150, 60, 60, 80, 100, 60, 60, 180, 60},
+	{150, 60, 60, 60, 60, 150, 150, 60, 60, 60}
 };
 
 static void local_event(u8 party, u8 event) {
@@ -50,7 +50,7 @@ void game_new(void) __banked {
 		terrain = setup.custom ? setup.terrain[f] : island_terrain[f];
 		g.field[f].terrain = terrain;
 		g.field[f].builder = NOBODY;
-		for (r = 0; r < RES_COUNT; r++)
+		for (r = 0; r < DEPOSIT_SLOTS; r++)
 			g.field[f].deposit[r] = terrain_deposits[terrain][r];
 		castle_clear(&g.castle[f]);
 	}
@@ -97,8 +97,8 @@ u8 is_adjacent(u8 a, u8 b) __banked {
 
 u8 minable(u8 field, u8 resource) __banked {
 	castle_t *c = &g.castle[field];
-	if (!g.field[field].deposit[resource]) return 0;
-	if (resource == R_ERZ) return c->epoch >= 2;
+	if (!deposit_get(field, resource)) return 0;
+	if (resource == R_ERZ || resource == R_KUPF) return c->epoch >= 2;
 	return resource < R_FIRST_MINE || c->health[B_MINE];
 }
 
@@ -261,8 +261,8 @@ static u8 job_add(u8 field, u8 job) {
 	if (job == JOB_RESEARCH && c->research_plan == NO_PLAN) return MSG_NOT_POSSIBLE;
 	if (job >= JOB_MINE && job < JOB_FACTORY) {
 		r = job - JOB_MINE;
-		if (r <= R_STEN) return MSG_NOT_POSSIBLE;
-		if (!g.field[field].deposit[r]) return MSG_NO_RESOURCES;
+		if (r <= R_KNOCH) return MSG_NOT_POSSIBLE;
+		if (!deposit_get(field, r)) return MSG_NO_RESOURCES;
 		if (r >= R_FIRST_MINE && !c->health[B_MINE]) return MSG_NO_BUILDING;
 		if (!minable(field, r)) return MSG_NOT_POSSIBLE;
 	}
@@ -288,11 +288,16 @@ static u8 build_plan(u8 field, u8 building) {
 
 static u8 research_plan(u8 field, u8 design) {
 	castle_t *c = &g.castle[field];
-	u8 result;
+	u8 result, recipe = (design & RECIPE_B) != 0;
+	if (design != NO_PLAN) design &= ~RECIPE_B;
 	if (design == c->research_plan) design = NO_PLAN;
 	if (design != NO_PLAN) {
 		result = design_check(field, design);
 		if (result != MSG_OK) return result;
+		if (!recipe_possible(field, design_item(design)->recipe[recipe]))
+			return MSG_NO_RESOURCES;
+		if (recipe) c->recipe_b |= 1u << design;
+		else c->recipe_b &= ~(1u << design);
 	}
 	c->research_plan = design;
 	c->research_progress = 0;
@@ -320,7 +325,8 @@ u8 game_command(u8 party, u8 command, u8 field, u8 arg) __banked {
 	u8 slot, level, t, result;
 	if (g.result || party >= PARTIES || field >= FIELDS) return MSG_NOT_POSSIBLE;
 	g.dirty = 1;
-	if (command >= CMD_ALLY) return alliance_command(party, command, arg);
+	if (command >= CMD_ALLY && command <= CMD_ANSWER)
+		return alliance_command(party, command, arg);
 	if (command == CMD_MOVE) return move_troops(field, arg, party);
 	c = &g.castle[field];
 	if (c->owner != party) return MSG_NO_CASTLE;
@@ -337,6 +343,12 @@ u8 game_command(u8 party, u8 command, u8 field, u8 arg) __banked {
 		return build_plan(field, arg);
 	case CMD_RESEARCH_PLAN:
 		return research_plan(field, arg);
+	case CMD_FORGET:
+		if (arg >= DESIGNS || !(c->designs & (1u << arg))) return MSG_NO_DESIGN;
+		if (c->product == arg) return MSG_NOT_POSSIBLE;
+		c->designs &= ~(1u << arg);
+		c->recipe_b &= ~(1u << arg);
+		return MSG_OK;
 	case CMD_PRODUCT:
 		if (!c->health[B_FACTORY]) return MSG_NO_BUILDING;
 		if (arg == c->product) arg = NO_PLAN;
@@ -391,9 +403,13 @@ u8 game_command(u8 party, u8 command, u8 field, u8 arg) __banked {
 
 static void gather(u8 field, u8 r, u8 *progress, u8 amount) {
 	castle_t *c = &g.castle[field];
-	u8 *deposit = &g.field[field].deposit[r];
+	u8 slot = deposit_slot(field, r);
+	u8 *deposit;
 	u16 sum = *progress + amount;
-	u8 before = *deposit;
+	u8 before;
+	if (slot == NOBODY) return;
+	deposit = &g.field[field].deposit[slot];
+	before = *deposit;
 	while (sum >= 20 && *deposit && c->stock[r] < STOCK_MAX) {
 		sum -= 20;
 		c->stock[r]++;
@@ -412,19 +428,18 @@ static void production(u8 field) {
 	castle_t *c = &g.castle[field];
 	u8 r, d, k;
 	if (!(g.steps & 7))
-		for (r = R_HOLZ; r <= R_STEN; r++)
+		for (r = R_HOLZ; r <= R_KNOCH; r++)
 			gather(field, r, &c->mine_progress[r], 20);
-	for (r = R_KNOCH; r < RES_COUNT; r++) {
+	for (r = R_ERZ; r < RES_COUNT; r++) {
 		if (!c->job[JOB_MINE + r]) continue;
 		gather(field, r, &c->mine_progress[r], c->job[JOB_MINE + r]);
-		if (!g.field[field].deposit[r]) free_job(c, JOB_MINE + r);
+		if (!deposit_get(field, r)) free_job(c, JOB_MINE + r);
 	}
 	if (c->research_plan != NO_PLAN && c->job[JOB_RESEARCH]) {
 		d = c->research_plan;
 		c->research_progress += c->job[JOB_RESEARCH];
 		if (c->research_progress >= (50u << (d / 5))) {
 			c->designs |= 1u << d;
-			if (!recipe_possible(field, design_item(d)->recipe[0])) c->recipe_b |= 1u << d;
 			c->research_plan = NO_PLAN;
 			c->research_progress = 0;
 			free_job(c, JOB_RESEARCH);

@@ -51,9 +51,9 @@ Regeln.
 |---|---|---|---|
 | gute Entscheidung | 1 von 3 | 2 von 3 | 3 von 3 |
 | Leute je Bau/Forschung/Rohstoff/Fabrik | 2/2/2/2 | 4/3/3/3 | 6/4/4/5 |
-| Leute, die zu Hause bleiben | 60 | 40 | 20 |
-| Angriff ab Einheiten | 12 | 8 | 6 |
-| erster Angriff ab Schritt | 900 | 600 | 400 |
+| Leute, die zu Hause bleiben | 60 | 40 | 40 |
+| Angriff ab Einheiten | 12 | 8 | 8 |
+| erster Angriff ab Schritt | 900 | 600 | 600 |
 | Besiedeln ab Schritt | 600 | 400 | 300 |
 
 Leichte Gegner greifen den Spieler erst ab Schritt 1200 an und bevorzugen
@@ -87,21 +87,26 @@ andere Ziele.
 
 ## 3. Rohstoffe
 
-Die bisherigen Demo-Namen GOLD und KRST entfallen zugunsten von KNOCH
-(Steinzeit) und URAN (Atomzeit).
-
 | Kürzel | Rohstoff | Abbau | Ab Epoche | Verwendung |
 |---|---|---|---|---|
 | HOLZ | Holz | automatisch, offen | 1 | Grundstoff |
 | STEN | Stein | automatisch, offen | 1 | Grundstoff |
-| KNOCH | Knochen | offen | 1 | frühe Waffen |
-| ERZ | Kupfer/Zinn | offen (Tagebau) | 2 | Metallwaffen |
+| KNOCH | Knochen | automatisch, offen | 1 | frühe Waffen |
+| ERZ | Erz | Tagebau | 2 | Metallwaffen |
+| KUPF | Kupfer | Tagebau | 2 | Metallwaffen |
+| LEHM | Lehm | Tagebau | 1 | frühe Waffen |
 | KOHLE | Kohle | Mine | 4 | Schmieden, Pulver |
 | EISN | Eisen | Mine | 4 | Rüstung, Geschütze |
 | OEL | Öl | Mine | 4 | Motoren, Flugzeuge |
 | URAN | Uran | Mine | 4 | Atomzeit |
+| SALZ | Salz | Mine | 4 | Rezepte |
+| SCHWF | Schwefel | Mine | 4 | Rezepte |
+| SILBR | Silber | Mine | 4 | Rezepte |
+| GOLD | Gold | Mine | 4 | Rezepte |
+| TITAN | Titan | Mine | 4 | Rezepte |
+| KRIST | Kristall | Mine | 4 | Rezepte |
 
-* Holz und Stein werden bei entsprechendem Vorkommen automatisch gesammelt,
+* Holz, Stein und Knochen werden bei entsprechendem Vorkommen automatisch gesammelt,
   ohne zugewiesene Leute. Die übrigen Rohstoffe benötigen zugewiesene Leute;
   ihre Fördermenge steigt mit deren Zahl. Fördergeschwindigkeit und
   Lagergrenzen sind noch festzulegen.
@@ -113,16 +118,17 @@ Die bisherigen Demo-Namen GOLD und KRST entfallen zugunsten von KNOCH
 
 ### Geländearten
 
-Jedes Landfeld hat eine Geländeart und darauf 2–4 Vorkommen aus seiner
-Zeile. `●` = häufig (100–250), `○` = selten (20–80), `–` = nie.
+Jedes Landfeld hat die sechs offenen Rohstoffe und vier Minerale. Kohle
+und Eisen kommen auf jedem Landfeld vor; die beiden weiteren Minerale hängen
+vom Gelände ab:
 
-| Gelände | HOLZ | STEN | KNOCH | ERZ | KOHLE | EISN | OEL | URAN |
-|---|---|---|---|---|---|---|---|---|
-| Wald | ● | ○ | ● | – | ○ | – | – | – |
-| Ebene | ○ | ○ | ● | – | – | ○ | ○ | – |
-| Gebirge | ○ | ● | – | ● | ○ | ● | – | ○ |
-| Wüste | – | ● | ○ | ○ | – | – | ● | ○ |
-| Sumpf | ● | – | ○ | – | ● | ○ | ○ | – |
+| Gelände | Weitere Minerale |
+|---|---|
+| Wald | Salz, Schwefel |
+| Ebene | Silber, Gold |
+| Gebirge | Titan, Kristall |
+| Wüste | Öl, Uran |
+| Sumpf | Salz, Silber |
 
 **Ziel für Karten und Rezepte:** Jedes Landfeld soll für jede auf seiner
 Insel erreichbare Epoche mindestens zwei Angriffswaffen und entweder die
@@ -131,13 +137,9 @@ mindestens einmal herstellen können. Gebäude und Rohstoff-Freischaltungen
 müssen dafür erreichbar sein. So sind die drei Baupläne für den Aufstieg
 grundsätzlich möglich, sofern die übrigen Aufstiegsbedingungen erfüllt sind.
 
-Das ist eine Anforderung an die anfängliche Kartengenerierung, **noch keine
-Eigenschaft der Tabellen**: Beispielsweise benötigen alle drei Waffen der
-Epoche 6 Kohle, die in Ebene und Wüste nach obiger Tabelle nie vorkommt.
-Gelände, Vorkommen, Rezepte und notwendige Mengen müssen gemeinsam überprüft
-und angepasst werden. Durch Verbrauch endlicher Vorräte kann ein späterer
-Aufstieg trotzdem blockiert werden; eine dauerhafte Garantie braucht noch eine
-eigene Lösung.
+Die Regeltests prüfen diese Mindestverfügbarkeit für alle Gelände und
+Epochen bei passenden Gebäuden und vorhandenen Vorkommen. Durch Verbrauch
+endlicher Vorräte kann ein späterer Aufstieg trotzdem blockiert werden.
 
 **Vergleich mit Gigalomania:** Laut [Anleitung](https://gigalomania.sourceforge.net/#maingame)
 unterscheiden sich Vorkommen je Sektor, und Entwürfe erscheinen nur bei
@@ -158,8 +160,11 @@ eigenes Ziel, nicht als Originalregel belegt.
 * **Die Menüs zeigen nur, was gerade möglich ist.** Verborgene Vorkommen
   werden erst mit der Mine sichtbar; Forschung, Fabrik, Baupläne, Truppen,
   Verteidigung, Bau und Reparatur zeigen keine gesperrten Einträge.
-* Beim Abschluss gilt Rezept A, falls möglich, sonst B. Das Rezept bleibt
-  dann für dieses Feld fest; Verwerfen gibt es nicht.
+* Vor Forschungsbeginn wählt `H` Rezept A oder B; `!` kennzeichnet ein
+  aktuell nicht zugängliches Rezept. Das gewählte Rezept bleibt fest, auch
+  wenn später ein Rohstoff ausgeht. Im Bauplanmenü kann der Plan mit
+  zweimal `P` vergessen und neu erforscht werden; ein laufender
+  Fertigungsauftrag für diesen Plan muss zuvor beendet werden.
 * Kosten gelten **pro Stück**. Alle Rohstoffe werden gemeinsam abgebucht;
   fehlt einer, pausiert der Auftrag.
 * Waffen der Epochen 1–4 entstehen ohne Fabrik: Beim Ausrüsten wird zuerst
@@ -174,30 +179,30 @@ Feld.
 
 | E | Name (Anzeige) | Stärke | Mann | Rezept A | Rezept B |
 |---|---|---|---|---|---|
-| 1 | STEIN ★ | 2 | 1 | 1 STEN | 1 KNOCH |
-| 1 | KEULE | 2 | 1 | 1 HOLZ | 1 KNOCH |
-| 1 | SCHLEUDR | 3 | 1 | 1 KNOCH + 1 STEN | 1 HOLZ + 1 STEN |
+| 1 | STEIN ★ | 2 | 1 | 1 STEN + 1 KNOCH | 1 KNOCH + 1 LEHM |
+| 1 | KEULE | 2 | 1 | 1 HOLZ | 1 KNOCH + 1 LEHM |
+| 1 | SCHLEUDR | 3 | 1 | 1 KNOCH + 1 STEN | 1 HOLZ + 1 KNOCH |
 | 2 | SCHWERT ★ | 4 | 1 | 2 ERZ | 1 ERZ + 1 KNOCH |
-| 2 | AXT | 4 | 1 | 1 HOLZ + 1 ERZ | 1 HOLZ + 2 STEN |
+| 2 | AXT | 4 | 1 | 1 HOLZ + 1 KUPF | 1 HOLZ + 1 ERZ |
 | 2 | STRWAGEN | 6 | 2 | 2 HOLZ + 1 ERZ | 2 HOLZ + 2 KNOCH |
 | 3 | PIKE ★ | 6 | 1 | 1 HOLZ + 1 ERZ | 2 HOLZ + 1 STEN |
 | 3 | REITER | 7 | 1 | 1 ERZ + 2 KNOCH | 2 HOLZ + 2 KNOCH |
 | 3 | KATAPULT | 10 | 2 | 3 HOLZ + 1 ERZ | 2 HOLZ + 2 STEN + 1 KNOCH |
 | 4 | LANGBOG ★ | 9 | 1 | 2 HOLZ + 1 KNOCH | 1 HOLZ + 1 EISN |
-| 4 | RITTER | 12 | 1 | 2 EISN + 1 KOHLE | 3 ERZ + 1 KNOCH |
+| 4 | RITTER | 12 | 1 | 2 EISN + 1 KOHLE + 1 SALZ | 3 ERZ + 1 KNOCH |
 | 4 | RAMMBOCK | 14 | 2 | 3 HOLZ + 1 EISN | 3 HOLZ + 2 STEN |
 | 5 | TRIBOCK ★ | 20 | 2 | 3 HOLZ + 1 EISN | 3 HOLZ + 2 STEN + 1 ERZ |
-| 5 | MUSKETE | 16 | 1 | 1 EISN + 1 KOHLE | 1 ERZ + 1 KOHLE + 1 HOLZ |
-| 5 | KUERASS | 18 | 1 | 2 EISN + 1 KNOCH | 2 EISN + 1 ERZ |
-| 6 | KANONE ★ | 40 | 3 | 3 EISN + 1 KOHLE | 3 ERZ + 2 KOHLE |
-| 6 | DRAGONER | 25 | 1 | 1 EISN + 1 KOHLE + 1 KNOCH | 1 ERZ + 2 KOHLE |
+| 5 | MUSKETE | 16 | 1 | 1 EISN + 1 KOHLE + 1 SCHWF | 1 ERZ + 1 KOHLE + 1 HOLZ |
+| 5 | KUERASS | 18 | 1 | 2 EISN + 1 SILBR | 2 EISN + 1 ERZ |
+| 6 | KANONE ★ | 40 | 3 | 3 EISN + 1 GOLD | 3 ERZ + 2 KOHLE |
+| 6 | DRAGONER | 25 | 1 | 1 EISN + 1 TITAN + 1 KNOCH | 1 ERZ + 2 KOHLE |
 | 6 | GATLING | 34 | 2 | 2 EISN + 2 KOHLE | 2 ERZ + 1 EISN + 1 KOHLE |
 | 7 | DOPPELD ★ Luft | 55 | 2 | 2 HOLZ + 1 EISN + 2 OEL | 2 ERZ + 2 OEL |
-| 7 | HAUBITZE | 80 | 3 | 4 EISN + 2 KOHLE | 3 EISN + 2 ERZ + 2 KOHLE |
+| 7 | HAUBITZE | 80 | 3 | 4 EISN + 2 KOHLE + 1 KRIST | 3 EISN + 2 ERZ + 2 KOHLE |
 | 7 | PANZER | 70 | 3 | 4 EISN + 2 OEL | 4 EISN + 3 KOHLE |
-| 8 | DUESENJ Luft | 120 | 1 | 2 EISN + 3 OEL | 2 ERZ + 3 OEL + 1 URAN |
-| 8 | KPANZER | 130 | 3 | 4 EISN + 3 OEL | 4 EISN + 2 OEL + 1 URAN |
-| 8 | ATOM ★ Luft | – | 1 | 3 URAN + 3 EISN | 3 URAN + 2 ERZ + 2 OEL |
+| 8 | DUESENJ Luft | 120 | 1 | 2 EISN + 3 OEL | 2 ERZ + 2 EISN + 2 KOHLE |
+| 8 | KPANZER | 130 | 3 | 4 EISN + 3 OEL | 4 EISN + 3 KOHLE |
+| 8 | ATOM ★ Luft | – | 1 | 3 URAN + 3 EISN | 3 URAN + 2 ERZ + 2 KOHLE |
 
 **Flugzeuge:** Es gibt genau zwei: den Doppeldecker aus dem 1. Weltkrieg
 (DOPPELD) und zum Vergleich den ersten Düsenjäger (DUESENJ). Der Bomber aus
@@ -221,14 +226,14 @@ verbraucht.
 
 | E | Verteidigung ★ | Stärke | Rezept A | Rezept B |
 |---|---|---|---|---|
-| 1 | STOCK | 3 | 1 HOLZ | 1 KNOCH |
+| 1 | STOCK | 3 | 1 HOLZ + 1 KNOCH | 1 KNOCH + 1 LEHM |
 | 2 | SPEER | 6 | 1 HOLZ + 1 ERZ | 1 HOLZ + 1 STEN |
 | 3 | BOGEN | 10 | 2 HOLZ + 1 KNOCH | 1 HOLZ + 1 ERZ |
 | 4 | OELKESSL | 16 | 2 EISN + 1 HOLZ | 2 ERZ + 2 HOLZ |
 | 5 | ARMBRUST | 25 | 1 HOLZ + 1 EISN | 2 HOLZ + 1 ERZ |
 | 6 | GEWEHR | 40 | 1 EISN + 1 KOHLE | 1 ERZ + 2 KOHLE |
 | 7 | MG | 70 | 2 EISN + 1 KOHLE | 3 ERZ + 2 KOHLE |
-| 8 | ABWEHR | 120 | 2 EISN + 2 OEL | 2 EISN + 1 URAN |
+| 8 | ABWEHR | 120 | 2 EISN + 2 OEL | 2 EISN + 2 KOHLE |
 
 ABWEHR schützt auch gegen eine Atomrakete und wird dabei verbraucht. (In
 Gigalomania schlägt die Atomabwehr zurück; das lassen wir weg.)
@@ -253,7 +258,7 @@ muss das Kampfmodell noch festlegen.
 | 5 | SCHILD 5 | 30 | 2 EISN | 2 ERZ + 1 STEN |
 | 6 | SCHILD 6 | 40 | 2 EISN + 1 KOHLE | 3 STEN + 2 KOHLE |
 | 7 | SCHILD 7 | 50 | 3 EISN | 3 ERZ + 1 OEL |
-| 8 | SCHILD 8 | 60 | 2 EISN + 1 URAN | 3 EISN + 1 OEL |
+| 8 | SCHILD 8 | 60 | 2 EISN + 1 URAN | 3 EISN + 1 ERZ |
 
 ## 7. Gebäude, Zeiten und Bevölkerung
 

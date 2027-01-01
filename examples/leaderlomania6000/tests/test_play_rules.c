@@ -34,15 +34,93 @@ static void test_commands(void) {
 	assert(game_command(AI, CMD_JOB_ADD, 0, JOB_RESEARCH) == MSG_NO_CASTLE);
 	c->designs = 1 << 1 | 1 << DESIGN_DEF;
 	c->stock[R_HOLZ] = 2;
+	c->stock[R_KNOCH] = 1;
 	assert(game_command(PLAYER, CMD_DEPLOY, 0, 2) == MSG_OK);
 	assert(game_command(PLAYER, CMD_DEFEND, 0, 0) == MSG_OK);
-	assert(!c->stock[R_HOLZ] && c->slot[0] == 1);
+	assert(!c->stock[R_HOLZ] && !c->stock[R_KNOCH] && c->slot[0] == 1);
 	assert(game_command(PLAYER, CMD_DEPLOY, 0, 2) == MSG_EMPTY);
 
 	assert(game_command(PLAYER, CMD_MOVE, 0, 3) == MSG_BAD_TARGET);
 	assert(is_adjacent(0, 4) && !is_adjacent(3, 4));
 	assert(game_command(PLAYER, CMD_MOVE, 0, 4) == MSG_OK);
 	assert(field_units(4, PLAYER) == 1 && !field_units(0, PLAYER));
+}
+
+static void test_selected_recipe_and_forgetting(void) {
+	castle_t *c;
+	u8 i;
+	game_new();
+	c = &g.castle[0];
+	assert(game_command(PLAYER, CMD_RESEARCH_PLAN, 0, 1 | RECIPE_B) == MSG_OK);
+	assert(c->recipe_b & (1u << 1));
+	assert(game_command(PLAYER, CMD_JOB_ADD, 0, JOB_RESEARCH) == MSG_OK);
+	g.field[0].deposit[R_LEHM] = 0;
+	for (i = 0; i < 50; i++) game_step();
+	assert(c->designs & (1u << 1));
+	assert(c->recipe_b & (1u << 1));
+	c->stock[R_HOLZ] = 99;
+	c->stock[R_KNOCH] = 1;
+	c->stock[R_LEHM] = 0;
+	assert(game_command(PLAYER, CMD_DEPLOY, 0, 2) == MSG_EMPTY);
+	assert(c->stock[R_HOLZ] == 99 && c->stock[R_KNOCH] == 1);
+	c->stock[R_LEHM] = 1;
+	assert(game_command(PLAYER, CMD_DEPLOY, 0, 2) == MSG_OK);
+	assert(!c->stock[R_KNOCH] && !c->stock[R_LEHM]);
+	c->armory[1] = 4;
+	c->product = 1;
+	assert(game_command(PLAYER, CMD_FORGET, 0, 1) == MSG_NOT_POSSIBLE);
+	assert(c->designs & (1u << 1));
+	c->product = NO_PLAN;
+	assert(game_command(PLAYER, CMD_FORGET, 0, 1) == MSG_OK);
+	assert(!(c->designs & (1u << 1)));
+	assert(!(c->recipe_b & (1u << 1)));
+	assert(c->armory[1] == 4 && c->epoch == START_EPOCH);
+	assert(game_command(PLAYER, CMD_RESEARCH_PLAN, 0, 1) == MSG_OK);
+	assert(!(c->recipe_b & (1u << 1)));
+}
+
+static void test_resource_layout_and_progression(void) {
+	setup_t saved = setup;
+	u8 terrain, epoch, r, i, seen[RES_COUNT] = {0};
+	setup.custom = 1;
+	setup.epoch = 1;
+	setup.people = setup.ai_people = 100;
+	for (terrain = 1; terrain <= 5; terrain++) {
+		for (i = 0; i < FIELDS; i++) setup.terrain[i] = terrain;
+		game_new();
+		castle_found(0, PLAYER, 1, 100);
+		castle_found(3, AI, 1, 100);
+		for (r = 0; r < RES_COUNT; r++) {
+			u8 slot = deposit_slot(0, r);
+			if (slot == NOBODY) continue;
+			assert(slot < DEPOSIT_SLOTS);
+			assert(deposit_get(0, r));
+			seen[r] = 1;
+		}
+		assert(game_command(PLAYER, CMD_JOB_ADD, 0, JOB_MINE + R_KNOCH) == MSG_NOT_POSSIBLE);
+		assert(game_command(PLAYER, CMD_JOB_ADD, 0, JOB_MINE + R_LEHM) == MSG_OK);
+		assert(game_command(PLAYER, CMD_JOB_ADD, 0, JOB_MINE + R_KOHLE) == MSG_NO_BUILDING);
+		for (i = 0; i < 8; i++) game_step();
+		assert(g.castle[0].stock[R_KNOCH]);
+		for (epoch = 1; epoch <= 8; epoch++) {
+			u8 count = 0, attack = 0, defense = 0;
+			g.start_epoch = g.castle[0].epoch = epoch;
+			g.castle[0].health[B_MINE] = 60;
+			g.castle[0].health[B_LAB] = 60;
+			for (i = 0; i < 5; i++)
+				if (design_check(0, i) == MSG_OK) {
+					count++;
+					if (i < DESIGN_DEF) attack++;
+					else defense++;
+				}
+			if (count < 3 || attack < 2 || !defense)
+				fprintf(stderr, "terrain %u epoch %u: %u designs, %u attacks, %u defenses\n",
+				        terrain, epoch, count, attack, defense);
+			assert(count >= 3 && attack >= 2 && defense);
+		}
+	}
+	for (r = 0; r < RES_COUNT; r++) assert(seen[r]);
+	setup = saved;
 }
 
 /* The rocket flies anywhere, arrives after ROCKET_STEPS and only the
@@ -138,6 +216,8 @@ static void balance(const char *name, u8 player, u8 enemies) {
 
 int main(void) {
 	test_commands();
+	test_selected_recipe_and_forgetting();
+	test_resource_layout_and_progression();
 	test_rocket(0);
 	test_rocket(1);
 	test_planes();

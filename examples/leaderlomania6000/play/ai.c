@@ -13,9 +13,9 @@
 #define PLAYER_GRACE 1200u
 
 static const u8 jobs[3][4] = {{2, 2, 2, 2}, {4, 3, 3, 3}, {6, 4, 4, 5}};
-static const u8 attack_units[3] = {12, 8, 6};
-static const u8 keep_free[3] = {60, 40, 20};
-static const u16 grace_steps[3] = {900, 600, 400};
+static const u8 attack_units[3] = {12, 8, 8};
+static const u8 keep_free[3] = {60, 40, 40};
+static const u16 grace_steps[3] = {900, 600, 600};
 static const u16 expand_steps[3] = {600, 400, 300};
 
 static u8 self, level;
@@ -53,7 +53,7 @@ static u8 materials(u8 field, u8 design) {
 	for (i = 0; i < 3; i++) {
 		if (!recipe[i]) continue;
 		r = recipe[i] >> 4;
-		if (!g.field[field].deposit[r] && g.castle[field].stock[r] < (recipe[i] & 15))
+		if (!deposit_get(field, r) && g.castle[field].stock[r] < (recipe[i] & 15))
 			return 0;
 	}
 	return 1;
@@ -85,6 +85,10 @@ static u8 choose_product(u8 field) {
 	return best;
 }
 
+static u8 research_choice(u8 field, u8 design) {
+	return design | (recipe_possible(field, design_item(design)->recipe[0]) ? 0 : RECIPE_B);
+}
+
 static void research(u8 field) {
 	castle_t *c = &g.castle[field];
 	u8 d, k, j;
@@ -92,14 +96,15 @@ static void research(u8 field) {
 	if (!smart()) {
 		/* a poor choice: any design */
 		d = random_below(DESIGNS);
-		if (design_check(field, d) == MSG_OK) command(CMD_RESEARCH_PLAN, field, d);
+		if (design_check(field, d) == MSG_OK)
+			command(CMD_RESEARCH_PLAN, field, research_choice(field, d));
 		return;
 	}
 	for (k = 0; k < 3 && c->research_plan == NO_PLAN; k++)
 		for (j = 0; j < 5; j++) {
 			d = k * 5 + order[j];
 			if (design_check(field, d) == MSG_OK &&
-			    command(CMD_RESEARCH_PLAN, field, d) == MSG_OK) break;
+			    command(CMD_RESEARCH_PLAN, field, research_choice(field, d)) == MSG_OK) break;
 		}
 }
 
@@ -135,7 +140,7 @@ static void economy(u8 field) {
 	}
 	if (c->build_plan != NO_PLAN) staff(field, JOB_BUILD, jobs[level][AI_JOB_BUILD]);
 
-	for (r = R_KNOCH; r < RES_COUNT; r++)
+	for (r = R_ERZ; r < RES_COUNT; r++)
 		staff(field, JOB_MINE + r, minable(field, r) && c->stock[r] < 30 ?
 			jobs[level][AI_JOB_MINE] : 0);
 
@@ -163,7 +168,7 @@ static void expand(u8 field) {
 		if (g.field[f].terrain == TERRAIN_WATER || g.castle[f].owner != NOBODY ||
 		    !is_adjacent(field, f) || hostile_units(f)) continue;
 		value = 0;
-		for (r = 0; r < RES_COUNT; r++) value += g.field[f].deposit[r];
+		for (r = 0; r < DEPOSIT_SLOTS; r++) value += g.field[f].deposit[r];
 		if (value > most) {
 			most = value;
 			best = f;

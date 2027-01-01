@@ -150,7 +150,7 @@ static void map(void) {
 	text(4, 74, "FOR:");
 	number2(20, 74, *own_job(JOB_RESEARCH));
 	text(4, 84, "ROH:");
-	for (r = R_KNOCH; r < RES_COUNT; r++) miners += *own_job(JOB_MINE + r);
+	for (r = R_ERZ; r < RES_COUNT; r++) miners += *own_job(JOB_MINE + r);
 	number3(20, 84, miners);
 	text(4, 93, "TR:");
 	number3(16, 93, field_units(ui.sector, PLAYER));
@@ -303,19 +303,21 @@ static void panel(void) {
 		return;
 	}
 	if (ui.screen == SCREEN_RESOURCES) {
-		u8 k = 0;
+		u8 k = 0, visible = 0, first = resource_page_start();
 		for (i = 0; i < RES_COUNT; i++) {
 			if (!item_visible(i)) continue;
+			if (visible++ < first) continue;
+			if (k == 8) break;
 			x = k < 4 ? 50 : 116;
 			y = 34 + (k % 4) * 11;
 			k++;
 			if (i == ui.item) box(x - 2, y - 2, 66, 10);
 			text(x, y, resource_name[i]);
-			if (i < R_KNOCH) text(x + 22, y, "--");
+			if (i < R_ERZ) text(x + 22, y, "--");
 			else number2(x + 22, y, *own_job(JOB_MINE + i));
 			number2(x + 32, y, own ? c->stock[i] : 0);
 #ifdef __EMSCRIPTEN__
-			if (i >= R_KNOCH) {
+			if (i >= R_ERZ) {
 				glyph(x + 42, y, '-');
 				glyph(x + 50, y, '+');
 			}
@@ -362,6 +364,8 @@ static void panel(void) {
 		item = design_item(d);
 		selector(item->name);
 		text(148, 26, d % 5 == DESIGN_DEF ? "(V)" : d % 5 == DESIGN_SHIELD ? "(R)" : "(A)");
+		glyph(164, 26, 'E');
+		glyph(168, 26, '0' + design_epoch(d));
 		text(50, 37, "LEUTE:");
 		number2(74, 37, c->job[JOB_RESEARCH]);
 		text(90, 37, "PLAN:");
@@ -373,14 +377,15 @@ static void panel(void) {
 		number3(86, 46, 50u << (d / 5));
 		text(102, 46, c->research_plan == d ? "LAEUFT" : "ERFORSCHBAR");
 		for (i = 0; i < 2; i++) {
-			if (!recipe_possible(ui.sector, item->recipe[i])) continue;
 			y = 55 + i * 7;
-			glyph(50, y, 'A' + i);
-			glyph(54, y, ':');
-			costs(58, y, item->recipe[i]);
+			glyph(50, y, ui.recipe == i ? '>' : ' ');
+			glyph(54, y, 'A' + i);
+			glyph(58, y, recipe_possible(ui.sector, item->recipe[i]) ? ':' : '!');
+			costs(62, y, item->recipe[i]);
 		}
 		boxed_buttons("(S) WENIGER", "(W) MEHR");
-		text(148, 62, "(P)LAN");
+		text(148, 46, "(H) A/B");
+		text(160, 62, "(P)");
 		break;
 	case SCREEN_ARMY:
 		selector(troop_name(d));
@@ -460,8 +465,12 @@ static void panel(void) {
 		}
 		item = design_item(d);
 		selector(item->name);
+		text(148, 26, d % 5 == DESIGN_DEF ? "(V)" : d % 5 == DESIGN_SHIELD ? "(R)" : "(A)");
+		glyph(164, 26, 'E');
+		glyph(168, 26, '0' + design_epoch(d));
 		text(50, 39, "KOSTEN:");
 		costs(82, 39, item->recipe[(c->recipe_b >> d) & 1]);
+		text(50, 61, ui.forget_pending ? "(P) BESTAETIGEN" : "(P) VERGESSEN");
 		break;
 	}
 }

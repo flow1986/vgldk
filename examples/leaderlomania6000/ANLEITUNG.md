@@ -7,15 +7,16 @@ Echtzeit-Strategiespiel: Auf einer kleinen Insel leitest du deine Leute,
 erforschst Waffen, stellst Truppen auf und besiegst gegnerische Parteien.
 Während du überlegst, läuft die Zeit weiter – mit `G` kannst du pausieren.
 
-**Stand:** Testcart vom 30.12.2026. Das Spiel ist noch in Entwicklung; die
-abgebildete Cart wurde im Z80-Modell und am originalen GL6000SL getestet.
-Die Bilder zeigen Bildschirme aus diesem Modell, keine Fotos vom GL6000SL.
+Das Spiel ist noch in Entwicklung. Die Bilder zeigen eine ältere
+Version im Z80-Modell, keine Fotos vom GL6000SL. Die Änderungen an
+Rohstoffen und Forschung müssen noch am echten Gerät geprüft werden.
 
 ## Schnellstart: die erste Insel
 
 1. **Vorbereiten:** Sichere deine Gerätedaten und den OneROM-Inhalt. Lege in
-   der internen Textverarbeitung ein Dokument an, wenn du den
-   Kampagnenfortschritt speichern möchtest. Schalte das Gerät aus, stecke die
+   der internen Textverarbeitung bei Bedarf ein Dokument für eigene Inseln
+   an. Fehlt ein erkanntes Dokument, legt das Spiel beim Speichern eines an
+   und kann dabei vorhandene Daten überschreiben. Schalte das Gerät aus, stecke die
    Cart im 27C512-Modus und schalte es ein. Cart nur bei ausgeschaltetem Gerät
    stecken oder ziehen.
 2. **Kampagne wählen:** Im Hauptmenü mit `W`/`S` wählen, mit `ENTER`
@@ -28,7 +29,8 @@ Die Bilder zeigen Bildschirme aus diesem Modell, keine Fotos vom GL6000SL.
    oder Pfeiltasten ein freies Landfeld und drücke `ENTER`, dann noch einmal
    `ENTER` zum Start. Ein Waldfeld ist für die erste Epoche ein guter Anfang.
 5. **Forschen:** Drücke `F`. Mit `A`/`D` wählst du einen verfügbaren
-   Bauplan. Drücke mehrmals `W`, um freie Leute der Forschung zuzuweisen.
+   Bauplan und mit `H` Rezept A oder B; `!` bedeutet nicht verfügbar.
+   Drücke mehrmals `W`, um freie Leute der Forschung zuzuweisen.
    Falls noch kein Plan gesetzt ist, wird der angezeigte dabei automatisch
    gewählt. Warte, bis der Entwurf fertig ist.
 6. **Truppen aufstellen:** Drücke `T`. Wähle mit `A`/`D` die erforschte
@@ -39,8 +41,8 @@ Die Bilder zeigen Bildschirme aus diesem Modell, keine Fotos vom GL6000SL.
    Truppen des Ausgangsfelds ziehen dorthin; auf freien Feldern bauen sie
    eine Burg. Führe sie ebenso weiter zum Gegner.
 8. **Gewinnen:** Besiege alle gegnerischen Burgen und Truppen. Drücke danach
-   `ENTER` und warte auf **GESPEICHERT**. Ohne Dokument oder bei einem
-   Speicherfehler kannst du spielen, aber der Fortschritt ist nicht gesichert.
+   `ENTER` und warte auf **GESPEICHERT**. Bei einem Speicherfehler kannst du
+   spielen, aber der Fortschritt ist nicht gesichert.
 
 > **Tipp:** Mit `G` mehrmals das Tempo durchschalten; `0` bedeutet Pause.
 > `ESC` bringt dich aus einem Spielmenü zurück zur Übersicht.
@@ -117,10 +119,11 @@ Mehr Personen beschleunigen den jeweiligen Auftrag. Sind Bau oder Forschung
 abgeschlossen, werden die zugewiesenen Personen wieder frei.
 
 Mit `R` öffnest du die Rohstoffübersicht. `W`/`S` wählt dort den Rohstoff,
-`D` weist eine Person zu und `A` nimmt eine zurück. Holz und Stein werden
-auf passenden Feldern automatisch gesammelt; für andere Rohstoffe brauchst
+`D` weist eine Person zu und `A` nimmt eine zurück. Holz, Stein und Knochen
+werden auf passenden Feldern automatisch gesammelt; für andere Rohstoffe brauchst
 du Arbeiter. Die Vorkommen sind begrenzt. Ist eines leer, werden die dort
-arbeitenden Leute frei.
+arbeitenden Leute frei. Bei mehr als acht angezeigten Rohstoffen blättert
+die Liste mit der Auswahl auf eine zweite Seite.
 
 Mit `B` öffnest du **Bau**. Wähle mit `A`/`D` ein verfügbares Gebäude,
 weise mit `W` Leute zu und nimm sie mit `S` zurück. Das erste `W` setzt den
@@ -146,9 +149,13 @@ vom Gelände, der Epoche und den vorhandenen Gebäuden ab.
 
 Öffne mit `F` die Forschung. Blättere mit `A`/`D`, weise mit `W` Leute zu
 und nimm sie mit `S` zurück. `P` setzt oder entfernt den Plan. Die Anzeige
-zeigt Fortschritt und mögliche Rohstoffrezepte. Erforsche zum Beispiel
+zeigt Fortschritt, Epoche, Typ (`A` Angriff, `V` Verteidigung, `R` Schild)
+und beide Rohstoffrezepte. `H` wählt das Rezept; ein `!` markiert ein
+unverfügbares Rezept. Erforsche zum Beispiel
 zuerst eine Angriffswaffe, anschließend eine Verteidigung oder einen Schild.
-Bereits erforschte Pläne kannst du mit `L` ansehen.
+Bereits erforschte Pläne kannst du mit `L` ansehen. Dort vergisst zweimal
+`P` den ausgewählten Plan; einen laufenden Fertigungsauftrag für ihn vorher
+beenden. Ausrüstung und erreichte Epochen bleiben erhalten.
 
 Bis einschließlich Epoche 4 wird Ausrüstung bei Bedarf direkt aus den
 Rohstoffen bezahlt. Ab Epoche 5 musst du sie erst in der **Fabrik** fertigen:
@@ -207,8 +214,10 @@ du dieselbe Partei erneut fragen kannst.
 Die Kampagne speichert **nach einem Sieg**, nachdem du `ENTER` gedrückt hast.
 Der Spielstand wird hinter dem Text des internen Dokuments abgelegt und dort
 bei späteren Siegen ersetzt. **Notiere oder sichere vorhandene Inseltexte und
-wichtige Daten vorher.** Ohne Dokument, bei Platzmangel oder einem Fehler
-meldet das Spiel, dass nicht gespeichert wurde. Ein laufendes Inselgefecht
+wichtige Daten vorher.** Wird kein Editor-Dokument erkannt, legt das Spiel
+beim Speichern ein neues an und kann dabei vorhandene Daten überschreiben.
+Bei Platzmangel oder einem Fehler meldet das Spiel, dass nicht gespeichert
+wurde. Ein laufendes Inselgefecht
 wird nicht gespeichert. `NEU` überschreibt einen vorhandenen Spielstand erst
 beim ersten Sieg. Aus einer laufenden Partie gibt es noch keinen Menüpunkt
 zum Verlassen; `OFF` schaltet das Gerät aus.
