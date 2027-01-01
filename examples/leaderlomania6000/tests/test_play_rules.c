@@ -129,6 +129,8 @@ static void test_rocket(u8 defended) {
 	u8 i;
 	late_game();
 	g.troops[0][PLAYER][ROCKET_TROOP] = 1;
+	g.troops[3][AI][3] = 2;        /* Gatling cannot intercept the rocket */
+	g.troops[3][AI][8] = 2;        /* nor can KPANZER */
 	if (defended) g.castle[3].slot[0] = 3;
 	assert(game_command(PLAYER, CMD_MOVE, 0, 3) == MSG_OK);
 	assert(g.rocket_time == ROCKET_STEPS && (g.events & (1u << EV_ROCKET)));
@@ -149,6 +151,71 @@ static void test_planes(void) {
 	for (i = 0; i < 40; i++) game_step();
 	assert(g.troops[6][PLAYER][7] == 1);
 	assert(g.troops[6][AI][0] < 20);
+}
+
+static void test_mobile_air_defence(void) {
+	static const u8 shooters[] = {3, 8};
+	static const u8 aircraft[] = {4, 7};
+	u8 s, a;
+	for (s = 0; s < 2; s++)
+		for (a = 0; a < 2; a++) {
+			late_game();
+			assert(weapon_hits_air(troop_item(shooters[s])));
+			assert(weapon_hits_air(troop_item(aircraft[a])));
+			g.troops[6][PLAYER][aircraft[a]] = 1;
+			g.troops[6][AI][shooters[s]] = 99;
+			battle_step();
+			assert(g.troops[6][PLAYER][aircraft[a]] == 0);
+		}
+	late_game();
+	castle_found(6, PLAYER, 6, 50);
+	g.team[AI] = g.team[PLAYER];
+	g.troops[6][PLAYER][7] = 1;
+	g.troops[6][AI][3] = 99;
+	battle_step();
+	assert(g.troops[6][PLAYER][7] == 1);
+	late_game();
+	g.troops[6][PLAYER][7] = 1;
+	g.troops[6][AI][0] = 99;
+	battle_step();
+	assert(g.troops[6][PLAYER][7] == 1);
+	late_game();
+	g.troops[6][PLAYER][7] = 1;
+	g.troops[6][AI][3] = 10;
+	g.troops[6][AI][8] = 5;
+	battle_step();
+	assert(g.troops[6][PLAYER][7] == 0);
+}
+
+static void test_defender_air_levels(void) {
+	u8 slot;
+	late_game();
+	castle_found(6, AI, 6, 50);
+	for (slot = 0; slot < SLOTS; slot++) g.castle[6].slot[slot] = 1;
+	g.troops[6][PLAYER][4] = g.troops[6][PLAYER][7] = 1;
+	battle_step();
+	assert(g.field[6].damage[PLAYER][1] == 320);
+	assert(g.field[6].damage[PLAYER][2] == 0);
+	late_game();
+	castle_found(6, AI, 7, 50);
+	for (slot = 0; slot < SLOTS; slot++) g.castle[6].slot[slot] = 2;
+	g.troops[6][PLAYER][4] = g.troops[6][PLAYER][7] = 1;
+	battle_step();
+	assert(g.troops[6][PLAYER][4] == 0);
+	assert(g.field[6].damage[PLAYER][2] == 560);
+}
+
+static void test_shield_healing(void) {
+	game_new();
+	g.castle[0].health[B_CASTLE] = 50;
+	g.castle[0].shield_stock[0] = 1;
+	assert(game_command(PLAYER, CMD_REPAIR, 0, B_CASTLE) == MSG_OK);
+	assert(g.castle[0].health[B_CASTLE] == 60);
+	late_game();
+	g.castle[0].health[B_CASTLE] = 20;
+	g.castle[0].shield_stock[2] = 1;
+	assert(game_command(PLAYER, CMD_REPAIR, 0, B_CASTLE) == MSG_OK);
+	assert(g.castle[0].health[B_CASTLE] == 80);
 }
 
 static void test_combat_sounds(void) {
@@ -245,6 +312,9 @@ int main(void) {
 	test_rocket(0);
 	test_rocket(1);
 	test_planes();
+	test_mobile_air_defence();
+	test_defender_air_levels();
+	test_shield_healing();
 	test_combat_sounds();
 	test_alliances();
 	balance("medium player, easy enemies", LEVEL_MEDIUM, LEVEL_EASY);

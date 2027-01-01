@@ -111,6 +111,19 @@ static const char *troop_name(u8 type) {
 	return type ? troop_item(type)->name : "MANN";
 }
 
+static void design_stat(u8 x, u8 y, u8 design) {
+	const item_t *item = design_item(design);
+	u8 type = design % 5, epoch = design_epoch(design);
+	glyph(x, y, type == DESIGN_DEF ? 'V' : type == DESIGN_SHIELD ? 'R' : 'A');
+	glyph(x + 4, y, ':');
+	if (type == DESIGN_SHIELD) number3(x + 8, y, shield_repair[epoch - 1]);
+	else if (item == &weapons[23]) text(x + 8, y, "---");
+	else number3(x + 8, y, item->strength);
+	if ((type == DESIGN_DEF && epoch >= ANTI_BIPLANE_EPOCH) ||
+	    (type < DESIGN_DEF && weapon_hits_air(item)))
+		glyph(x + 20, y, 'L');
+}
+
 static u8 *own_job(u8 job) {
 	static u8 zero;
 	castle_t *c = &g.castle[ui.sector];
@@ -416,11 +429,7 @@ static void panel(void) {
 		text(90, 37, "PLAN:");
 		text(110, 37, c->research_plan == NO_PLAN ? "KEINER" :
 			design_item(c->research_plan)->name);
-		if (d % 5 < DESIGN_DEF) {
-			text(150, 37, "A:");
-			if (item == &weapons[23]) text(158, 37, "---");
-			else number3(158, 37, item->strength);
-		}
+		design_stat(150, 37, d);
 		text(50, 46, "ZEIT:");
 		number3(70, 46, c->research_plan == d ? c->research_progress : 0);
 		glyph(82, 46, '/');
@@ -451,6 +460,7 @@ static void panel(void) {
 		text(130, 51, "ANG:");
 		if (d && is_rocket_troop(d)) text(146, 51, "---");
 		else number3(146, 51, d ? troop_item(d)->strength : 1);
+		if (d && weapon_hits_air(troop_item(d))) glyph(158, 51, 'L');
 		if (d && troop_epoch(d) > 8) break;
 		boxed_buttons("(S) BURG", "(W) FELD");
 		break;
@@ -466,6 +476,7 @@ static void panel(void) {
 		text(50, 49, "BELEGT:");
 		text(82, 49, c->slot[ui.slot] ?
 			defences[g.start_epoch + c->slot[ui.slot] - 2].name : "NEIN");
+		if (d != NO_ITEM) design_stat(150, 49, d * 5 + DESIGN_DEF);
 		text(50, 60, "(H) PLATZ");
 		if (d == NO_ITEM) {
 			box(50, 71, 61, 12);
@@ -479,6 +490,12 @@ static void panel(void) {
 	case SCREEN_REPAIR:
 		text(50, 51, "SCHILDE:");
 		number3(86, 51, c->shield_stock[0] + c->shield_stock[1] + c->shield_stock[2]);
+		text(106, 51, "R:");
+		for (i = 0; i < 3; i++) {
+			if (g.start_epoch + i <= 8) number2(114 + i * 12, 51, shield_repair[g.start_epoch + i - 1]);
+			else text(114 + i * 12, 51, "--");
+			if (i < 2) glyph(122 + i * 12, 51, '/');
+		}
 		if (d == NO_ITEM) {
 			text(50, 40, "NICHTS ZU REPARIEREN");
 			break;
@@ -502,6 +519,7 @@ static void panel(void) {
 		number2(74, 45, d % 5 == DESIGN_DEF ? c->def_stock[d / 5] :
 			d % 5 == DESIGN_SHIELD ? c->shield_stock[d / 5] :
 			c->armory[(u8)(d / 5 * 3 + d % 5)]);
+		design_stat(150, 45, d);
 		text(50, 53, "LEUTE:");
 		number2(74, 53, c->job[JOB_FACTORY]);
 		text(90, 53, "MENGE:");
@@ -523,6 +541,7 @@ static void panel(void) {
 		glyph(168, 26, '0' + design_epoch(d));
 		text(50, 39, "KOSTEN:");
 		costs(82, 39, item->recipe[(c->recipe_b >> d) & 1]);
+		design_stat(150, 50, d);
 		text(50, 61, ui.forget_pending ? "(P) BESTAETIGEN" : "(P) VERGESSEN");
 		break;
 	}

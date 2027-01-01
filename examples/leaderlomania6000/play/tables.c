@@ -135,6 +135,11 @@ u8 is_rocket_troop(u8 type) {
 	return type && troop_item(type) == &weapons[23];
 }
 
+u8 weapon_hits_air(const item_t *item) {
+	return item == &weapons[17] || item == &weapons[18] ||
+		item == &weapons[21] || item == &weapons[22];
+}
+
 u16 field_units(u8 field, u8 party) {
 	u16 total = 0;
 	u8 t;

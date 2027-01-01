@@ -237,7 +237,7 @@ class PlayCartTest(unittest.TestCase):
         m.press(K_RESEARCH)
         self.assertTrue(m.text(148, 26, "(A)"))
         self.assertTrue(m.text(164, 26, "E1"))
-        self.assertTrue(m.text(150, 37, "A:002"))
+        self.assertTrue(m.text(150, 37, "A:002 "))
         m.press(0x0d)  # H selects recipe B
         self.assertEqual(m.byte("ui", 15), 1)
         m.press(W)
@@ -262,6 +262,72 @@ class PlayCartTest(unittest.TestCase):
         m.press(D)
         self.assertTrue(m.text(72, 26, "STEIN"))
         self.assertTrue(m.text(130, 51, "ANG:002"))
+
+    def test_defence_shield_and_air_attack_values(self):
+        m = Machine()
+        g = symbols["_g"]
+        castle = g + G_CASTLE
+        m.cpu.memory[symbols["_ui"] + 10] = 0
+        for offset in range(1, 4):
+            m.cpu.memory[castle + CASTLE_SIZE - 12 + offset] = 60
+
+        def research(epoch, design, label):
+            m.cpu.memory[g] = epoch
+            m.cpu.memory[castle + 1] = epoch
+            designs = 0x7fff ^ (1 << design)
+            m.cpu.memory[castle + 39] = designs & 0xff
+            m.cpu.memory[castle + 40] = designs >> 8
+            m.press(K_RESEARCH)
+            self.assertTrue(m.text(150, 37, label), label)
+
+        research(1, 3, "V:003 ")
+        research(1, 4, "R:010")
+        research(6, 2, "A:034L")   # Gatling
+        research(6, 3, "V:040L")   # rifle: biplanes only
+        research(6, 4, "R:040")
+
+        m.cpu.memory[castle + 52] = 1  # epoch 6 defence in stock
+        m.press(SCREEN_SCANS[6])
+        self.assertTrue(m.text(150, 49, "V:040L"))
+        m.cpu.memory[castle + 45] = 1  # Gatling in stock
+        m.press(SCREEN_SCANS[4])
+        m.press(D)
+        self.assertTrue(m.text(72, 26, "GATLING"))
+        self.assertTrue(m.text(130, 51, "ANG:034L"))
+
+        m.cpu.memory[castle + 39] = 1 << 4
+        m.cpu.memory[castle + 40] = 0
+        m.press(SCREEN_SCANS[9])
+        self.assertTrue(m.text(150, 50, "R:040"))
+        m.press(SCREEN_SCANS[8])
+        self.assertTrue(m.text(150, 45, "R:040"))
+        m.cpu.memory[castle + CASTLE_SIZE - 12] = 50
+        m.cpu.memory[castle + 55] = 1
+        m.press(SCREEN_SCANS[7])
+        self.assertTrue(m.text(106, 51, "R:40/50/60"))
+
+        m.cpu.memory[castle + 31] = 1  # oil for the biplane
+        research(7, 0, "A:055L")
+        research(8, 1, "A:130L")   # KPANZER
+        research(8, 4, "R:060")
+        m.press(SCREEN_SCANS[7])
+        self.assertTrue(m.text(106, 51, "R:60/--/--"))
+
+    def test_mobile_air_defence_runs_on_cart(self):
+        for shooter in (3, 8):
+            for aircraft in (4, 7):
+                m = Machine()
+                g = symbols["_g"]
+                troops = g + G_PLAYER_WAIT - 16 * 4 * 10 + 6 * 40
+                m.cpu.memory[g] = 6
+                m.cpu.memory[symbols["_ui"] + 10] = 3
+                m.cpu.memory[troops + aircraft] = 1
+                m.cpu.memory[troops + 10 + shooter] = 99
+                m.run_loops(250)
+                self.assertEqual(m.cpu.memory[troops + aircraft], 0,
+                                 (shooter, aircraft))
+                arena = symbols["_stack_arena"]
+                self.assertEqual(bytes(m.cpu.memory[arena:arena + 256]), b"\xa5" * 256)
 
     def test_building_and_troop_combat_use_different_samples(self):
         for defending, expected in ((False, (13,)), (True, (11, 12))):

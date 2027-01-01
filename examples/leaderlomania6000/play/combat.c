@@ -4,8 +4,6 @@
 #endif
 #include "lm.h"
 
-#define ANTI_BIPLANE 6
-#define ANTI_JET 7
 #define ROCKET_PROOF 8
 /* damage per point of building health; early weapons are much weaker */
 #define BUILDING_TOUGHNESS (g.start_epoch >= 6 ? 80u : 16u)
@@ -147,11 +145,11 @@ static void casualties(u8 field, u8 party, u8 class, u16 incoming) {
 static void combat(u8 field) {
 	castle_t *c = &g.castle[field];
 	field_t *f = &g.field[field];
-	u16 strength[PARTIES], planes[PARTIES], men[PARTIES];
+	u16 strength[PARTIES], air_attack[PARTIES], men[PARTIES];
 	u16 def_all = 0, def_biplane = 0, def_jet = 0, units;
 	u8 p, t, l, defenders = 0, only, owner = c->owner, any = 0;
 	for (p = 0; p < PARTIES; p++) {
-		strength[p] = planes[p] = men[p] = 0;
+		strength[p] = air_attack[p] = men[p] = 0;
 		for (t = 0; t < TROOP_TYPES; t++) {
 			const item_t *item;
 			u16 sum;
@@ -161,8 +159,8 @@ static void combat(u8 field) {
 			item = t ? troop_item(t) : 0;
 			sum = units * (item ? item->strength : 1);
 			strength[p] = add_capped(strength[p], sum);
-			if (item == &weapons[18] || item == &weapons[21])
-				planes[p] = add_capped(planes[p], sum);
+			if (weapon_hits_air(item))
+				air_attack[p] = add_capped(air_attack[p], sum);
 			if (item != &weapons[23]) men[p] += units * troop_men(t);
 		}
 	}
@@ -181,8 +179,8 @@ static void combat(u8 field) {
 			s = defences[epoch - 1].strength;
 			defenders++;
 			def_all += s;
-			if (epoch >= ANTI_BIPLANE) def_biplane += s;
-			if (epoch >= ANTI_JET) def_jet += s;
+			if (epoch >= ANTI_BIPLANE_EPOCH) def_biplane += s;
+			if (epoch >= ANTI_JET_EPOCH) def_jet += s;
 		}
 	if (combat_on_field(field)) {
 		for (p = 0; p < PARTIES; p++) {
@@ -192,8 +190,8 @@ static void combat(u8 field) {
 				u8 own = e == owner;
 				if (!HOSTILE(e, p)) continue;
 				ground = add_capped(ground, strength[e] + (own ? def_all : 0));
-				biplane = add_capped(biplane, planes[e] + (own ? def_biplane : 0));
-				jet = add_capped(jet, planes[e] + (own ? def_jet : 0));
+				biplane = add_capped(biplane, air_attack[e] + (own ? def_biplane : 0));
+				jet = add_capped(jet, air_attack[e] + (own ? def_jet : 0));
 			}
 			casualties(field, p, 0, ground);
 			casualties(field, p, 1, biplane);

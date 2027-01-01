@@ -175,7 +175,8 @@ eigenes Ziel, nicht als Originalregel belegt.
 ## 5. Angriffswaffen
 
 `★` = Waffe aus Gigalomania. „Mann“ = Leute je Stück. „Luft“ = erreicht jedes
-Feld.
+Feld. `L` neben der Stärke im Spiel kennzeichnet die Fähigkeit, Flugzeuge
+anzugreifen; sie verleiht Bodentruppen keine Flugbewegung.
 
 | E | Name (Anzeige) | Stärke | Mann | Rezept A | Rezept B |
 |---|---|---|---|---|---|
@@ -206,7 +207,10 @@ Feld.
 
 **Flugzeuge:** Es gibt genau zwei: den Doppeldecker aus dem 1. Weltkrieg
 (DOPPELD) und zum Vergleich den ersten Düsenjäger (DUESENJ). Der Bomber aus
-Gigalomania entfällt.
+Gigalomania entfällt. Gatling (Epoche 6) und Kampfpanzer/KPANZER (Epoche 8)
+können als Bodentruppen beide Flugzeugtypen mit ihrer normalen Stärke
+angreifen. Beide Flugzeuge können ebenfalls Luftgegner angreifen. Bündnispartner
+werden nicht angegriffen; keine dieser Einheiten hält eine Atomrakete auf.
 
 **Atomrakete:** Wird sie auf ein Feld geschickt, fliegt genau eine Rakete;
 andere Truppen bleiben zurück. Beim Start wird die Spielgeschwindigkeit
@@ -246,8 +250,9 @@ Gigalomania schlägt die Atomabwehr zurück; das lassen wir weg.)
 
 Verteidigungen anderer Epochen können den jeweiligen Luftangriff nicht
 bekämpfen. Die Zahlen sind **absolute Epochen**, nicht die positionsabhängige
-Anzeige 1–3. Ob und wie Luftangriffe Truppen außerhalb von Gebäuden treffen,
-muss das Kampfmodell noch festlegen.
+Anzeige 1–3. `L` bei einem Verteidiger bedeutet mindestens Luftabwehr gegen
+Doppeldecker; GEWEHR aus Epoche 6 trifft noch keine Düsenjäger. Flugzeuge
+greifen auch Truppen außerhalb von Gebäuden an.
 
 | E | Schild | Reparatur | Rezept A | Rezept B |
 |---|---|---|---|---|

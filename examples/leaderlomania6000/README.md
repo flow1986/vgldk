@@ -4,10 +4,11 @@ Die **spielbare Testcart** (Hauptmenü, Editorinseln aus der
 Textverarbeitung, bis zu drei Computergegner, Bündnisse, Bankwechsel, Sprache)
 steht unten. Der Nutzer meldete zur vorigen Cart mit 16 Rohstoffen und
 verschobenem Bildpuffer, dass sie am GL6000SL rund läuft. Die anschließenden
-Änderungen an Tempo, Kampftönen und Anzeigen sind noch am Gerät zu prüfen.
+Änderungen an Tempo, Kampftönen, Luftabwehr und Anzeigen sind noch am Gerät zu
+prüfen.
 Ein umfassender Playtest und die Balanceprüfung stehen noch aus.
-Die Browser-Buildausgabe wurde für die neuen Gebäudegrafiken nicht aktualisiert
-und zeigt noch die vorherigen Sprites.
+Die Browser-Buildausgabe wurde für die neuen Gebäudegrafiken und Luftabwehrregeln
+nicht aktualisiert und entspricht dort noch dem älteren Stand.
 
 Die Spielregeln stehen in [REGELN.md](REGELN.md).
 Für neue Spieler gibt es eine [Anleitung mit Schnellstart](ANLEITUNG.md),
@@ -54,9 +55,12 @@ Browser. Die Cart vor den jüngsten Änderungen läuft laut Nutzer auf dem Gerä
 * **Gegner:** Die KI berücksichtigt die neuen Rohstoffe; ihre Reserven und
   Angriffsschwellen wurden angepasst. Die frühen Kampagneninseln müssen noch
   anhand weiterer Spielerfahrungen abgestimmt werden.
-* **Angriffsstärke:** Im Truppenmenü zeigt `ANG` die Stärke pro Einheit; in
-  der Forschung zeigt `A` sie bei Angriffswaffen. Bei der Atomrakete steht
-  `---`, da sie anders wirkt und keine normale Angriffsstärke hat.
+* **Stärken und Schilde:** `A`/`ANG` zeigt die Angriffsstärke, `V` die
+  Verteidigerstärke und `R` den Reparaturwert eines Schildes. `L` bedeutet
+  Luftabwehr: Gatling und Kampfpanzer sowie beide Flugzeuge treffen beide
+  Flugzeugtypen. Verteidiger ab Epoche 6 treffen Doppeldecker, ab Epoche 7
+  auch Düsenjäger. Nur ABWEHR stoppt Atomraketen. Bei der Atomrakete steht
+  `---`, da sie keine normale Angriffsstärke hat.
 * **Tempo und Kampftöne:** Die Spielgeschwindigkeit wurde reduziert, ohne die
   Cursorwiederholung zu verändern. Bei einem Angriff auf ungeschützte Gebäude
   erklingt „Klonk“, bei Truppenkämpfen „Ugh“ oder „Ah“. Die Änderung ist noch
@@ -235,8 +239,8 @@ Neuerzeugung muss der externe Python-Wizard-Checkout `lpcplayer` enthalten.
 
 ## Spiel-Testcart
 
-[Spiel-Testcart herunterladen (27C512, 64 KiB)](out/leaderlomania-play-20270101-083114-292129Z.bin)
-– SHA-256 `20531ced3d78fbf7757a19eaff2a862e9a463a583d7e0b908542ccffcf6ca1c3`.
+[Spiel-Testcart herunterladen (27C512, 64 KiB)](out/leaderlomania-play-20270101-084445-063763Z.bin)
+– SHA-256 `cf7972f4a83fc94688279a023347fbb730c758853f1afaa85eaf76a780abf032`.
 An der vorherigen Version am Gerät bestätigt: Editorinseln, Startfeldwahl,
 Speichern hinter dem Text (auch nach Aus- und Einschalten), Kampagne und
 Speicheraufbau über das Fenster `4000`. Zur vorigen Cart mit 16 Rohstoffen
@@ -447,8 +451,9 @@ sind noch 455 Bytes frei.
   bewegen und Burgen zu bauen.
 * Die Atomrakete ist eine Truppenart. Steht sie auf dem Feld, schickt
   „Ziehen“ nur die Rakete; nur ein ABWEHR-Verteidiger hält sie auf.
-* Flugzeuge treffen Bodentruppen und Gebäude; Bodentruppen treffen keine
-  Flugzeuge, Verteidigungen erst ab Epoche 6 (Doppeldecker) bzw. 7 (Jet).
+* Flugzeuge treffen Bodentruppen und Gebäude. Gatling und Kampfpanzer treffen
+  beide Flugzeugtypen; Verteidiger ab Epoche 6 Doppeldecker, ab Epoche 7 auch
+  Jets. Gegen Atomraketen hilft nur ABWEHR.
 * Die neue Kampagnenbalance ist noch nicht ausreichend durch Simulationen
   oder Spieltests geprüft; die [älteren Ergebnisse](#balance) gelten nicht
   für den Umbau.

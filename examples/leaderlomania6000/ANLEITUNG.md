@@ -179,9 +179,13 @@ Epochen über ihrer Startepoche, insgesamt höchstens Epoche 8.
 
 *Im Truppenmenü stellst du Leute auf das Feld oder holst sie in die Burg zurück.*
 
-`ANG` zeigt die Angriffsstärke je Einheit. Im Forschungsmenü steht sie bei
-Angriffswaffen hinter `A:`. Bei der Atomrakete steht `---`, da sie keine
-normale Angriffsstärke hat.
+`ANG` zeigt die Stärke je Einheit. Forschung, Fertigung und Baupläne zeigen
+`A:` für Angriff, `V:` für Verteidiger und `R:` für den Reparaturwert eines
+Schildes; im Verteidigungsmenü steht die Stärke des gewählten Verteidigers.
+`L` markiert Luftabwehr. Gatling und Kampfpanzer treffen beide Flugzeuge,
+Verteidiger aus Epoche 6 nur den Doppeldecker und ab Epoche 7 auch den Jet.
+Gegen eine Atomrakete hilft nur ABWEHR. Bei der Rakete steht `---`, da sie
+keine normale Angriffsstärke hat.
 
 Mit `T` öffnest du **Truppen**. `A`/`D` wählt den Typ; `W` stellt eine
 Einheit auf, `S` holt eine zurück. `MANN` ist unbewaffnet und kann ebenfalls
@@ -204,7 +208,10 @@ die Atomrakete wird gesondert abgefeuert und erreicht jedes Landfeld.
 
 Mit `V` besetzt du Verteidigungsplätze: Typ mit `A`/`D` wählen, mit `H`
 den Platz, mit `W` setzen oder mit `S` zurückholen. Mit `E` reparierst du
-beschädigte Gebäude, sofern ein passender Schild verfügbar ist. `N` schaltet
+beschädigte Gebäude, sofern ein passender Schild verfügbar ist. `R:` im
+Reparaturmenü zeigt die möglichen Reparaturwerte der drei Schild-Epochen;
+verwendet wird der stärkste verfügbare Schild, höchstens bis zum maximalen
+Gebäudezustand. `N` schaltet
 in der Übersicht die Anzeige der Truppennamen um.
 
 ## Bündnisse

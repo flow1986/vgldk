@@ -49,6 +49,8 @@ typedef unsigned short u16;
 #define DESIGN_DEF 3
 #define DESIGN_SHIELD 4
 #define SLOTS 8             /* 2 defender places per building */
+#define ANTI_BIPLANE_EPOCH 6
+#define ANTI_JET_EPOCH 7
 
 #define B_CASTLE 0
 #define B_MINE 1
@@ -210,6 +212,7 @@ const item_t *troop_item(u8 type);
 u8 troop_epoch(u8 type);
 u8 troop_men(u8 type);
 u8 design_of_troop(u8 type);
+u8 weapon_hits_air(const item_t *item);
 u16 field_units(u8 field, u8 party);
 
 /* What the main menu chose; game_new() reads it. */
