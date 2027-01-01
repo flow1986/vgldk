@@ -2,9 +2,9 @@
 
 Die **spielbare Testcart** (Hauptmenü, Editorinseln aus der
 Textverarbeitung, bis zu drei Computergegner, Bündnisse, Bankwechsel, Sprache)
-steht unten. Die vorherige Version wurde am originalen GL6000SL getestet;
-der aktuelle Umbau wurde im Z80-Modell getestet und muss noch am Gerät geprüft
-werden.
+steht unten. Der aktuelle Umbau wurde im Z80-Modell getestet; der Nutzer
+meldete am GL6000SL, dass die Cart rund läuft und der Umbau funktioniert.
+Ein umfassender Playtest und die Balanceprüfung stehen noch aus.
 
 Die Spielregeln stehen in [REGELN.md](REGELN.md).
 Für neue Spieler gibt es eine [Anleitung mit Schnellstart](ANLEITUNG.md),
@@ -23,7 +23,7 @@ auch [als PDF der älteren Version](ANLEITUNG.pdf).
 ## Änderungen nach dem Spieltest
 
 Die folgenden Änderungen stehen im gemeinsamen Quelltext für Cart und
-Browser. Eine neu gebaute Cart muss noch am echten Gerät geprüft werden.
+Browser. Die aktuelle Cart läuft laut Nutzer auf dem echten Gerät.
 
 * **Rohstoffe und Balance:** Insgesamt 16 Rohstoffe: drei werden
   automatisch gesammelt (Holz, Stein, Knochen), drei im Tagebau und zehn in
@@ -224,10 +224,11 @@ Neuerzeugung muss der externe Python-Wizard-Checkout `lpcplayer` enthalten.
 
 [Spiel-Testcart herunterladen (27C512, 64 KiB)](out/leaderlomania-play-20270101-021604-076421Z.bin)
 – SHA-256 `80515ec29273a8d6e26daf89d3198284f2ca50e3dd2fb9e0b31687cd5ce295cf`.
-An der vorherigen Version am Gerät bestätigt: Editorinseln, Startfeldwahl, Speichern hinter dem Text
-(auch nach Aus- und Einschalten), Kampagne und Speicheraufbau über das Fenster
-`4000`. Der neue Umbau muss am Gerät noch geprüft und seine
-[Balance](#balance) weiter abgestimmt werden.
+An der vorherigen Version am Gerät bestätigt: Editorinseln, Startfeldwahl,
+Speichern hinter dem Text (auch nach Aus- und Einschalten), Kampagne und
+Speicheraufbau über das Fenster `4000`. Zur aktuellen Cart meldete der Nutzer
+am 1. Januar 2027, dass das Spiel rund läuft und der Umbau funktioniert.
+Ein umfassender Playtest und die [Balanceprüfung](#balance) stehen noch aus.
 Die Kampagne speichert nach jeder gewonnenen Insel in
 das Dokument der Textverarbeitung – vorher eine Kopie der Inseltexte notieren.
 Vor dem Einsatz Gerätedaten und OneROM-Inhalt

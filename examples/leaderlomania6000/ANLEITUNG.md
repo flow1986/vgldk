@@ -8,8 +8,8 @@ erforschst Waffen, stellst Truppen auf und besiegst gegnerische Parteien.
 Während du überlegst, läuft die Zeit weiter – mit `G` kannst du pausieren.
 
 Das Spiel ist noch in Entwicklung. Die Bilder zeigen eine ältere
-Version im Z80-Modell, keine Fotos vom GL6000SL. Die Änderungen an
-Rohstoffen und Forschung müssen noch am echten Gerät geprüft werden.
+Version im Z80-Modell, keine Fotos vom GL6000SL. Der Nutzer meldet, dass die
+aktuelle Cart am Gerät rund läuft; ein umfassender Playtest steht noch aus.
 
 ## Schnellstart: die erste Insel
 
