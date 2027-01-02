@@ -67,4 +67,4 @@ Der Nutzer bat um folgende Änderungen:
   `leaderlomania-play-20270101-084445-063763Z.bin`.
 * Die Änderungen wurden in Emulator, Regeltests und Browser geprüft; ein
   physischer GL6000SL-Gerätetest dieser neuen Version ist noch nicht erfolgt.
-* Der Commit und Push dieser Änderungen stehen noch aus.
+* Die Änderungen sind lokal committet; der Push steht noch aus.
