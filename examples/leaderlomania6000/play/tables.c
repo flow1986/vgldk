@@ -84,11 +84,18 @@ static const u8 terrain_minerals[6][4] = {
 	{R_KOHLE, R_EISN, R_SALZ, R_SILBR}
 };
 
+static const u8 alternate_mineral[6] = {
+	R_SILBR, R_SILBR, R_SCHWF, R_GOLD, R_TITAN, R_GOLD
+};
+
 u8 deposit_slot(u8 field, u8 resource) {
 	u8 i, terrain = g.field[field].terrain;
 	if (resource < R_FIRST_MINE) return resource;
-	for (i = 0; i < 4; i++)
-		if (terrain_minerals[terrain][i] == resource) return R_FIRST_MINE + i;
+	for (i = 0; i < 4; i++) {
+		u8 mineral = i == 3 && g.field[field].mineral_variant ?
+			alternate_mineral[terrain] : terrain_minerals[terrain][i];
+		if (mineral == resource) return R_FIRST_MINE + i;
+	}
 	return NOBODY;
 }
 
@@ -125,6 +132,14 @@ const item_t *troop_item(u8 type) {
 
 u8 troop_epoch(u8 type) {
 	return type ? g.start_epoch + (type - 1) / 3 : g.start_epoch;
+}
+
+u8 troop_sprite_index(u8 type) {
+	u8 epoch;
+	if (!type) return NOBODY;
+	epoch = troop_epoch(type);
+	if (epoch > 8) epoch = 8;
+	return (epoch - 1) * 3 + (type - 1) % 3;
 }
 
 u8 troop_men(u8 type) {

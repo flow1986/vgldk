@@ -12,6 +12,7 @@ static const char terrain_codes[] = "WFEGDS";  /* index = terrain */
 static const char *const level_names[] = {"LEICHT", "MITTEL", "SCHWER"};
 
 static u8 selected;  /* row of the current menu */
+static u8 difficulty_save_warning;
 #define IDLE 0xff
 
 #ifdef __EMSCRIPTEN__
@@ -70,7 +71,9 @@ static u8 next_key(void) {
 		if (key == K_OFF) power_off();
 		return key;
 	}
-	if ((key == K_A || key == K_D) && ++repeat_count >=
+	if ((key == K_A || key == K_D || (menu_people_setting &&
+	    (key == K_W || key == K_S || key == K_FAST_W || key == K_FAST_S))) &&
+	    ++repeat_count >=
 #ifdef __EMSCRIPTEN__
 	    25) {
 		repeat_count = 18;
@@ -248,14 +251,20 @@ static u8 campaign_islands(u8 message) {
 		center(82, "(A/D) INSEL   (W/S) LEUTE");
 		center(90, "(ENTER) OK   (ESC) MENUE");
 		touch_begin(TOUCH_ISLAND);
+		menu_people_setting = 1;
 		key = wait_key();
+		menu_people_setting = 0;
 		if (key == K_ESCAPE) return 0;
 		if (key == K_A || key == K_LEFT) island = next_island(island, 2);
 		if (key == K_D || key == K_RIGHT) island = next_island(island, 1);
-		if (key == K_W || key == K_UP)
-			if (setup.people < most) setup.people++;
-		if (key == K_S || key == K_DOWN)
-			if (setup.people > 10) setup.people--;
+		if (key == K_W || key == K_FAST_W || key == K_UP) {
+			u16 step = key == K_FAST_W ? 10 : 1;
+			setup.people = setup.people + step > most ? most : setup.people + step;
+		}
+		if (key == K_S || key == K_FAST_S || key == K_DOWN) {
+			u16 step = key == K_FAST_S ? 10 : 1;
+			setup.people = setup.people > 10 + step ? setup.people - step : 10;
+		}
 		if (key != K_ENTER) continue;
 		setup.custom = 1;
 		setup.island = island;
@@ -430,17 +439,22 @@ static void main_menu(void) {
 #endif
 		item(66, "NETZWERK", 3);
 		menu_buildings();
-		center(76, "MADE BY FLOW86 AND GITHUB COPILOT");
+		center(76, difficulty_save_warning ?
+			"SCHWIERIGKEIT NICHT GESPEICHERT" : "MADE BY FLOW86 AND GITHUB COPILOT");
 		center(83, "DANKE: HOTKEYMUC, KRESP0 UND ALLE");
 		center(90, "VGLDK-MITWIRKENDEN - STIMME: THORSTEN");
 		touch_begin(TOUCH_MAIN);
 		key = wait_key();
 		choose(key, 4);
 		choice = selected;
-		if (choice == 2 && (key == K_A || key == K_LEFT))
+		if (choice == 2 && (key == K_A || key == K_LEFT)) {
 			setup.level = setup.level ? setup.level - 1 : LEVEL_HARD;
-		if (choice == 2 && (key == K_D || key == K_RIGHT || key == K_ENTER))
+			difficulty_save_warning = difficulty_write(setup.level) != SAVE_OK;
+		}
+		if (choice == 2 && (key == K_D || key == K_RIGHT || key == K_ENTER)) {
 			setup.level = setup.level == LEVEL_HARD ? LEVEL_EASY : setup.level + 1;
+			difficulty_save_warning = difficulty_write(setup.level) != SAVE_OK;
+		}
 		if (key != K_ENTER) continue;
 		if (choice == 0 && campaign()) break;
 		if (choice == 1 && editor()) break;
@@ -454,6 +468,8 @@ static void main_menu(void) {
 
 void menu_run(void) __banked {
 	u8 started = 0;
+	u8 stored_level = difficulty_read();
+	if (stored_level <= LEVEL_HARD) setup.level = stored_level;
 	if (setup.campaign && g.result) {
 		setup.campaign = 0;
 		started = campaign_islands(island_finished());

@@ -63,7 +63,9 @@ umfassender Playtest stehen am Gerät noch aus.
 | **Netzwerk** | Noch nicht implementiert. |
 
 Im Menü bestätigen `ENTER` oder die Leertaste; `ESC` geht zurück. Die
-Schwierigkeit gilt auch für Editorinseln und wird nicht gespeichert.
+Schwierigkeit gilt auch für Editorinseln. Sie wird im geöffneten
+Editor-Dokument gespeichert und beim nächsten Start geladen. Ohne Dokument
+kann die Einstellung nicht dauerhaft gespeichert werden.
 
 ## Kampagne und Startfeld
 
@@ -73,7 +75,9 @@ Schwierigkeit gilt auch für Editorinseln und wird nicht gespeichert.
 
 Jede Epoche hat drei Inseln mit einem, zwei oder drei Gegnern. Du bestimmst
 die Reihenfolge: `A`/`D` wechselt die Insel, `W`/`S` verändert die
-eingesetzte Personenzahl. Die Vorschau zeigt vier mal vier Geländefelder:
+eingesetzte Personenzahl einzeln. Mit `SHIFT`+`W`/`S` stellst du sie in
+Zehnerschritten ein; gehaltene Tasten wiederholen die Eingabe. Die Vorschau
+zeigt vier mal vier Geländefelder:
 `W` Wasser, `F` Wald, `E` Ebene, `G` Berg, `D` Wüste, `S` Sumpf.
 
 Du beginnst mit 100 Leuten im Kampagnenvorrat. Nach den drei gewonnenen Inseln
@@ -118,7 +122,10 @@ Land kannst du keine Aufträge für eine eigene Burg vergeben.
 
 ## Leute, Rohstoffe und Gebäude
 
-Freie Leute vermehren sich mit der Zeit. Du verteilst sie auf Aufgaben:
+Freie Leute vermehren sich mit der Zeit. Mindestens **eine Person muss immer
+frei** bleiben. Deshalb kannst du die letzte freie Person weder einer Arbeit
+oder Verteidigung zuweisen noch als Einheit aufstellen. Du verteilst die
+übrigen auf Aufgaben:
 Mehr Personen beschleunigen den jeweiligen Auftrag. Sind Bau oder Forschung
 abgeschlossen, werden die zugewiesenen Personen wieder frei.
 
@@ -274,6 +281,9 @@ machen. Die vollständige Beschreibung steht in der
 | `U` / `H` | Alle Truppen in die Burg zurückholen / Verteidigungsplatz wechseln |
 | `OFF` | Gerät ausschalten |
 
+Sprachansagen melden unter anderem, wenn eine Aktion nicht verfügbar ist,
+freie Leute oder ein Gebäude fehlen oder kein Platz mehr vorhanden ist.
+
 ---
 
 # Nachschlagewerk
@@ -372,6 +382,12 @@ Vorkommen und kann nicht besiedelt werden.
 | Wüste | 60 | 60 | OEL 180, URAN 60 |
 | Sumpf | 150 | 60 | SALZ 60, SILBR 60 |
 
+Das sind Richtwerte der Geländeart: Jedes Anfangsvorkommen liegt zufällig
+zwischen 80 und 120 Prozent des Tabellenwerts. Bei einem Landfeld wird
+zusätzlich mit 20 Prozent Wahrscheinlichkeit das vierte Mineral gegen ein
+geländetypisches Alternativmineral ausgetauscht. Rohstoffvorkommen bleiben
+damit an das Gelände gebunden, sind aber nicht auf jeder Insel gleich.
+
 Beispiel: Für Öl und Uran brauchst du ein Wüstenfeld **und** eine Mine.
 Ein anderes Feld besitzt diese beiden Vorkommen nicht, selbst wenn es eine
 Mine hat. Die erste geeignete Burg mit begrenzten Rohstoffen sorgfältig
@@ -386,15 +402,15 @@ Bis E 4 wird Ausrüstung bei Bedarf direkt bezahlt, ab E 5 vorher in der
 Fabrik gefertigt. `L` bedeutet: Diese Einheit kann Flugzeuge angreifen;
 das macht eine Bodeneinheit nicht selbst flugfähig.
 
-![Die zehn Truppengrafiken des Spiels](screenshots/sprites/truppen.svg)
+![Die Truppengrafiken des Spiels](screenshots/sprites/truppen.svg)
 
-*Das Spiel verwendet MANN und neun wiederverwendete Grafikplätze. Der
-Grafikplatz einer Waffe hängt von der Startepoche der Insel ab.*
+*MANN und eine eigene Grafik für jede der 24 Waffen; die Waffen belegen die
+Grafikplätze lückenlos in ihrer Reihenfolge.*
 
 ![Waffennamen und ihre Grafikplätze nach Startepoche](screenshots/sprites/waffen-zuordnung.svg)
 
-*Beispiel: SCHWERT steht auf einer Insel ab Epoche 1 auf Grafikplatz 4,
-auf einer Insel ab Epoche 2 dagegen auf Grafikplatz 1.*
+*Slot 1 gehört zur ersten Waffe, Slot 24 zur letzten. Jede Waffe behält ihre
+eigene Grafik, auch wenn sie in einer anderen Startepoche verfügbar wird.*
 
 | E | Anzeige (Einheit) | Stärke | Mann | Rezept A | Rezept B |
 |---|---|---:|---:|---|---|

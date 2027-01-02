@@ -10,17 +10,18 @@
 #define AI_JOB_RESEARCH 1
 #define AI_JOB_MINE 2
 #define AI_JOB_FACTORY 3
-#define PLAYER_GRACE 1200u
+#define PLAYER_GRACE 700u
 
 static const u8 jobs[3][4] = {{2, 2, 2, 2}, {4, 3, 3, 3}, {6, 4, 4, 5}};
-static const u8 attack_units[3] = {12, 8, 8};
+static const u8 attack_units[3] = {8, 8, 8};
 static const u8 keep_free[3] = {60, 40, 40};
-static const u16 grace_steps[3] = {900, 600, 600};
+static const u16 grace_steps[3] = {700, 600, 600};
 static const u16 expand_steps[3] = {600, 400, 300};
 
 static u8 self, level;
 
 static u8 smart(void) {
+	if (level == LEVEL_EASY) return random_below(2) == 0;
 	return random_below(3) <= level;
 }
 

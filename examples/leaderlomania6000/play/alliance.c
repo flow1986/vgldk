@@ -95,16 +95,16 @@ static u8 propose(u8 from, u8 to) {
 		*wait = ASK_WAIT * 4;
 		g.asking = from;
 		g.ask_time = ASK_STEPS;
-		g.events |= 1u << EV_ASK;
+		g.events |= 1UL << EV_ASK;
 		return MSG_ASKED;
 	}
 	*wait = ASK_WAIT;
 	if (!accepts(to, from)) {
-		if (from == PLAYER) g.events |= 1u << EV_NO;
+		if (from == PLAYER) g.events |= 1UL << EV_NO;
 		return MSG_DECLINED;
 	}
 	join(from, to);
-	if (from == PLAYER) g.events |= 1u << EV_YES;
+	if (from == PLAYER) g.events |= 1UL << EV_YES;
 	return MSG_ACCEPTED;
 }
 
@@ -116,17 +116,17 @@ u8 alliance_command(u8 party, u8 command, u8 arg) __banked {
 		from = g.asking;
 		g.asking = NOBODY;
 		if (!arg) {
-			g.events |= 1u << EV_NO;
+			g.events |= 1UL << EV_NO;
 			return MSG_DECLINED;
 		}
 		if (!two_sides(party, from)) return MSG_ONE_SIDE;
 		join(party, from);
-		g.events |= 1u << EV_YES;
+		g.events |= 1UL << EV_YES;
 		return MSG_ACCEPTED;
 	}
 	for (p = 0; p < PARTIES; p++)
 		if (p != party && !HOSTILE(p, party)) {
-			if (!HOSTILE(p, PLAYER) && party != PLAYER) g.events |= 1u << EV_BROKEN;
+			if (!HOSTILE(p, PLAYER) && party != PLAYER) g.events |= 1UL << EV_BROKEN;
 			leave(party);
 			return MSG_OK;
 		}

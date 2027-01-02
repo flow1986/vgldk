@@ -23,7 +23,13 @@ void ui_init(void) __banked {
 static void report(u8 message) {
 	ui.message = message;
 	ui.message_time = message ? MESSAGE_LOOPS : 0;
-	if (message == MSG_NO_RESOURCES) g.events |= 1u << EV_NO_RESOURCES;
+	if (message == MSG_NO_RESOURCES) g.events |= 1UL << EV_NO_RESOURCES;
+	else if (message == MSG_NO_PEOPLE) g.events |= 1UL << EV_NO_PEOPLE;
+	else if (message == MSG_NO_BUILDING || message == MSG_NEEDS_LAB)
+		g.events |= 1UL << EV_BUILDING_REQUIRED;
+	else if (message == MSG_FULL) g.events |= 1UL << EV_NO_SPACE;
+	else if (message == MSG_NO_DESIGN || message == MSG_NOT_POSSIBLE)
+		g.events |= 1UL << EV_UNAVAILABLE;
 }
 
 static u8 command(u8 cmd, u8 arg) {
@@ -79,7 +85,8 @@ u8 item_visible(u8 item) __banked {
 	}
 	case SCREEN_FACTORY:
 		if (!c->health[B_FACTORY]) return 0;
-		return item == c->product || (researched(c, item) && recipe_possible(ui.sector,
+		return item == c->product || (design_epoch(item) >= 5 &&
+			researched(c, item) && recipe_possible(ui.sector,
 			design_item(item)->recipe[(c->recipe_b >> item) & 1]));
 	}
 	return researched(c, item);     /* blueprints */

@@ -8,6 +8,7 @@
 
 typedef unsigned char u8;
 typedef unsigned short u16;
+typedef unsigned long u32;
 
 #define FIELDS 16
 #define PARTIES 4
@@ -135,6 +136,10 @@ typedef unsigned short u16;
 #define EV_BUILT 13
 #define EV_DEPLETED 14
 #define EV_DEFEAT 15
+#define EV_UNAVAILABLE 16
+#define EV_NO_PEOPLE 17
+#define EV_BUILDING_REQUIRED 18
+#define EV_NO_SPACE 19
 #define DEPLETED_STEPS 8    /* how long the message stays */
 
 #define RESULT_NONE 0
@@ -160,6 +165,7 @@ typedef struct {
 
 typedef struct {
 	u8 terrain;
+	u8 mineral_variant;
 	u8 deposit[DEPOSIT_SLOTS];
 	u8 builder;         /* party building a castle with troops */
 	u8 site_progress;
@@ -171,7 +177,7 @@ typedef struct {
 typedef struct {
 	u8 start_epoch;
 	u16 steps;
-	u16 events;         /* pending speech for the local player */
+	u32 events;         /* pending speech for the local player */
 	u8 result;
 	u8 rocket_party, rocket_target, rocket_time;
 	u8 dirty;
@@ -212,6 +218,7 @@ const item_t *troop_item(u8 type);
 u8 troop_epoch(u8 type);
 u8 troop_men(u8 type);
 u8 design_of_troop(u8 type);
+u8 troop_sprite_index(u8 type);
 u8 weapon_hits_air(const item_t *item);
 u16 field_units(u8 field, u8 party);
 

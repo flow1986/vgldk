@@ -30,9 +30,10 @@ SCREEN_SCANS = {1: 0x2e, 2: 0x3c, 3: 0x0b, 4: 0x13, 5: 0x0e, 6: 0x26, 7: 0x03, 8
 W, S, A, D = 0x3a, 0x2c, 0x24, 0x34
 K_J, K_N = 0x15, 0x36
 # offsets in game_t (SDCC does not pad)
-G_TEAM, G_ASKING, G_ASK_TIME, G_CASTLE = 12, 24, 25, 26 + 16 * 42
-G_PLAYER_WAIT = 2890  # behind the troops at the end of game_t
-G_LEVEL, G_FIELD, FIELD_SIZE, CASTLE_SIZE = 16, 26, 42, 97
+G_TEAM, G_ASKING, G_ASK_TIME, G_CASTLE = 14, 26, 27, 28 + 16 * 43
+G_PLAYER_WAIT = 2908  # behind the troops at the end of game_t
+G_LEVEL, G_FIELD, FIELD_SIZE, CASTLE_SIZE = 18, 28, 43, 97
+G_RESULT = 7
 ENTER = 0x3d
 RAM_BANK = 0x2000
 SETUP_CAMPAIGN = 8          # custom, opponents, level, epoch, people, ai_people
@@ -323,7 +324,7 @@ class PlayCartTest(unittest.TestCase):
                 m.cpu.memory[symbols["_ui"] + 10] = 3
                 m.cpu.memory[troops + aircraft] = 1
                 m.cpu.memory[troops + 10 + shooter] = 99
-                m.run_loops(250)
+                m.run_loops(500)
                 self.assertEqual(m.cpu.memory[troops + aircraft], 0,
                                  (shooter, aircraft))
                 arena = symbols["_stack_arena"]
@@ -352,7 +353,7 @@ class PlayCartTest(unittest.TestCase):
             m.run_loops(4400)
             counts.append(m.steps() - start)
             self.assertEqual(m.byte("ui", 9), 2)
-        self.assertEqual(counts, [4, 7, 22])
+        self.assertEqual(counts, [4, 7, 11])
 
     def test_cursor_repeat_is_independent_of_game_speed(self):
         positions = []
@@ -381,8 +382,8 @@ class PlayCartTest(unittest.TestCase):
         self.assertEqual(m.screen(), 0)
         self.assertEqual(m.bank, 0)
         self.assertIn(1, m.banks_seen)
-        self.assertTrue(m.text(44, 2, "DU"))
-        self.assertTrue(m.text(72, 2, "EPO:1"))
+        self.assertTrue(m.text(44, 2, "EPO:"))
+        self.assertTrue(m.text(64, 2, "01"))
         self.assertTrue(m.text(136, 2, "ANDERE"))
 
     def test_every_screen_and_key_uses_the_banks_safely(self):
@@ -575,7 +576,7 @@ class PlayCartTest(unittest.TestCase):
         m = Machine()
         g = symbols["_g"]
         # leave one unit of wood or stone under the player's castle
-        deposit = g + 26 + 1
+        deposit = g + G_FIELD + 2
         self.assertTrue(m.cpu.memory[deposit] or m.cpu.memory[deposit + 1])
         name = "HOLZ" if m.cpu.memory[deposit] else "STEN"
         m.cpu.memory[deposit + (name == "STEN")] = 1
@@ -592,15 +593,16 @@ class PlayCartTest(unittest.TestCase):
 
     def test_event_bits_play_their_sentence(self):
         # EV_ bit of lm.h -> sample: request, broken, built, depleted, defeat
-        for event, sample in ((11, 15), (12, 16), (13, 17), (14, 14), (15, 18)):
+        for event, sample in ((11, 15), (12, 16), (13, 17), (14, 14), (15, 18),
+                              (16, 19), (17, 20), (18, 21), (19, 22)):
             m = Machine()
             events = symbols["_g"] + 3
-            m.cpu.memory[events + 1] = 1 << (event - 8)
+            m.cpu.memory[events + event // 8] = 1 << (event % 8)
             m.run_loops(3)
             buffer = symbols["_speech_buffer"]
             self.assertEqual(bytes(m.cpu.memory[buffer:buffer + len(samples[sample])]),
                              samples[sample])
-            self.assertEqual(m.cpu.memory[events + 1], 0)
+            self.assertEqual(m.cpu.memory[events + event // 8], 0)
 
     def test_speech_is_copied_from_the_window(self):
         m = Machine()
@@ -672,11 +674,40 @@ class MenuTest(unittest.TestCase):
         m.press(K_ESCAPE)
         m.start_test_island()
         self.assertEqual([self.game(m, G_LEVEL + p) for p in range(4)], [2] * 4)
-        self.assertTrue(m.text(72, 2, "EPO:1"))
-        m.cpu.memory[symbols["_g"] + 5] = 1        # game won
+        self.assertTrue(m.text(44, 2, "EPO:"))
+        self.assertTrue(m.text(64, 2, "01"))
+        m.cpu.memory[symbols["_g"] + G_RESULT] = 1  # game won
         m.press(ENTER)
         self.assertTrue(m.text(104, 24, "KAMPAGNE"))
         self.assertTrue(m.text(138, 52, "SCHWER"))
+
+    def test_difficulty_is_saved_in_and_loaded_from_the_document(self):
+        m = Machine(b"Eigene Insel\r", menu=True)
+        m.press(S)
+        m.press(S)
+        m.press(D)
+        saved = b"Eigene Insel\rSCHWIERIGKEIT 1\r"
+        self.assertEqual(m.document(), saved)
+        later = Machine(saved, menu=True)
+        self.assertTrue(later.text(138, 52, "MITTEL"))
+
+        existing = Machine(b"SCHWIERIGKEIT 2\r", menu=True)
+        existing.press(S)
+        existing.press(S)
+        existing.press(D)
+        self.assertEqual(existing.document(), b"SCHWIERIGKEIT 0\r")
+
+    def test_campaign_population_shift_increases_by_ten(self):
+        m = Machine(menu=True)
+        m.press(ENTER)
+        self.assertTrue(m.text(156, 58, "033"))
+        m.press(0x06, W)                         # either physical Shift key
+        self.assertTrue(m.text(156, 58, "043"))
+        m.keys = {W}
+        m.run_loops(650)
+        m.keys = set()
+        m.run_loops(2)
+        self.assertTrue(m.text(156, 58, "045"))
 
     def test_start_in_the_document_bank_switches_away_first(self):
         m = Machine(self.ISLANDS, menu=True, ram_bank=3)
@@ -686,8 +717,8 @@ class MenuTest(unittest.TestCase):
         """From the island screen: place, then force the result (1 won, 2 lost)."""
         for _ in range(3):
             m.press(ENTER)
-        self.assertTrue(m.text(72, 2, "EPO:"))
-        m.cpu.memory[symbols["_g"] + 5] = result
+        self.assertTrue(m.text(44, 2, "EPO:"))
+        m.cpu.memory[symbols["_g"] + G_RESULT] = result
         m.press(ENTER)
 
     @staticmethod
@@ -711,7 +742,7 @@ class MenuTest(unittest.TestCase):
                         for f, o in enumerate(self.castle_owners(m)) if o != 0xff)
         self.assertEqual(people, [27, 34])          # base 21 + half of 34 - 21
         self.assert_document_untouched(m)
-        m.cpu.memory[symbols["_g"] + 5] = 1
+        m.cpu.memory[symbols["_g"] + G_RESULT] = 1
         m.press(ENTER)
         self.assertTrue(m.text(98, 23, "GESPEICHERT"))
         self.assertTrue(m.text(120, 16, "02"))
@@ -819,7 +850,8 @@ class MenuTest(unittest.TestCase):
         self.assertEqual(m.word(symbols["_g"] + castle + 2), 80)
         terrain = [self.game(m, G_FIELD + f * FIELD_SIZE) for f in range(16)]
         self.assertEqual(terrain, [1] + [0] * 14 + [2])
-        self.assertTrue(m.text(72, 2, "EPO:3"))
+        self.assertTrue(m.text(44, 2, "EPO:"))
+        self.assertTrue(m.text(64, 2, "03"))
         for _ in range(5):
             m.run_loops(600)
         self.assert_document_untouched(m)
@@ -844,7 +876,8 @@ class MenuTest(unittest.TestCase):
         self.assertEqual(owners[wanted], 0)
         self.assertEqual(owners[5], 0xff)           # water stays empty
         self.assertEqual(sorted(o for o in owners if o != 0xff), [0, 1, 2, 3])
-        self.assertTrue(m.text(72, 2, "EPO:1"))
+        self.assertTrue(m.text(44, 2, "EPO:"))
+        self.assertTrue(m.text(64, 2, "01"))
 
 
 if __name__ == "__main__":

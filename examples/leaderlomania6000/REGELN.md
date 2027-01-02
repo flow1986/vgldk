@@ -43,21 +43,22 @@ Vorschläge.
 
 ### Schwierigkeitsgrad
 
-Er wird später global im Hauptmenü gewählt und gilt für eine ganze Kampagne
-und für Gefechte auf eigenen Karten. Er ändert nur den Computer, nicht die
-Regeln.
+Er wird im Hauptmenü gewählt und gilt für eine ganze Kampagne und für
+Gefechte auf eigenen Karten. Er ändert nur den Computer, nicht die Regeln.
+Der Wert wird im geöffneten Editor-Dokument gespeichert und beim nächsten
+Start geladen; ohne Dokument kann er nicht dauerhaft gespeichert werden.
 
 | | leicht | mittel | schwer |
 |---|---|---|---|
-| gute Entscheidung | 1 von 3 | 2 von 3 | 3 von 3 |
+| gute Entscheidung | 1 von 2 | 2 von 3 | immer |
 | Leute je Bau/Forschung/Rohstoff/Fabrik | 2/2/2/2 | 4/3/3/3 | 6/4/4/5 |
 | Leute, die zu Hause bleiben | 60 | 40 | 40 |
-| Angriff ab Einheiten | 12 | 8 | 8 |
-| erster Angriff ab Schritt | 900 | 600 | 600 |
+| Angriff ab Einheiten | 8 | 8 | 8 |
+| erster Angriff ab Schritt | 700 | 600 | 600 |
 | Besiedeln ab Schritt | 600 | 400 | 300 |
 
-Leichte Gegner greifen den Spieler erst ab Schritt 1200 an und bevorzugen
-andere Ziele.
+Mindestens eine Person bleibt in jeder eigenen Burg frei. Leichte Gegner
+greifen den Spieler frühestens ab Schritt 700 an und bevorzugen andere Ziele.
 
 ## 2. Epochen
 
@@ -129,6 +130,10 @@ vom Gelände ab:
 | Gebirge | Titan, Kristall |
 | Wüste | Öl, Uran |
 | Sumpf | Salz, Silber |
+
+Die Anfangsmengen folgen den Geländerichtwerten, werden aber auf 80–120 %
+variiert. Mit 20 % Wahrscheinlichkeit ersetzt ein geländetypisches
+Alternativmineral das vierte Mineral eines Landfelds.
 
 **Ziel für Karten und Rezepte:** Jedes Landfeld soll für jede auf seiner
 Insel erreichbare Epoche mindestens zwei Angriffswaffen und entweder die

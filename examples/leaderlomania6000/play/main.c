@@ -11,7 +11,7 @@
 #define AI_INTERVAL 8           /* game steps between two AI decisions */
 #define BLINK_LOOPS 250
 /* Slower game steps without changing keyboard or cursor timing. */
-static const u16 step_loops[3] = {1100, 600, 200};
+static const u16 step_loops[3] = {1100, 600, 400};
 
 #define SPEECH_STATE1 0xf97a
 #define SPEECH_STATE2 0xf97e
@@ -19,8 +19,8 @@ static const u16 step_loops[3] = {1100, 600, 200};
 #define SPEECH_END 0xf983
 #define SPEECH_BUFFER 360
 /* Sample table at a fixed address in page 0, written by build_play_image.py */
-#define SAMPLE_TABLE 0x7000
-#define SAMPLE_UGH 16
+#define SAMPLE_TABLE 0x6400
+#define SAMPLE_UGH 20
 
 #ifdef RAM_DIAG
 #define K_DIAG 39
@@ -42,7 +42,7 @@ u8 audio_active;
 u16 audio_end;
 static u16 saved_pos, saved_end, saved_state2;
 
-u8 held_key, key_pending, key_released;
+u8 held_key, key_pending, key_released, menu_people_setting;
 u16 repeat_count;
 static u16 step_clock, blink_clock, combat_clock;
 static u8 noise;
@@ -264,8 +264,10 @@ u8 read_key(void) {
 	if (pressed(0x1e)) return K_CURSOR_SPEED;
 	if (pressed(0x3e)) return K_FACTORY;
 	if (pressed(0x25)) return K_BLUEPRINTS;
-	if (pressed(0x3a)) return counting_screen() && shifted() ? K_FAST_W : K_W;
-	if (pressed(0x2c)) return counting_screen() && shifted() ? K_FAST_S : K_S;
+	if (pressed(0x3a)) return (counting_screen() ||
+		menu_people_setting) && shifted() ? K_FAST_W : K_W;
+	if (pressed(0x2c)) return (counting_screen() ||
+		menu_people_setting) && shifted() ? K_FAST_S : K_S;
 	if (pressed(0x24)) return ui.screen == SCREEN_RESOURCES && shifted() ? K_FAST_A : K_A;
 	if (pressed(0x34)) return ui.screen == SCREEN_RESOURCES && shifted() ? K_FAST_D : K_D;
 	if (pressed(0x1d)) return K_NEXT;
@@ -377,19 +379,20 @@ void audio_poll(void) {
 
 /* Most urgent message first; combat noises only when nothing is waiting. */
 static void speak(void) {
-	static const u8 priority[16] = {
+	static const u8 priority[20] = {
 		EV_VICTORY, EV_DEFEAT, EV_ROCKET, EV_BROKEN, EV_ASK, EV_NO, EV_YES, EV_LOST,
 		EV_CONQUERED, EV_ATTACK, EV_TOWER, EV_TECH, EV_DESIGN, EV_BUILT,
-		EV_DEPLETED, EV_NO_RESOURCES
+		EV_DEPLETED, EV_NO_RESOURCES, EV_NO_PEOPLE, EV_BUILDING_REQUIRED,
+		EV_NO_SPACE, EV_UNAVAILABLE
 	};
 	u8 i, event, sound;
 	audio_poll();
 	if (audio_active) return;
 	if (g.events) {
-		for (i = 0; i < 16; i++) {
+		for (i = 0; i < 20; i++) {
 			event = priority[i];
-			if (!(g.events & (1u << event))) continue;
-			if (audio_start(event)) g.events &= ~(1u << event);
+			if (!(g.events & (1UL << event))) continue;
+			if (audio_start(event)) g.events &= ~(1UL << event);
 			return;
 		}
 		g.events = 0;

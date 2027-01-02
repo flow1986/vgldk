@@ -31,6 +31,8 @@ def sprite_rows(source, name, count):
     data = initializer(source, name)
     data = re.sub(r"/\*.*?\*/|//[^\n]*", "", data, flags=re.S)
     rows = re.findall(r"\{([^{}]+)\}", data)
+    if not rows:
+        rows = [data.strip()[1:-1]]
     result = []
     for row in rows:
         values = row.split(",")
@@ -102,41 +104,39 @@ def buildings(rows):
     return finish(parts)
 
 
-def troops(rows):
-    parts = header(650, "Truppen-Sprites",
-                   "MANN und die neun wiederverwendeten relativen Truppen-Slots.")
+def troops(man, rows, items):
+    parts = header(1130, "Truppen-Sprites",
+                   "MANN und je eine eindeutige Sprite-Grafik für jede der 24 Waffen.")
     parts += [text(35, 50, "TRUPPEN-SPRITES", 34, weight="bold"),
-              text(35, 85, "Original-Sprites, 8 × 8 Pixel; Slot abhängig von der Startepoche", 22)]
-    for index, row in enumerate(rows):
-        x = 96 + (index % 5) * 225
-        y = 135 + (index // 5) * 190
-        parts.append(sprite(x, y, row, 12))
-        parts.append(text(x + 48, y + 130, "MANN" if index == 0 else f"SLOT {index}",
-                          24, "middle", "bold"))
-    parts += [
-        text(35, 560, "MANN ist unbewaffnet. Slots 1–3: Startepoche; 4–6: nächste Epoche;", 22),
-        text(35, 595, "7–9: übernächste Epoche. Zuordnung der Waffen siehe Waffenübersicht.", 22),
-    ]
+              text(35, 85, "Original-Sprites, 8 × 8 Pixel; ein Grafikplatz je Waffe", 22)]
+    parts += [sprite(556, 125, man, 10), text(596, 225, "MANN", 22, "middle", "bold")]
+    for epoch in range(8):
+        y = 270 + epoch * 105
+        parts.append(text(35, y + 50, f"Epoche {epoch + 1}", 22, weight="bold"))
+        for col in range(3):
+            index = epoch * 3 + col
+            x = 220 + col * 300
+            parts.append(sprite(x, y, rows[index], 9))
+            parts.append(text(x + 90, y + 50, f"SLOT {index + 1}", 16, weight="bold"))
+            parts.append(text(x + 155, y + 50, items[index], 20, weight="bold"))
     return finish(parts)
 
 
 def weapons(items):
-    parts = header(1080, "Waffen und Sprite-Slots",
-                   "Waffen je Epoche und die möglichen Slots für verschiedene Startepochen.")
+    parts = header(1030, "Waffen und Sprite-Slots",
+                   "Alle 24 Waffen mit ihrem je eigenen Sprite-Platz in der Reihenfolge des Spiels.")
     parts += [text(35, 50, "WAFFEN UND SPRITE-SLOTS", 34, weight="bold"),
-              text(35, 85, "Waffenname wie im Spiel; Start = Startepoche der Insel", 22)]
+              text(35, 85, "Die Slots sind lückenlos und jeder Waffenname belegt genau einen Platz.", 22)]
     for col in range(3):
-        parts.append(text(225 + col * 325, 128, f"Waffe {col + 1}", 25, weight="bold"))
+        parts.append(text(225 + col * 325, 128, f"SLOT / WAFFE {col + 1}", 25, weight="bold"))
     for epoch in range(1, 9):
         y = 155 + (epoch - 1) * 105
         parts.append(text(35, y + 27, f"Epoche {epoch}", 22, weight="bold"))
         for col in range(3):
             x = 225 + col * 325
-            parts.append(text(x, y + 27, items[(epoch - 1) * 3 + col], 23, weight="bold"))
-            for line, start in enumerate(range(max(1, epoch - 2), epoch + 1)):
-                slot = (epoch - start) * 3 + col + 1
-                parts.append(text(x, y + 49 + line * 20, f"Start {start}: Slot {slot}", 17))
-    parts.append(text(35, 1040, "Ein Slot wird für verschiedene Waffen wiederverwendet; kein eigener Sprite je Waffe.", 21))
+            index = (epoch - 1) * 3 + col
+            parts.append(text(x, y + 27, f"{index + 1:02}  {items[index]}", 23, weight="bold"))
+    parts.append(text(35, 1005, "Slot 1 ist die erste Waffe, Slot 24 die letzte; kein Slot wird wiederverwendet.", 21))
     return finish(parts)
 
 
@@ -148,7 +148,10 @@ def main():
     tables = (PLAY / "tables.c").read_text(encoding="utf-8")
     images = {
         "gebaeude.svg": buildings(sprite_rows(draw, "building_sprites", 32)),
-        "truppen.svg": troops(sprite_rows(draw, "sprites", 10)),
+        "truppen.svg": troops(
+            sprite_rows(draw, "man_sprite", 1)[0],
+            sprite_rows(draw, "weapon_sprites", 24),
+            names(tables, "weapons", 24)),
         "waffen-zuordnung.svg": weapons(names(tables, "weapons", 24)),
     }
     for filename, image in images.items():

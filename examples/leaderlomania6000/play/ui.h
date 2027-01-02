@@ -87,6 +87,7 @@ u8 item_count(void);
 /* keyboard and speech state of the main loop, shared with the menu */
 extern u8 held_key, key_pending, key_released;
 extern u16 repeat_count;
+extern u8 menu_people_setting;
 u8 read_key(void);
 void audio_poll(void);
 void power_off(void);
@@ -115,6 +116,11 @@ u8 save_read(campaign_t *c) __banked;   /* fills c when SAVE_FOUND */
 #define SAVE_FAILED 4                   /* did not read back */
 u8 save_write(const campaign_t *c) __banked;    /* appends or replaces the save */
 u8 find_island(u8 wanted) __banked;     /* count; loads one into setup */
+#define PREF_NO_DOCUMENT 1
+#define PREF_FULL 2
+#define PREF_FAILED 3
+u8 difficulty_read(void) __banked;      /* NOBODY if no valid setting is stored */
+u8 difficulty_write(u8 level) __banked;
 
 /* bank 2 */
 void menu_run(void) __banked;       /* returns with a new game set up */

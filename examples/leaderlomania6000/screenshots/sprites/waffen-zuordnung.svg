@@ -1,108 +1,45 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="180mm" height="162mm" viewBox="0 0 1200 1080">
+<svg xmlns="http://www.w3.org/2000/svg" width="180mm" height="154.5mm" viewBox="0 0 1200 1030">
 <title>Waffen und Sprite-Slots</title>
-<desc>Waffen je Epoche und die möglichen Slots für verschiedene Startepochen.</desc>
+<desc>Alle 24 Waffen mit ihrem je eigenen Sprite-Platz in der Reihenfolge des Spiels.</desc>
 <rect width="100%" height="100%" fill="white"/>
 <g font-family="DejaVu Sans, Arial, sans-serif" fill="#111">
 <text x="35" y="50" font-size="34" text-anchor="start" font-weight="bold" fill="#111">WAFFEN UND SPRITE-SLOTS</text>
-<text x="35" y="85" font-size="22" text-anchor="start" font-weight="normal" fill="#111">Waffenname wie im Spiel; Start = Startepoche der Insel</text>
-<text x="225" y="128" font-size="25" text-anchor="start" font-weight="bold" fill="#111">Waffe 1</text>
-<text x="550" y="128" font-size="25" text-anchor="start" font-weight="bold" fill="#111">Waffe 2</text>
-<text x="875" y="128" font-size="25" text-anchor="start" font-weight="bold" fill="#111">Waffe 3</text>
+<text x="35" y="85" font-size="22" text-anchor="start" font-weight="normal" fill="#111">Die Slots sind lückenlos und jeder Waffenname belegt genau einen Platz.</text>
+<text x="225" y="128" font-size="25" text-anchor="start" font-weight="bold" fill="#111">SLOT / WAFFE 1</text>
+<text x="550" y="128" font-size="25" text-anchor="start" font-weight="bold" fill="#111">SLOT / WAFFE 2</text>
+<text x="875" y="128" font-size="25" text-anchor="start" font-weight="bold" fill="#111">SLOT / WAFFE 3</text>
 <text x="35" y="182" font-size="22" text-anchor="start" font-weight="bold" fill="#111">Epoche 1</text>
-<text x="225" y="182" font-size="23" text-anchor="start" font-weight="bold" fill="#111">STEIN</text>
-<text x="225" y="204" font-size="17" text-anchor="start" font-weight="normal" fill="#111">Start 1: Slot 1</text>
-<text x="550" y="182" font-size="23" text-anchor="start" font-weight="bold" fill="#111">KEULE</text>
-<text x="550" y="204" font-size="17" text-anchor="start" font-weight="normal" fill="#111">Start 1: Slot 2</text>
-<text x="875" y="182" font-size="23" text-anchor="start" font-weight="bold" fill="#111">SCHLEUDR</text>
-<text x="875" y="204" font-size="17" text-anchor="start" font-weight="normal" fill="#111">Start 1: Slot 3</text>
+<text x="225" y="182" font-size="23" text-anchor="start" font-weight="bold" fill="#111">01  STEIN</text>
+<text x="550" y="182" font-size="23" text-anchor="start" font-weight="bold" fill="#111">02  KEULE</text>
+<text x="875" y="182" font-size="23" text-anchor="start" font-weight="bold" fill="#111">03  SCHLEUDR</text>
 <text x="35" y="287" font-size="22" text-anchor="start" font-weight="bold" fill="#111">Epoche 2</text>
-<text x="225" y="287" font-size="23" text-anchor="start" font-weight="bold" fill="#111">SCHWERT</text>
-<text x="225" y="309" font-size="17" text-anchor="start" font-weight="normal" fill="#111">Start 1: Slot 4</text>
-<text x="225" y="329" font-size="17" text-anchor="start" font-weight="normal" fill="#111">Start 2: Slot 1</text>
-<text x="550" y="287" font-size="23" text-anchor="start" font-weight="bold" fill="#111">AXT</text>
-<text x="550" y="309" font-size="17" text-anchor="start" font-weight="normal" fill="#111">Start 1: Slot 5</text>
-<text x="550" y="329" font-size="17" text-anchor="start" font-weight="normal" fill="#111">Start 2: Slot 2</text>
-<text x="875" y="287" font-size="23" text-anchor="start" font-weight="bold" fill="#111">STRWAGEN</text>
-<text x="875" y="309" font-size="17" text-anchor="start" font-weight="normal" fill="#111">Start 1: Slot 6</text>
-<text x="875" y="329" font-size="17" text-anchor="start" font-weight="normal" fill="#111">Start 2: Slot 3</text>
+<text x="225" y="287" font-size="23" text-anchor="start" font-weight="bold" fill="#111">04  SCHWERT</text>
+<text x="550" y="287" font-size="23" text-anchor="start" font-weight="bold" fill="#111">05  AXT</text>
+<text x="875" y="287" font-size="23" text-anchor="start" font-weight="bold" fill="#111">06  STRWAGEN</text>
 <text x="35" y="392" font-size="22" text-anchor="start" font-weight="bold" fill="#111">Epoche 3</text>
-<text x="225" y="392" font-size="23" text-anchor="start" font-weight="bold" fill="#111">PIKE</text>
-<text x="225" y="414" font-size="17" text-anchor="start" font-weight="normal" fill="#111">Start 1: Slot 7</text>
-<text x="225" y="434" font-size="17" text-anchor="start" font-weight="normal" fill="#111">Start 2: Slot 4</text>
-<text x="225" y="454" font-size="17" text-anchor="start" font-weight="normal" fill="#111">Start 3: Slot 1</text>
-<text x="550" y="392" font-size="23" text-anchor="start" font-weight="bold" fill="#111">REITER</text>
-<text x="550" y="414" font-size="17" text-anchor="start" font-weight="normal" fill="#111">Start 1: Slot 8</text>
-<text x="550" y="434" font-size="17" text-anchor="start" font-weight="normal" fill="#111">Start 2: Slot 5</text>
-<text x="550" y="454" font-size="17" text-anchor="start" font-weight="normal" fill="#111">Start 3: Slot 2</text>
-<text x="875" y="392" font-size="23" text-anchor="start" font-weight="bold" fill="#111">KATAPULT</text>
-<text x="875" y="414" font-size="17" text-anchor="start" font-weight="normal" fill="#111">Start 1: Slot 9</text>
-<text x="875" y="434" font-size="17" text-anchor="start" font-weight="normal" fill="#111">Start 2: Slot 6</text>
-<text x="875" y="454" font-size="17" text-anchor="start" font-weight="normal" fill="#111">Start 3: Slot 3</text>
+<text x="225" y="392" font-size="23" text-anchor="start" font-weight="bold" fill="#111">07  PIKE</text>
+<text x="550" y="392" font-size="23" text-anchor="start" font-weight="bold" fill="#111">08  REITER</text>
+<text x="875" y="392" font-size="23" text-anchor="start" font-weight="bold" fill="#111">09  KATAPULT</text>
 <text x="35" y="497" font-size="22" text-anchor="start" font-weight="bold" fill="#111">Epoche 4</text>
-<text x="225" y="497" font-size="23" text-anchor="start" font-weight="bold" fill="#111">LANGBOG</text>
-<text x="225" y="519" font-size="17" text-anchor="start" font-weight="normal" fill="#111">Start 2: Slot 7</text>
-<text x="225" y="539" font-size="17" text-anchor="start" font-weight="normal" fill="#111">Start 3: Slot 4</text>
-<text x="225" y="559" font-size="17" text-anchor="start" font-weight="normal" fill="#111">Start 4: Slot 1</text>
-<text x="550" y="497" font-size="23" text-anchor="start" font-weight="bold" fill="#111">RITTER</text>
-<text x="550" y="519" font-size="17" text-anchor="start" font-weight="normal" fill="#111">Start 2: Slot 8</text>
-<text x="550" y="539" font-size="17" text-anchor="start" font-weight="normal" fill="#111">Start 3: Slot 5</text>
-<text x="550" y="559" font-size="17" text-anchor="start" font-weight="normal" fill="#111">Start 4: Slot 2</text>
-<text x="875" y="497" font-size="23" text-anchor="start" font-weight="bold" fill="#111">RAMMBOCK</text>
-<text x="875" y="519" font-size="17" text-anchor="start" font-weight="normal" fill="#111">Start 2: Slot 9</text>
-<text x="875" y="539" font-size="17" text-anchor="start" font-weight="normal" fill="#111">Start 3: Slot 6</text>
-<text x="875" y="559" font-size="17" text-anchor="start" font-weight="normal" fill="#111">Start 4: Slot 3</text>
+<text x="225" y="497" font-size="23" text-anchor="start" font-weight="bold" fill="#111">10  LANGBOG</text>
+<text x="550" y="497" font-size="23" text-anchor="start" font-weight="bold" fill="#111">11  RITTER</text>
+<text x="875" y="497" font-size="23" text-anchor="start" font-weight="bold" fill="#111">12  RAMMBOCK</text>
 <text x="35" y="602" font-size="22" text-anchor="start" font-weight="bold" fill="#111">Epoche 5</text>
-<text x="225" y="602" font-size="23" text-anchor="start" font-weight="bold" fill="#111">TRIBOCK</text>
-<text x="225" y="624" font-size="17" text-anchor="start" font-weight="normal" fill="#111">Start 3: Slot 7</text>
-<text x="225" y="644" font-size="17" text-anchor="start" font-weight="normal" fill="#111">Start 4: Slot 4</text>
-<text x="225" y="664" font-size="17" text-anchor="start" font-weight="normal" fill="#111">Start 5: Slot 1</text>
-<text x="550" y="602" font-size="23" text-anchor="start" font-weight="bold" fill="#111">MUSKETE</text>
-<text x="550" y="624" font-size="17" text-anchor="start" font-weight="normal" fill="#111">Start 3: Slot 8</text>
-<text x="550" y="644" font-size="17" text-anchor="start" font-weight="normal" fill="#111">Start 4: Slot 5</text>
-<text x="550" y="664" font-size="17" text-anchor="start" font-weight="normal" fill="#111">Start 5: Slot 2</text>
-<text x="875" y="602" font-size="23" text-anchor="start" font-weight="bold" fill="#111">KUERASS</text>
-<text x="875" y="624" font-size="17" text-anchor="start" font-weight="normal" fill="#111">Start 3: Slot 9</text>
-<text x="875" y="644" font-size="17" text-anchor="start" font-weight="normal" fill="#111">Start 4: Slot 6</text>
-<text x="875" y="664" font-size="17" text-anchor="start" font-weight="normal" fill="#111">Start 5: Slot 3</text>
+<text x="225" y="602" font-size="23" text-anchor="start" font-weight="bold" fill="#111">13  TRIBOCK</text>
+<text x="550" y="602" font-size="23" text-anchor="start" font-weight="bold" fill="#111">14  MUSKETE</text>
+<text x="875" y="602" font-size="23" text-anchor="start" font-weight="bold" fill="#111">15  KUERASS</text>
 <text x="35" y="707" font-size="22" text-anchor="start" font-weight="bold" fill="#111">Epoche 6</text>
-<text x="225" y="707" font-size="23" text-anchor="start" font-weight="bold" fill="#111">KANONE</text>
-<text x="225" y="729" font-size="17" text-anchor="start" font-weight="normal" fill="#111">Start 4: Slot 7</text>
-<text x="225" y="749" font-size="17" text-anchor="start" font-weight="normal" fill="#111">Start 5: Slot 4</text>
-<text x="225" y="769" font-size="17" text-anchor="start" font-weight="normal" fill="#111">Start 6: Slot 1</text>
-<text x="550" y="707" font-size="23" text-anchor="start" font-weight="bold" fill="#111">DRAGONER</text>
-<text x="550" y="729" font-size="17" text-anchor="start" font-weight="normal" fill="#111">Start 4: Slot 8</text>
-<text x="550" y="749" font-size="17" text-anchor="start" font-weight="normal" fill="#111">Start 5: Slot 5</text>
-<text x="550" y="769" font-size="17" text-anchor="start" font-weight="normal" fill="#111">Start 6: Slot 2</text>
-<text x="875" y="707" font-size="23" text-anchor="start" font-weight="bold" fill="#111">GATLING</text>
-<text x="875" y="729" font-size="17" text-anchor="start" font-weight="normal" fill="#111">Start 4: Slot 9</text>
-<text x="875" y="749" font-size="17" text-anchor="start" font-weight="normal" fill="#111">Start 5: Slot 6</text>
-<text x="875" y="769" font-size="17" text-anchor="start" font-weight="normal" fill="#111">Start 6: Slot 3</text>
+<text x="225" y="707" font-size="23" text-anchor="start" font-weight="bold" fill="#111">16  KANONE</text>
+<text x="550" y="707" font-size="23" text-anchor="start" font-weight="bold" fill="#111">17  DRAGONER</text>
+<text x="875" y="707" font-size="23" text-anchor="start" font-weight="bold" fill="#111">18  GATLING</text>
 <text x="35" y="812" font-size="22" text-anchor="start" font-weight="bold" fill="#111">Epoche 7</text>
-<text x="225" y="812" font-size="23" text-anchor="start" font-weight="bold" fill="#111">DOPPELD</text>
-<text x="225" y="834" font-size="17" text-anchor="start" font-weight="normal" fill="#111">Start 5: Slot 7</text>
-<text x="225" y="854" font-size="17" text-anchor="start" font-weight="normal" fill="#111">Start 6: Slot 4</text>
-<text x="225" y="874" font-size="17" text-anchor="start" font-weight="normal" fill="#111">Start 7: Slot 1</text>
-<text x="550" y="812" font-size="23" text-anchor="start" font-weight="bold" fill="#111">HAUBITZE</text>
-<text x="550" y="834" font-size="17" text-anchor="start" font-weight="normal" fill="#111">Start 5: Slot 8</text>
-<text x="550" y="854" font-size="17" text-anchor="start" font-weight="normal" fill="#111">Start 6: Slot 5</text>
-<text x="550" y="874" font-size="17" text-anchor="start" font-weight="normal" fill="#111">Start 7: Slot 2</text>
-<text x="875" y="812" font-size="23" text-anchor="start" font-weight="bold" fill="#111">PANZER</text>
-<text x="875" y="834" font-size="17" text-anchor="start" font-weight="normal" fill="#111">Start 5: Slot 9</text>
-<text x="875" y="854" font-size="17" text-anchor="start" font-weight="normal" fill="#111">Start 6: Slot 6</text>
-<text x="875" y="874" font-size="17" text-anchor="start" font-weight="normal" fill="#111">Start 7: Slot 3</text>
+<text x="225" y="812" font-size="23" text-anchor="start" font-weight="bold" fill="#111">19  DOPPELD</text>
+<text x="550" y="812" font-size="23" text-anchor="start" font-weight="bold" fill="#111">20  HAUBITZE</text>
+<text x="875" y="812" font-size="23" text-anchor="start" font-weight="bold" fill="#111">21  PANZER</text>
 <text x="35" y="917" font-size="22" text-anchor="start" font-weight="bold" fill="#111">Epoche 8</text>
-<text x="225" y="917" font-size="23" text-anchor="start" font-weight="bold" fill="#111">DUESENJ</text>
-<text x="225" y="939" font-size="17" text-anchor="start" font-weight="normal" fill="#111">Start 6: Slot 7</text>
-<text x="225" y="959" font-size="17" text-anchor="start" font-weight="normal" fill="#111">Start 7: Slot 4</text>
-<text x="225" y="979" font-size="17" text-anchor="start" font-weight="normal" fill="#111">Start 8: Slot 1</text>
-<text x="550" y="917" font-size="23" text-anchor="start" font-weight="bold" fill="#111">KPANZER</text>
-<text x="550" y="939" font-size="17" text-anchor="start" font-weight="normal" fill="#111">Start 6: Slot 8</text>
-<text x="550" y="959" font-size="17" text-anchor="start" font-weight="normal" fill="#111">Start 7: Slot 5</text>
-<text x="550" y="979" font-size="17" text-anchor="start" font-weight="normal" fill="#111">Start 8: Slot 2</text>
-<text x="875" y="917" font-size="23" text-anchor="start" font-weight="bold" fill="#111">ATOM</text>
-<text x="875" y="939" font-size="17" text-anchor="start" font-weight="normal" fill="#111">Start 6: Slot 9</text>
-<text x="875" y="959" font-size="17" text-anchor="start" font-weight="normal" fill="#111">Start 7: Slot 6</text>
-<text x="875" y="979" font-size="17" text-anchor="start" font-weight="normal" fill="#111">Start 8: Slot 3</text>
-<text x="35" y="1040" font-size="21" text-anchor="start" font-weight="normal" fill="#111">Ein Slot wird für verschiedene Waffen wiederverwendet; kein eigener Sprite je Waffe.</text>
+<text x="225" y="917" font-size="23" text-anchor="start" font-weight="bold" fill="#111">22  DUESENJ</text>
+<text x="550" y="917" font-size="23" text-anchor="start" font-weight="bold" fill="#111">23  KPANZER</text>
+<text x="875" y="917" font-size="23" text-anchor="start" font-weight="bold" fill="#111">24  ATOM</text>
+<text x="35" y="1005" font-size="21" text-anchor="start" font-weight="normal" fill="#111">Slot 1 ist die erste Waffe, Slot 24 die letzte; kein Slot wird wiederverwendet.</text>
 </g>
 </svg>

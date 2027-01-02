@@ -146,7 +146,8 @@ class BrowserTest(unittest.TestCase):
         self.press("Enter")
         self.wait_text(110, 76, "(ENTER) START")
         self.press("Enter")
-        self.wait_text(44, 2, "DU")
+        self.wait_text(44, 2, "EPO:")
+        self.wait_text(64, 2, "01")
 
     def finish_island(self):
         self.page.evaluate("""() => {
@@ -235,7 +236,7 @@ class BrowserTest(unittest.TestCase):
         self.page.wait_for_function(
             "document.querySelector('#status').textContent.includes('Sprache aktiviert')"
         )
-        self.assertEqual(self.page.evaluate("window.LEADER_AUDIO.length"), 19)
+        self.assertEqual(self.page.evaluate("window.LEADER_AUDIO.length"), 23)
         self.press("Enter")
         self.press("Enter")
         self.press("Enter")
@@ -268,6 +269,28 @@ class BrowserTest(unittest.TestCase):
         self.page.wait_for_timeout(100)
         slow = distance() - start
         self.assertGreater(fast, slow)
+
+    def test_game_speed_is_independent_of_cursor_speed(self):
+        self.start_campaign()
+        counts = []
+        cursor_speeds = []
+        for speed in (1, 3):
+            before = self.page.evaluate("""speed => {
+                const t = __leaderTest, m = Module.HEAPU8;
+                m[t.screen + t.speed] = speed;
+                return [m[t.game + 1] | m[t.game + 2] << 8,
+                        m[t.screen + t.cursorSpeed]];
+            }""", speed)
+            self.page.wait_for_timeout(2500)
+            after = self.page.evaluate("""() => {
+                const t = __leaderTest, m = Module.HEAPU8;
+                return [m[t.game + 1] | m[t.game + 2] << 8,
+                        m[t.screen + t.cursorSpeed]];
+            }""")
+            counts.append((after[0] - before[0]) & 0xffff)
+            cursor_speeds.append(after[1])
+        self.assertGreater(counts[1], counts[0])
+        self.assertEqual(cursor_speeds, [2, 2])
 
     def test_arrow_keys_and_double_enter_move_troops(self):
         self.start_campaign()
@@ -328,7 +351,8 @@ class BrowserTest(unittest.TestCase):
         self.tap_game(26 + field % 4 * 20, 21 + field // 4 * 18)
         self.wait_text(110, 76, "(ENTER) START")
         self.tap_game(130, 76)
-        self.wait_text(44, 2, "DU")
+        self.wait_text(44, 2, "EPO:")
+        self.wait_text(64, 2, "01")
 
         self.page.evaluate("""() => {
             const t = __leaderTest, m = Module.HEAPU8;
@@ -366,7 +390,8 @@ class BrowserTest(unittest.TestCase):
             return m[t.game + t.castles + field * t.castleSize + t.jobs + 7] === 0;
         }""")
         self.tap_game(200, 93)
-        self.wait_text(44, 2, "DU")
+        self.wait_text(44, 2, "EPO:")
+        self.wait_text(64, 2, "01")
         before = self.page.evaluate("""() => {
             const t = __leaderTest, m = Module.HEAPU8;
             return [m[t.screen + t.cursorSpeed], m[t.screen + t.speed],

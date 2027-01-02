@@ -17,7 +17,7 @@ def main():
         "data:audio/wav;base64," + base64.b64encode(
             (HERE / "audio" / f"{index:02}.wav").read_bytes()
         ).decode("ascii")
-        for index in range(19)
+        for index in range(23)
     ]
     for source in (css, browser, game):
         if "</script" in source.lower() or "</style" in source.lower():

@@ -46,6 +46,47 @@ static void test_commands(void) {
 	assert(field_units(4, PLAYER) == 1 && !field_units(0, PLAYER));
 }
 
+static void test_free_person_reserve(void) {
+	castle_t *c;
+	game_new();
+	c = &g.castle[0];
+	c->free_people = 1;
+	assert(game_command(PLAYER, CMD_JOB_ADD, 0, JOB_MINE + R_LEHM) == MSG_NO_PEOPLE);
+	assert(game_command(PLAYER, CMD_DEPLOY, 0, 0) == MSG_NO_PEOPLE);
+	c->def_stock[0] = 1;
+	assert(game_command(PLAYER, CMD_DEFEND, 0, 0) == MSG_NO_PEOPLE);
+	assert(c->free_people == 1 && !c->job[JOB_MINE + R_LEHM]);
+
+	c->free_people = 2;
+	assert(game_command(PLAYER, CMD_JOB_ADD, 0, JOB_MINE + R_LEHM) == MSG_OK);
+	assert(c->free_people == 1);
+	assert(game_command(PLAYER, CMD_JOB_SUB, 0, JOB_MINE + R_LEHM) == MSG_OK);
+	c->free_people = 2;
+	assert(game_command(PLAYER, CMD_DEPLOY, 0, 0) == MSG_OK);
+	assert(c->free_people == 1);
+	assert(game_command(PLAYER, CMD_RECALL, 0, 0) == MSG_OK);
+	c->free_people = 2;
+	assert(game_command(PLAYER, CMD_DEFEND, 0, 0) == MSG_OK);
+	assert(c->free_people == 1);
+}
+
+static void test_factory_epoch_boundary(void) {
+	castle_t *c;
+	game_new();
+	c = &g.castle[0];
+	g.start_epoch = 3;
+	c->epoch = 8;
+	c->health[B_FACTORY] = 60;
+	c->designs = (1u << 5) | (1u << 10);
+	c->stock[R_HOLZ] = 2;
+	c->stock[R_KNOCH] = 1;
+	assert(design_epoch(5) == 4 && design_epoch(10) == 5);
+	assert(game_command(PLAYER, CMD_PRODUCT, 0, 5) == MSG_NOT_POSSIBLE);
+	assert(game_command(PLAYER, CMD_DEPLOY, 0, 4) == MSG_OK);
+	assert(c->free_people == START_PEOPLE - 1);
+	assert(game_command(PLAYER, CMD_PRODUCT, 0, 10) == MSG_OK);
+}
+
 static void test_selected_recipe_and_forgetting(void) {
 	castle_t *c;
 	u8 i;
@@ -81,45 +122,100 @@ static void test_selected_recipe_and_forgetting(void) {
 
 static void test_resource_layout_and_progression(void) {
 	setup_t saved = setup;
-	u8 terrain, epoch, r, i, seen[RES_COUNT] = {0};
+	u8 terrain, epoch, r, i, variant, seen[RES_COUNT] = {0};
 	setup.custom = 1;
 	setup.epoch = 1;
 	setup.people = setup.ai_people = 100;
 	for (terrain = 1; terrain <= 5; terrain++) {
 		for (i = 0; i < FIELDS; i++) setup.terrain[i] = terrain;
-		game_new();
-		castle_found(0, PLAYER, 1, 100);
-		castle_found(3, AI, 1, 100);
-		for (r = 0; r < RES_COUNT; r++) {
-			u8 slot = deposit_slot(0, r);
-			if (slot == NOBODY) continue;
-			assert(slot < DEPOSIT_SLOTS);
-			assert(deposit_get(0, r));
-			seen[r] = 1;
-		}
-		assert(game_command(PLAYER, CMD_JOB_ADD, 0, JOB_MINE + R_KNOCH) == MSG_NOT_POSSIBLE);
-		assert(game_command(PLAYER, CMD_JOB_ADD, 0, JOB_MINE + R_LEHM) == MSG_OK);
-		assert(game_command(PLAYER, CMD_JOB_ADD, 0, JOB_MINE + R_KOHLE) == MSG_NO_BUILDING);
-		for (i = 0; i < 8; i++) game_step();
-		assert(g.castle[0].stock[R_KNOCH]);
-		for (epoch = 1; epoch <= 8; epoch++) {
-			u8 count = 0, attack = 0, defense = 0;
-			g.start_epoch = g.castle[0].epoch = epoch;
-			g.castle[0].health[B_MINE] = 60;
-			g.castle[0].health[B_LAB] = 60;
-			for (i = 0; i < 5; i++)
-				if (design_check(0, i) == MSG_OK) {
-					count++;
-					if (i < DESIGN_DEF) attack++;
-					else defense++;
-				}
-			if (count < 3 || attack < 2 || !defense)
-				fprintf(stderr, "terrain %u epoch %u: %u designs, %u attacks, %u defenses\n",
-				        terrain, epoch, count, attack, defense);
-			assert(count >= 3 && attack >= 2 && defense);
+		for (variant = 0; variant < 2; variant++) {
+			game_new();
+			g.field[0].mineral_variant = variant;
+			castle_found(0, PLAYER, 1, 100);
+			castle_found(3, AI, 1, 100);
+			for (r = 0; r < RES_COUNT; r++) {
+				u8 slot = deposit_slot(0, r);
+				if (slot == NOBODY) continue;
+				assert(slot < DEPOSIT_SLOTS);
+				assert(deposit_get(0, r));
+				if (!variant) seen[r] = 1;
+			}
+			assert(game_command(PLAYER, CMD_JOB_ADD, 0, JOB_MINE + R_KNOCH) == MSG_NOT_POSSIBLE);
+			assert(game_command(PLAYER, CMD_JOB_ADD, 0, JOB_MINE + R_LEHM) == MSG_OK);
+			assert(game_command(PLAYER, CMD_JOB_ADD, 0, JOB_MINE + R_KOHLE) == MSG_NO_BUILDING);
+			for (epoch = 0; epoch < 8; epoch++) game_step();
+			assert(g.castle[0].stock[R_KNOCH]);
+			for (epoch = 1; epoch <= 8; epoch++) {
+				u8 count = 0, attack = 0, defense = 0;
+				g.start_epoch = g.castle[0].epoch = epoch;
+				g.castle[0].health[B_MINE] = 60;
+				g.castle[0].health[B_LAB] = 60;
+				for (i = 0; i < 5; i++)
+					if (design_check(0, i) == MSG_OK) {
+						count++;
+						if (i < DESIGN_DEF) attack++;
+						else defense++;
+					}
+				if (count < 3 || attack < 2 || !defense)
+					fprintf(stderr, "terrain %u epoch %u: %u designs, %u attacks, %u defenses\n",
+					        terrain, epoch, count, attack, defense);
+				assert(count >= 3 && attack >= 2 && defense);
+			}
 		}
 	}
 	for (r = 0; r < RES_COUNT; r++) assert(seen[r]);
+	setup = saved;
+}
+
+static void test_randomized_deposits(void) {
+	static const u8 base[6][DEPOSIT_SLOTS] = {
+		{0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
+		{150, 60, 150, 60, 60, 80, 60, 60, 60, 60},
+		{60, 60, 150, 60, 80, 120, 60, 60, 60, 60},
+		{60, 200, 60, 120, 120, 60, 80, 180, 60, 60},
+		{60, 150, 60, 60, 80, 100, 60, 60, 180, 60},
+		{150, 60, 60, 60, 60, 150, 150, 60, 60, 60}
+	};
+	static const u8 last_mineral[6] = {0, R_SCHWF, R_GOLD, R_KRIST, R_URAN, R_SILBR};
+	static const u8 alternate[6] = {0, R_SILBR, R_SCHWF, R_GOLD, R_TITAN, R_GOLD};
+	setup_t saved = setup;
+	u8 low[6][DEPOSIT_SLOTS], high[6][DEPOSIT_SLOTS];
+	u8 terrain, field, slot, seed, variant_seen[6][2] = {{0}};
+	for (terrain = 0; terrain < 6; terrain++)
+		for (slot = 0; slot < DEPOSIT_SLOTS; slot++)
+			low[terrain][slot] = high[terrain][slot] = 0;
+	setup.custom = 1;
+	setup.epoch = 1;
+	setup.people = setup.ai_people = 100;
+	for (field = 0; field < FIELDS; field++) setup.terrain[field] = field % 5 + 1;
+	for (seed = 1; seed <= 64; seed++) {
+		g.rng = seed;
+		game_new();
+		for (field = 0; field < FIELDS; field++) {
+			u8 t = g.field[field].terrain;
+			for (slot = 0; slot < DEPOSIT_SLOTS; slot++) {
+				u8 amount = g.field[field].deposit[slot];
+				u8 min = base[t][slot] * 80 / 100;
+				u8 max = base[t][slot] * 120 / 100;
+				assert(amount >= min && amount <= max);
+				if (amount < low[t][slot] || !low[t][slot]) low[t][slot] = amount;
+				if (amount > high[t][slot]) high[t][slot] = amount;
+			}
+			variant_seen[t][g.field[field].mineral_variant] = 1;
+			if (g.field[field].mineral_variant) {
+				assert(deposit_get(field, alternate[t]) == g.field[field].deposit[9]);
+				assert(!deposit_get(field, last_mineral[t]));
+			} else {
+				assert(deposit_get(field, last_mineral[t]) == g.field[field].deposit[9]);
+				assert(!deposit_get(field, alternate[t]));
+			}
+		}
+	}
+	for (terrain = 1; terrain <= 5; terrain++) {
+		assert(variant_seen[terrain][0] && variant_seen[terrain][1]);
+		for (slot = 0; slot < DEPOSIT_SLOTS; slot++)
+			if (base[terrain][slot]) assert(low[terrain][slot] < high[terrain][slot]);
+	}
 	setup = saved;
 }
 
@@ -307,8 +403,11 @@ static void balance(const char *name, u8 player, u8 enemies) {
 
 int main(void) {
 	test_commands();
+	test_free_person_reserve();
+	test_factory_epoch_boundary();
 	test_selected_recipe_and_forgetting();
 	test_resource_layout_and_progression();
+	test_randomized_deposits();
 	test_rocket(0);
 	test_rocket(1);
 	test_planes();

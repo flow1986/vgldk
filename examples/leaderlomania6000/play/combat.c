@@ -9,7 +9,7 @@
 #define BUILDING_TOUGHNESS (g.start_epoch >= 6 ? 80u : 16u)
 
 static void local_event(u8 party, u8 event) {
-	if (party == PLAYER) g.events |= 1u << event;
+	if (party == PLAYER) g.events |= 1UL << event;
 }
 
 void castle_clear(castle_t *c) __banked {
@@ -220,7 +220,7 @@ static void combat(u8 field) {
 		u8 enemy = 0;
 		for (p = 0; p < PARTIES; p++)
 			if (HOSTILE(p, PLAYER) && strength[p]) enemy = 1;
-		if (enemy && !f->alarm) g.events |= 1u << EV_ATTACK;
+		if (enemy && !f->alarm) g.events |= 1UL << EV_ATTACK;
 		f->alarm = enemy;
 	} else f->alarm = 0;
 

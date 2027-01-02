@@ -13,7 +13,7 @@ from build_image import build, check_map
 HERE = Path(__file__).resolve().parent
 PAGE = 0x4000
 SLOT = 512
-COUNT = 19
+COUNT = 23
 SPEECH_CART_COUNT = 14  # later samples are only used by the play cart
 
 

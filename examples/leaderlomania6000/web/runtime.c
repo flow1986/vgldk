@@ -13,6 +13,7 @@ typedef unsigned char byte;
 
 ui_t ui;
 u8 held_key, key_pending, key_released;
+u8 menu_people_setting;
 u16 repeat_count;
 static u8 back[STRIDE * HEIGHT], lcd[STRIDE * HEIGHT], document[0x2000];
 static double step_at, blink_at, repeat_at, combat_at;
@@ -162,7 +163,7 @@ u8 item_count(void) {
 u8 read_key(void) {
 	u8 key = js_key();
 	if (!js_shift()) return key;
-	if (ui.screen == SCREEN_BUILD || ui.screen == SCREEN_RESEARCH ||
+	if (menu_people_setting || ui.screen == SCREEN_BUILD || ui.screen == SCREEN_RESEARCH ||
 	    ui.screen == SCREEN_ARMY || ui.screen == SCREEN_DEFENSE ||
 	    ui.screen == SCREEN_FACTORY) {
 		if (key == K_W) return K_FAST_W;
@@ -181,18 +182,19 @@ void power_off(void) {
 }
 
 static void speak(double now) {
-	static const u8 priority[16] = {
+	static const u8 priority[20] = {
 		EV_VICTORY, EV_DEFEAT, EV_ROCKET, EV_BROKEN, EV_ASK, EV_NO, EV_YES, EV_LOST,
 		EV_CONQUERED, EV_ATTACK, EV_TOWER, EV_TECH, EV_DESIGN, EV_BUILT,
-		EV_DEPLETED, EV_NO_RESOURCES
+		EV_DEPLETED, EV_NO_RESOURCES, EV_NO_PEOPLE, EV_BUILDING_REQUIRED,
+		EV_NO_SPACE, EV_UNAVAILABLE
 	};
 	u8 i, event, sound;
 	if (js_audio_busy()) return;
 	if (g.events) {
-		for (i = 0; i < 16; i++) {
+		for (i = 0; i < 20; i++) {
 			event = priority[i];
-			if (!(g.events & (1u << event))) continue;
-			if (js_audio_start(event)) g.events &= ~(1u << event);
+			if (!(g.events & (1UL << event))) continue;
+			if (js_audio_start(event)) g.events &= ~(1UL << event);
 			return;
 		}
 	}
@@ -222,7 +224,7 @@ static void handle_key(u8 key, double now) {
 }
 
 static void timers(double now) {
-	static const u16 steps[3] = {2100, 1400, 900};
+	static const u16 steps[3] = {2100, 1400, 1100};
 	u8 turn;
 	if (ui.message_time) {
 		if (ui.message_time > 8) ui.message_time -= 8;

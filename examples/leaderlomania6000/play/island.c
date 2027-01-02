@@ -11,13 +11,14 @@ u8 web_save_document(void);
  * pointers to the first byte and behind the last byte at C004 and C006. */
 #define DOC_START 0xc008
 #define DOC_LIMIT 0xe000
-#define LINE_MAX 12
+#define LINE_MAX 20
 #define IDLE 0xff
 
 u8 island_broken, island_land;
 
 static u16 doc_pos, doc_end;
 static char line[LINE_MAX + 1];
+static u8 line_length;
 
 static u16 doc_word(u16 address) {
 	return doc_byte(address) | (u16)doc_byte(address + 1) << 8;
@@ -46,6 +47,7 @@ static u8 doc_line(void) {
 		if (length < LINE_MAX) line[length++] = c;
 	}
 	line[length] = 0;
+	line_length = length;
 	return 1;
 }
 
@@ -70,6 +72,65 @@ static const u8 digit_at[SAVE_DIGITS] = {AT_EPOCH, AT_ISLANDS, AT_ISLANDS + 1,
 #define SAVE_END 0xdc08
 
 static u16 save_at;             /* first byte of the save in the document */
+
+u8 difficulty_read(void) __banked {
+	u16 start;
+	doc_open();
+	while (doc_pos < doc_end) {
+		start = doc_pos;
+		if (!doc_line()) break;
+		if (line_length == 14 && starts_with("SCHWIERIGKEIT") &&
+		    line[13] >= '0' && line[13] <= '2')
+			return line[13] - '0';
+		if (doc_pos <= start) break;
+	}
+	return NOBODY;
+}
+
+u8 difficulty_write(u8 level) __banked {
+	static const char setting[] = "SCHWIERIGKEIT 0\r";
+	u16 start, at, end;
+	u8 i, c;
+	if (level > 2) return PREF_FAILED;
+	if (doc_open() == NO_DOCUMENT) return PREF_NO_DOCUMENT;
+	while (doc_pos < doc_end) {
+		start = doc_pos;
+		if (!doc_line()) break;
+		if (line_length == 14 && starts_with("SCHWIERIGKEIT") &&
+		    line[13] >= '0' && line[13] <= '2') {
+			at = start + 14;
+			doc_poke(at, '0' + level);
+			if (doc_byte(at) != '0' + level) return PREF_FAILED;
+#ifdef __EMSCRIPTEN__
+			if (!web_save_document()) return PREF_FAILED;
+#endif
+			return SAVE_OK;
+		}
+		if (doc_pos <= start) break;
+	}
+	end = doc_end;
+	at = end;
+	if (at != doc_word(0xc004) && doc_byte(at - 1) != '\r') at++;
+	if (at + sizeof(setting) - 1 > SAVE_END) return PREF_FULL;
+	if (at != end) {
+		doc_poke(end, '\r');
+		if (doc_byte(end) != '\r') return PREF_FAILED;
+	}
+	for (i = 0; i < sizeof(setting) - 1; i++) {
+		c = setting[i];
+		if (i == 14) c = '0' + level;
+		doc_poke(at + i, c);
+		if (doc_byte(at + i) != c) return PREF_FAILED;
+	}
+	end = at + sizeof(setting) - 1;
+	doc_poke(0xc006, end & 0xff);
+	doc_poke(0xc007, end >> 8);
+	if (doc_word(0xc006) != end) return PREF_FAILED;
+#ifdef __EMSCRIPTEN__
+	if (!web_save_document()) return PREF_FAILED;
+#endif
+	return SAVE_OK;
+}
 
 u8 save_read(campaign_t *out) __banked {
 	u16 i, pool = 0;

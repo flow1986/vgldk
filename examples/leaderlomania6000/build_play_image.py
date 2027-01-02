@@ -17,13 +17,13 @@ PAGE = 0x4000
 PAGES = 4
 HEADER_END = 0x8100     # start code, linked at 0x8000
 COMMON_START = 0x4100   # keep in sync with the Makefile
-SAMPLE_TABLE = 0x7000   # keep in sync with play/main.c
+SAMPLE_TABLE = 0x6400   # keep in sync with play/main.c
 WINDOW_END = 0x8000
 SPEECH_BUFFER = 360
 RAM_LIMIT = 0xd448      # the back buffer occupies D448-DFFF
 # Sample of each table entry: entries 0..15 are the EV_ event bits of lm.h,
 # then the combat noises (SAMPLE_UGH in main.c).
-SPEECH_ORDER = (*range(11), 15, 16, 17, 14, 18, 11, 12, 13)
+SPEECH_ORDER = (*range(11), 15, 16, 17, 14, 18, 19, 20, 21, 22, 11, 12, 13)
 STACK_SIZE = 768
 
 

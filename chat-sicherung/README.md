@@ -10,6 +10,14 @@ Git selbst hat keinen Zugriff auf den Chat: Manuelle Pushes und andere
 Werkzeuge sichern ihn nicht automatisch. Ein Assistent kann nur den Verlauf
 speichern, auf den er in seiner Sitzung Zugriff hat.
 
+## Neueste Sicherung: Leaderlomania, 2027-01-02
+
+Die aktuelle Aufgabenliste, umgesetzten Änderungen, Builds und Testergebnisse
+stehen in
+[Leaderlomania: Aufgaben und Builds vom 2027-01-02](2027-01-02-leaderlomania-aufgaben.md).
+Der ältere Chat war teilweise zusammengefasst; diese Sicherung kennzeichnet
+die nicht zugänglichen Nachrichten ausdrücklich, statt sie zu rekonstruieren.
+
 ## Aktueller Stand: GL6000SL-TTS-Cart
 
 * Der frühere Codespace wurde versehentlich gelöscht; dessen nicht gesicherter

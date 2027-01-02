@@ -177,7 +177,7 @@ WEB_SOURCES = web/runtime.c play/tables.c play/ui.c play/draw.c play/rules.c \
 	play/ai.c play/combat.c play/alliance.c play/menu.c play/island.c play/place.c
 WEB_AUDIO = $(addprefix web/audio/,00.wav 01.wav 02.wav 03.wav 04.wav 05.wav \
 	06.wav 07.wav 08.wav 09.wav 10.wav 11.wav 12.wav 13.wav 14.wav 15.wav \
-	16.wav 17.wav 18.wav)
+	16.wav 17.wav 18.wav 19.wav 20.wav 21.wav 22.wav)
 
 web/game.js: $(WEB_SOURCES) play/lm.h play/ui.h play/campaign.h $(ROOT)/include/arch/gl6000sl/font-4x6.c
 	emcc -O2 -sASYNCIFY=1 -sASYNCIFY_STACK_SIZE=65536 -sSINGLE_FILE=1 \

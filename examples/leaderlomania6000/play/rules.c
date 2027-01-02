@@ -21,7 +21,7 @@ static const u8 island_terrain[FIELDS] = {
 };
 static const u8 start_field[PARTIES] = {0, 3, 15, 12};
 
-/* Six open resources followed by four terrain-specific mineral deposits. */
+/* Six open resources followed by four mineral deposits. */
 static const u8 terrain_deposits[6][DEPOSIT_SLOTS] = {
 	{0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
 	{150, 60, 150, 60, 60, 80, 60, 60, 60, 60},
@@ -32,7 +32,7 @@ static const u8 terrain_deposits[6][DEPOSIT_SLOTS] = {
 };
 
 static void local_event(u8 party, u8 event) {
-	if (party == PLAYER) g.events |= 1u << event;
+	if (party == PLAYER) g.events |= 1UL << event;
 }
 
 setup_t setup;
@@ -49,9 +49,14 @@ void game_new(void) __banked {
 	for (f = 0; f < FIELDS; f++) {
 		terrain = setup.custom ? setup.terrain[f] : island_terrain[f];
 		g.field[f].terrain = terrain;
+		g.field[f].mineral_variant =
+			terrain != TERRAIN_WATER && random_below(5) == 0;
 		g.field[f].builder = NOBODY;
-		for (r = 0; r < DEPOSIT_SLOTS; r++)
-			g.field[f].deposit[r] = terrain_deposits[terrain][r];
+		for (r = 0; r < DEPOSIT_SLOTS; r++) {
+			u8 amount = terrain_deposits[terrain][r];
+			g.field[f].deposit[r] = amount ?
+				amount * (80 + random_below(41)) / 100 : 0;
+		}
 		castle_clear(&g.castle[f]);
 	}
 	for (r = 0; r < PARTIES; r++) {
@@ -200,7 +205,7 @@ static u8 move_troops(u8 from, u8 to, u8 party) {
 			g.rocket_party = party;
 			g.rocket_target = to;
 			g.rocket_time = ROCKET_STEPS;
-			g.events |= 1u << EV_ROCKET;
+			g.events |= 1UL << EV_ROCKET;
 			return MSG_OK;
 		}
 	adjacent = is_adjacent(from, to);
@@ -241,7 +246,7 @@ static u8 deploy(u8 field, u8 party, u8 type) {
 	u8 men = troop_men(type);
 	u8 d;
 	if (*units >= TROOP_MAX) return MSG_FULL;
-	if (c->free_people < men) return MSG_NO_PEOPLE;
+	if (c->free_people <= men) return MSG_NO_PEOPLE;
 	if (type) {
 		d = design_of_troop(type);
 		if (!(c->designs & (1u << d)) && !c->armory[type - 1]) return MSG_NO_DESIGN;
@@ -255,7 +260,7 @@ static u8 deploy(u8 field, u8 party, u8 type) {
 static u8 job_add(u8 field, u8 job) {
 	castle_t *c = &g.castle[field];
 	u8 r;
-	if (!c->free_people) return MSG_NO_PEOPLE;
+	if (c->free_people <= 1) return MSG_NO_PEOPLE;
 	if (job >= JOBS || c->job[job] >= JOB_MAX) return MSG_FULL;
 	if (job == JOB_BUILD && c->build_plan == NO_PLAN) return MSG_NOT_POSSIBLE;
 	if (job == JOB_RESEARCH && c->research_plan == NO_PLAN) return MSG_NOT_POSSIBLE;
@@ -353,6 +358,7 @@ u8 game_command(u8 party, u8 command, u8 field, u8 arg) __banked {
 		if (!c->health[B_FACTORY]) return MSG_NO_BUILDING;
 		if (arg == c->product) arg = NO_PLAN;
 		else if (arg >= DESIGNS || !(c->designs & (1u << arg))) return MSG_NO_DESIGN;
+		else if (design_epoch(arg) < 5) return MSG_NOT_POSSIBLE;
 		/* materials of an unfinished piece are lost when the order changes */
 		c->product = arg;
 		c->product_progress = 0;
@@ -383,7 +389,7 @@ u8 game_command(u8 party, u8 command, u8 field, u8 arg) __banked {
 		if (level > 2) return MSG_NOT_POSSIBLE;
 		if (!c->health[slot >> 1]) return MSG_NO_BUILDING;
 		if (c->slot[slot]) return MSG_FULL;
-		if (!c->free_people) return MSG_NO_PEOPLE;
+		if (c->free_people <= 1) return MSG_NO_PEOPLE;
 		if (!take(c, &c->def_stock[level], level * 5 + DESIGN_DEF)) return MSG_EMPTY;
 		c->free_people--;
 		c->slot[slot] = level + 1;
@@ -417,7 +423,7 @@ static void gather(u8 field, u8 r, u8 *progress, u8 amount) {
 	}
 	*progress = sum >= 20 ? 0 : sum;
 	if (before && !*deposit && c->owner == PLAYER) {
-		g.events |= 1u << EV_DEPLETED;
+		g.events |= 1UL << EV_DEPLETED;
 		g.empty_res = r;
 		g.empty_field = field;
 		g.empty_time = DEPLETED_STEPS;
@@ -505,10 +511,10 @@ void game_step(void) __banked {
 		if (p != PLAYER && party_alive(p)) enemies = 1;
 	if (!enemies) {
 		g.result = RESULT_WON;
-		g.events |= 1u << EV_VICTORY;
+		g.events |= 1UL << EV_VICTORY;
 	} else if (!party_alive(PLAYER)) {
 		g.result = RESULT_LOST;
-		g.events = 1u << EV_DEFEAT;     /* nothing else matters any more */
+		g.events = 1UL << EV_DEFEAT;    /* nothing else matters any more */
 	}
 	g.dirty = 1;
 }

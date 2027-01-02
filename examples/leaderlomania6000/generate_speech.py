@@ -37,6 +37,10 @@ SAMPLES = (
     ("BUENDNIS GEBROCHEN", "Bündnis gebrochen!"),
     ("GEBAEUDE FERTIG", "Gebäude fertig!"),
     ("NIEDERLAGE", "Niederlage!"),
+    ("NICHT VERFUEGBAR", "Nicht verfügbar!"),
+    ("ZU WENIG LEUTE", "Zu wenig Leute!"),
+    ("GEBAEUDE FEHLT", "Gebäude fehlt!"),
+    ("KEIN PLATZ", "Kein Platz!"),
 )
 
 
